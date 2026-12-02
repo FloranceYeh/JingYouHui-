@@ -87,7 +87,7 @@ export function LoginPage() {
           {t("Account.createAccount")}
         </Go>
       </div>
-      <Panel className="mt-7">
+      <Panel className="mt-7 selectable-text">
         <h2 className="mb-3 text-sm font-semibold">
           {t("Account.demoAccounts")}
         </h2>
