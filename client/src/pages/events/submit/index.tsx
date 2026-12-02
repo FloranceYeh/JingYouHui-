@@ -97,7 +97,7 @@ export function EventSubmitPage() {
           maxLength={10000}
         />
         <ErrorNotice error={command.error} />
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <M3eButton
             type="submit"
             variant="filled"

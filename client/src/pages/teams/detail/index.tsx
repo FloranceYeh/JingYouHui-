@@ -104,7 +104,7 @@ export function TeamDetailPage() {
               <p className="mb-3">
                 {t("Teams.quitConfirm", { name: team.name })}
               </p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <M3eButton
                   variant="filled"
                   disabled={command.isPending}

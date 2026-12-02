@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsFetching, useQuery } from "@tanstack/react-query";
 import {
@@ -11,6 +11,7 @@ import {
 import { M3eNavRail } from "@m3e/react/nav-rail";
 import { M3eNavBar, M3eNavItem } from "@m3e/react/nav-bar";
 import { M3eContentPane } from "@m3e/react/content-pane";
+import type { M3eContentPaneElement } from "@m3e/web/content-pane";
 import { M3eLinearProgressIndicator } from "@m3e/react/progress-indicator";
 import { get } from "../lib/api";
 import { useAuth } from "../lib/store";
@@ -46,7 +47,7 @@ function NavigationItem({
       <Icon name={destination.icon} slot="icon" />
       {t(destination.label)}
       {destination.path === "/messages" && unreadCount > 0 && (
-        <span className="ml-1">({unreadCount})</span>
+        <span className="nav-unread ml-1">({unreadCount})</span>
       )}
     </M3eNavItem>
   );
@@ -67,16 +68,15 @@ function MainContent() {
           aria-label={t("ui.loading")}
         />
       )}
-      <div
-        key={location.pathname}
-        className="page-enter mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8 xl:px-10"
-      >
+      <div key={location.pathname} className="page-enter">
         <Outlet />
       </div>
     </div>
   );
 }
 export function MainLayout() {
+  const shell = useRef<HTMLDivElement>(null);
+  const pane = useRef<M3eContentPaneElement>(null);
   const { i18n } = useTranslation();
   const location = useLocation();
   const user = useAuth((state) => state.user);
@@ -97,10 +97,35 @@ export function MainLayout() {
     if (account.data) setUser(account.data);
   }, [account.data, setUser]);
   useEffect(() => {
-    document
-      .getElementById("main-content")
-      ?.shadowRoot?.querySelector(".scroll-container")
-      ?.scrollTo(0, 0);
+    const viewport = window.visualViewport;
+    const element = shell.current;
+    if (!viewport || !element) return;
+
+    // Safari can shrink the visual viewport without resizing the layout viewport.
+    const updateHeight = () => {
+      if (viewport.scale === 1 && viewport.height < window.innerHeight) {
+        element.style.setProperty(
+          "--app-viewport-height",
+          `${viewport.height}px`,
+        );
+      } else {
+        element.style.removeProperty("--app-viewport-height");
+      }
+    };
+    updateHeight();
+    viewport.addEventListener("resize", updateHeight);
+    return () => viewport.removeEventListener("resize", updateHeight);
+  }, []);
+  useEffect(() => {
+    const element = pane.current;
+    // M3E 2.13 scrolls inside its shadow root and exposes no CSS part for it.
+    void element?.updateComplete.then(() => {
+      const scroller =
+        element.shadowRoot?.querySelector<HTMLElement>(".scroll-container");
+      if (!scroller) return;
+      scroller.style.overscrollBehavior = "none";
+      scroller.scrollTo(0, 0);
+    });
     document.documentElement.lang = i18n.resolvedLanguage ?? "zh-CN";
     document.title = t("App.pageTitle", {
       page: t(
@@ -127,7 +152,7 @@ export function MainLayout() {
     />
   ));
   return (
-    <div className="app-shell">
+    <div ref={shell} className="app-shell">
       <a href="#main-content" className="skip-link">
         {t("App.skipContent")}
       </a>
@@ -162,7 +187,7 @@ export function MainLayout() {
       <div className="app-body">
         <header className="app-topbar">
           <Link
-            className="flex items-center gap-2 font-semibold lg:hidden"
+            className="flex min-h-12 shrink-0 items-center gap-2 font-semibold select-none lg:hidden"
             to="/"
           >
             <Icon name="diversity_3" />
@@ -176,7 +201,7 @@ export function MainLayout() {
                 variant="text"
                 icon="admin_panel_settings"
               >
-                {t("App.admin")}
+                <span className="max-[360px]:sr-only">{t("App.admin")}</span>
               </Go>
             )}
             <Go
@@ -184,11 +209,14 @@ export function MainLayout() {
               variant="text"
               icon={user ? "tune" : "login"}
             >
-              {user ? t("App.settings") : t("App.login")}
+              <span className="max-[360px]:sr-only">
+                {user ? t("App.settings") : t("App.login")}
+              </span>
             </Go>
           </div>
         </header>
         <M3eContentPane
+          ref={pane}
           id="main-content"
           className="main-pane"
           role="main"

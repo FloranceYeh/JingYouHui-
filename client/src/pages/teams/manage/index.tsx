@@ -100,7 +100,7 @@ export function TeamManagePage() {
                       }
                       maxLength={500}
                     />
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                       <M3eButton
                         variant="filled"
                         disabled={command.isPending}
@@ -215,7 +215,7 @@ export function TeamManagePage() {
           {confirm && (
             <div className="mt-4">
               <p className="mb-3">{t("Teams.dissolveConfirm")}</p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <M3eButton
                   variant="filled"
                   disabled={command.isPending}

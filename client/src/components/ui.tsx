@@ -54,8 +54,8 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <M3eCard variant="outlined" className={className}>
-      <div slot="content">{children}</div>
+    <M3eCard variant="outlined" className={`min-w-0 ${className}`}>
+      <div slot="content" className="min-w-0">{children}</div>
     </M3eCard>
   );
 }
@@ -73,7 +73,7 @@ export function Field({
   return (
     <M3eFormField
       variant="outlined"
-      className="w-full"
+      className="w-full min-w-0"
       hideSubscript={hint ? "never" : undefined}
     >
       <label slot="label" htmlFor={id}>
@@ -126,7 +126,7 @@ export function SelectField({
     };
   }, []);
   return (
-    <M3eFormField className="w-full" variant="outlined">
+    <M3eFormField className="w-full min-w-0" variant="outlined">
       <label slot="label" htmlFor={id}>
         {label}
       </label>
@@ -230,8 +230,8 @@ export function PageTitle({
 }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {description && <p className="muted mt-3">{description}</p>}
       </div>
       {action}
@@ -253,7 +253,7 @@ export function Pager({
 }) {
   if (total <= pageSize) return null;
   return (
-    <div className="mt-6 flex items-center justify-center gap-4">
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
       <M3eButton
         variant="text"
         disabled={disabled || page === 1}

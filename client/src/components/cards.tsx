@@ -14,7 +14,7 @@ import { UserAvatar } from "./UserAvatar";
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
   return (
-    <M3eCard variant="outlined" className="h-full">
+    <M3eCard variant="outlined" className="h-full min-w-0">
       <div slot="content" className="flex h-full flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">
@@ -68,7 +68,7 @@ export function TeamCard({
   mine?: boolean;
 }) {
   return (
-    <M3eCard variant="outlined" className="h-full">
+    <M3eCard variant="outlined" className="h-full min-w-0">
       <div slot="content" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow truncate">{team.competition.name}</span>
@@ -87,10 +87,10 @@ export function TeamCard({
           {team.description}
         </p>
         <Tags values={team.needSkills} />
-        <div className="flex items-center justify-between border-t border-outline-variant pt-4 text-sm">
-          <span className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4 text-sm">
+          <span className="flex min-w-0 items-center gap-2">
             <UserAvatar user={team.leader} />
-            {team.leader.name}
+            <span className="min-w-0">{team.leader.name}</span>
           </span>
           <span className="muted">
             {t("cards.members", {
