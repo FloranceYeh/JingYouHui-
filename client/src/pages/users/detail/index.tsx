@@ -23,7 +23,10 @@ export function PublicUserPage() {
   const user = result.data;
   return (
     <div className="max-w-2xl">
-      <PageTitle title={user.name} selectable />
+      <PageTitle
+        title={t("Account.publicProfileTitle", { name: user.name })}
+        selectable
+      />
       <Panel>
         <div className="flex items-center gap-5">
           <UserAvatar user={user} size="large" />

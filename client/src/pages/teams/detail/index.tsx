@@ -39,7 +39,10 @@ export function TeamDetailPage() {
     !isMember;
   return (
     <>
-      <PageTitle title={team.name} selectable />
+      <PageTitle
+        title={t("Teams.detailTitle", { name: team.name })}
+        selectable
+      />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
         <div>
           <Link className="eyebrow" to={"/events/" + team.competitionId}>

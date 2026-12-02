@@ -23,7 +23,10 @@ export function EventDetailPage() {
   const closed = new Date(event.signEnd) <= new Date();
   return (
     <>
-      <PageTitle title={event.name} selectable />
+      <PageTitle
+        title={t("Discover.eventDetailTitle", { name: event.name })}
+        selectable
+      />
       <div className="max-w-4xl">
         <p className="eyebrow mb-3">
           {t(levels[event.level])} ·{" "}

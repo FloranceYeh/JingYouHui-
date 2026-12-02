@@ -35,11 +35,13 @@ export function Go({
   children,
   icon,
   variant = "filled",
+  "aria-current": current,
 }: {
   to: string;
   children: ReactNode;
   icon?: string;
   variant?: "filled" | "tonal" | "outlined" | "text";
+  "aria-current"?: "page";
 }) {
   // Capture clicks before M3E schedules native link activation.
   const location = useLocation();
@@ -50,7 +52,12 @@ export function Go({
     replace: replace || undefined,
   });
   return (
-    <M3eButton href={to} variant={variant} onClickCapture={handleClick}>
+    <M3eButton
+      href={to}
+      variant={variant}
+      aria-current={current}
+      onClickCapture={handleClick}
+    >
       {icon && <Icon name={icon} slot="icon" />}
       {children}
     </M3eButton>
