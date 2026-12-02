@@ -22,7 +22,10 @@ export function ProfilePage() {
       <div className="mb-7 flex items-center gap-5">
         <UserAvatar user={user} size="large" />
         <div>
-          <p className="mb-2 font-semibold">{user.name}</p>
+          <p className="font-semibold">{user.name}</p>
+          <p className="muted mb-2 mt-1 text-sm">
+            {t("Account.studentIdValue", { studentId: user.studentId })}
+          </p>
           <label className="text-primary cursor-pointer text-sm">
             {upload.isPending
               ? t("Account.uploading")
@@ -79,12 +82,6 @@ export function ProfilePage() {
           );
         }}
       >
-        <Field
-          label={t("Account.studentId")}
-          value={user.studentId}
-          readOnly
-          hint={t("Account.studentIdHint")}
-        />
         <Field
           label={t("Account.name")}
           name="name"
