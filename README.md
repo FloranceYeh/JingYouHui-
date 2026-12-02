@@ -85,6 +85,31 @@ WHERE `migration_name` IN ('20261202000000_admission_review', '20261202000100_ad
 
 Windows 可用 `npm run build:desktop -- --bundles nsis` 生成 EXE 安装包。构建 macOS 或 Linux 安装包时，在对应系统上运行桌面构建命令。
 
+## 移动端开发与打包
+
+移动端调试复用本机 API。先运行 `npm run dev:server`，然后启动对应平台的开发命令。移动端 Vite 使用端口 `1431`，并代理 `/api` 和 `/uploads`。开发时使用代理即可，若已设置 `VITE_API_URL`，请确保设备能访问该地址。
+
+### Android
+
+安装 Android Studio、JDK 17 或更新版本、Android SDK 36、Build Tools 36 和 NDK。设置 `JAVA_HOME`、`ANDROID_HOME` 和 `NDK_HOME`，将 SDK 的 `platform-tools` 加入 `PATH`。按设备架构安装 Rust 目标，ARM64 真机用 `aarch64-linux-android`，x64 模拟器用 `x86_64-linux-android`。
+
+```sh
+rustup target add aarch64-linux-android x86_64-linux-android
+adb devices
+npm run dev:android -- --host 127.0.0.1
+```
+
+USB 调试时 Tauri 通过 ADB 转发 `1431` 端口。若设备无法打开页面，可检查 `adb reverse --list`，或运行 `adb reverse tcp:1431 tcp:1431`。走局域网时，给 `--host` 传电脑的局域网 IP，并确保设备可以访问该 IP 的 `1431` 端口。
+
+```sh
+npm run build:android -- --debug --target aarch64
+npm run build:android -- --target aarch64
+```
+
+命令会在 `client/src-tauri/gen/android/app/build/outputs/` 生成 APK 和 AAB。省略 `--target` 时构建全部 Android 架构，需要预先安装对应 Rust 目标。Release 发布包使用 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD` 配置签名，密钥和密码保存在仓库外。
+
+移动端正式包构建前，请在 `client/.env.production.local` 设置设备可访问的 HTTPS API，例如 `VITE_API_URL=https://api.example.com/api`。API 服务的 `CORS_ORIGINS` 需包含对应 WebView 来源，Android 默认是 `http://tauri.localhost`。
+
 ## 演示账号
 
 运行种子脚本后，以下账号的密码均为 `Demo@12345`。
