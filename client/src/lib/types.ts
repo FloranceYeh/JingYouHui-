@@ -72,6 +72,7 @@ export interface Application {
   advantage: string | null;
   contact: string | null;
   status: string;
+  endReason: "DISSOLVED" | "EXPIRED" | null;
   rejectReason: string | null;
 }
 export interface Message {

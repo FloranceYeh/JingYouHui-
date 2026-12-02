@@ -449,11 +449,38 @@ async function run() {
     "PATCH",
     { decision: "APPROVE" },
   );
+  const losingApplicant = winner === applicant ? rival : applicant;
+  const pendingApplication =
+    winner === applicant ? rivalApplication : application;
+  const pendingBeforeDeadline = (
+    await ok("/applications/my", losingApplicant.token)
+  ).find((record: { id: number }) => record.id === pendingApplication.id);
+  assert.equal(pendingBeforeDeadline.status, "PENDING");
+  assert.equal(pendingBeforeDeadline.endReason, null);
+
   await db.competition.update({
     where: { id: event.id },
     data: { signEnd: new Date(Date.now() - 1000) },
   });
   assert.equal((await ok("/teams?competitionId=" + event.id)).total, 0);
+  const expiredApplication = (
+    await ok("/applications/my", losingApplicant.token)
+  ).find((record: { id: number }) => record.id === pendingApplication.id);
+  assert.equal(expiredApplication.status, "PENDING");
+  assert.equal(expiredApplication.endReason, "EXPIRED");
+  for (const decision of [
+    { status: "ACCEPTED" },
+    { status: "REJECTED", rejectReason: "Test" },
+  ]) {
+    const response = await request(
+      "/applications/" + pendingApplication.id,
+      leader.token,
+      "PATCH",
+      decision,
+    );
+    assert.equal(response.status, 409);
+    assert.equal(response.data.code, "errors.teamEnded");
+  }
   assert.equal(
     (
       await request(
@@ -468,6 +495,21 @@ async function run() {
 
   await ok("/teams/" + team.id + "/dissolve", leader.token, "POST");
   assert.equal(await db.teamMember.count({ where: { teamId: team.id } }), 0);
+  for (const [path, token] of [
+    ["/applications/my", losingApplicant.token],
+    ["/applications/team/" + team.id, leader.token],
+  ]) {
+    const applications = await ok(path, token);
+    const dissolvedApplication = applications.find(
+      (record: { id: number }) => record.id === pendingApplication.id,
+    );
+    assert.equal(dissolvedApplication.status, "PENDING");
+    assert.equal(dissolvedApplication.endReason, "DISSOLVED");
+  }
+  const approvedApplication = (await ok("/applications/my", winner.token)).find(
+    (record: { status: string }) => record.status === "ACCEPTED",
+  );
+  assert.equal(approvedApplication.endReason, null);
   await ok("/auth/logout", rival.token, "POST");
   assert.equal((await request("/auth/me", rival.token)).status, 401);
   console.log(

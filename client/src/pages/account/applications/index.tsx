@@ -33,7 +33,7 @@ export function MyApplicationsPage() {
                 <h2 className="text-lg font-semibold">
                   {application.team.name}
                 </h2>
-                <Status value={application.status} />
+                <Status value={application.endReason ?? application.status} />
               </div>
               <p className="muted mt-2 text-sm">
                 {application.team.competition.name}

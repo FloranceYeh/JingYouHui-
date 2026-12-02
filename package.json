@@ -19,6 +19,7 @@
     "dev:server": "npm run dev --workspace server --",
     "build": "npm run build --workspaces",
     "build:client": "npm run build --workspace client --",
+    "build:desktop": "npm run tauri --workspace client -- build",
     "build:server": "npm run build --workspace server --",
     "preview": "npm run preview --workspace client --",
     "start:server": "npm start --workspace server --",

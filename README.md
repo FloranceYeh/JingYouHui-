@@ -59,6 +59,26 @@ npm run start:server
 npm run dev:client -- --port 1422 --host 127.0.0.1
 ```
 
+## 旧数据库迁移记录
+
+若旧 Demo 已成功执行以下两个旧名称的迁移，备份数据库后运行下面的 SQL，再执行 `npm run db:migrate`。SQL 只更新已完成的迁移名称记录，原迁移文件的内容保持一致。
+
+```sql
+UPDATE `_prisma_migrations`
+SET `migration_name` = CASE `migration_name`
+    WHEN '20261202000000_admission_review' THEN '202612020003_admission_review'
+    WHEN '20261202000100_admission_audit_reason' THEN '202612020004_admission_audit_reason'
+END
+WHERE `migration_name` IN ('20261202000000_admission_review', '20261202000100_admission_audit_reason')
+  AND `finished_at` IS NOT NULL AND `rolled_back_at` IS NULL;
+```
+
+若首次初始化曾因 `AuditLog` 不存在而中断，可将 `DATABASE_URL` 指向一个新数据库后重新执行 `npm run db:init`。
+
+## 桌面端打包
+
+安装 Rust 和目标平台的 Tauri 构建依赖后，在仓库根目录运行 `npm run build:desktop`。安装包输出到 `client/src-tauri/target/release/bundle/`。桌面端默认连接本机 `http://127.0.0.1:3000/api`，也可在打包前通过 `VITE_API_URL` 配置 API 地址。
+
 ## 演示账号
 
 运行种子脚本后，以下账号的密码均为 `Demo@12345`。

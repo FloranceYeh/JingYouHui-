@@ -62,7 +62,7 @@ export function TeamManagePage() {
                       {application.user.name}
                     </span>
                   </Link>
-                  <Status value={application.status} />
+                  <Status value={application.endReason ?? application.status} />
                 </div>
                 <p className="muted mt-2 text-sm">
                   {t("Teams.memberProfile", {
@@ -83,7 +83,7 @@ export function TeamManagePage() {
                     contact: application.contact ?? "",
                   })}
                 </p>
-                {application.status === "PENDING" && (
+                {application.status === "PENDING" && !application.endReason && (
                   <div className="mt-4 grid gap-3">
                     <Field
                       label={t("Teams.rejectReason")}

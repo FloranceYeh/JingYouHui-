@@ -34,6 +34,16 @@ const applicationInclude = {
   team: { include: { competition: true, recruit: true } },
 } satisfies Prisma.ApplicationInclude;
 
+function applicationEndReason(
+  team: { status: string; competition: { signEnd: Date } },
+  now: Date,
+) {
+  if (team.status === "DISSOLVED") return "DISSOLVED";
+  if (team.status === "EXPIRED" || team.competition.signEnd <= now)
+    return "EXPIRED";
+  return null;
+}
+
 function pageOptions(query: ListQuery) {
   return { skip: (query.page - 1) * query.pageSize, take: query.pageSize };
 }
@@ -392,21 +402,29 @@ export class CommunityService {
     });
   }
 
-  myApplications(userId: number) {
-    return this.db.application.findMany({
-      where: { userId },
+  private async listApplications(where: Prisma.ApplicationWhereInput) {
+    const applications = await this.db.application.findMany({
+      where,
       include: applicationInclude,
       orderBy: { updatedAt: "desc" },
     });
+    const now = new Date();
+    return applications.map((application) => ({
+      ...application,
+      endReason:
+        application.status === "PENDING"
+          ? applicationEndReason(application.team, now)
+          : null,
+    }));
+  }
+
+  myApplications(userId: number) {
+    return this.listApplications({ userId });
   }
 
   async teamApplications(teamId: number, user: Account) {
     this.leader(await this.getTeam(this.db, teamId), user.id);
-    return this.db.application.findMany({
-      where: { teamId },
-      include: applicationInclude,
-      orderBy: { updatedAt: "desc" },
-    });
+    return this.listApplications({ teamId });
   }
 
   async decideApplication(
@@ -428,6 +446,8 @@ export class CommunityService {
       this.leader(team, user.id);
       if (application.status !== "PENDING")
         throw new ConflictException("errors.applicationProcessed");
+      if (applicationEndReason(team, new Date()))
+        throw new ConflictException("errors.teamEnded");
       if (data.status === "ACCEPTED") {
         if (!this.isPublicTeam(team))
           throw new ConflictException("errors.teamUnavailable");
