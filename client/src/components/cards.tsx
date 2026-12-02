@@ -34,7 +34,7 @@ export function EventCard({ event }: { event: Competition }) {
         <Link className="card-title" to={"/events/" + event.id}>
           {event.name}
         </Link>
-        <p className="muted line-clamp-2 text-sm leading-6">
+        <p className="muted selectable-text line-clamp-2 text-sm leading-6">
           {event.organizer}
         </p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4">
@@ -83,14 +83,14 @@ export function TeamCard({
         <Link className="card-title" to={"/teams/" + team.id}>
           {team.name}
         </Link>
-        <p className="muted line-clamp-2 text-sm leading-6">
+        <p className="muted selectable-text line-clamp-2 text-sm leading-6">
           {team.description}
         </p>
         <Tags values={team.needSkills} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4 text-sm">
           <span className="flex min-w-0 items-center gap-2">
             <UserAvatar user={team.leader} />
-            <span className="min-w-0">{team.leader.name}</span>
+            <span className="selectable-text min-w-0">{team.leader.name}</span>
           </span>
           <span className="muted">
             {t("cards.members", {

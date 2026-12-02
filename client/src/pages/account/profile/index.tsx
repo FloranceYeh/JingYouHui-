@@ -22,8 +22,8 @@ export function ProfilePage() {
       <div className="mb-7 flex items-center gap-5">
         <UserAvatar user={user} size="large" />
         <div>
-          <p className="font-semibold">{user.name}</p>
-          <p className="muted mb-2 mt-1 text-sm">
+          <p className="selectable-text font-semibold">{user.name}</p>
+          <p className="muted selectable-text mb-2 mt-1 text-sm">
             {t("Account.studentIdValue", { studentId: user.studentId })}
           </p>
           <label className="text-primary cursor-pointer text-sm">

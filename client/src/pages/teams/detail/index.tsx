@@ -47,7 +47,7 @@ export function TeamDetailPage() {
             {team.competition.name}
           </Link>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold">{team.name}</h1>
+            <h1 className="selectable-text text-3xl font-semibold">{team.name}</h1>
             <Status value={team.status} />
           </div>
           {team.recruit?.reviewStatus !== "APPROVED" && (
@@ -142,7 +142,7 @@ export function TeamDetailPage() {
                 <UserAvatar user={member} />
                 <div>
                   <p>
-                    {member.name}{" "}
+                    <span className="selectable-text">{member.name}</span>{" "}
                     {member.id === team.leaderId && (
                       <span className="text-primary text-xs">
                         {t("Teams.leader")}

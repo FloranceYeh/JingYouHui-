@@ -176,7 +176,7 @@ export function MainLayout() {
           {user && (
             <div className="mt-7 flex items-center gap-3">
               <UserAvatar user={user} />
-              <div className="min-w-0">
+              <div className="selectable-text min-w-0">
                 <p className="truncate text-sm font-medium">{user.name}</p>
                 <p className="muted mt-1 truncate text-xs">{user.college}</p>
               </div>

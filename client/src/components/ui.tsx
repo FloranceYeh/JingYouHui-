@@ -175,7 +175,7 @@ export function Tags({ values }: { values: string[] | null }) {
   return (
     <div className="flex flex-wrap gap-2">
       {values?.map((value) => (
-        <span key={value} className="tag">
+        <span key={value} className="tag selectable-text">
           {value}
         </span>
       ))}
@@ -223,14 +223,16 @@ export function PageTitle({
   title,
   description,
   action,
+  selectable = false,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  selectable?: boolean;
 }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+      <div className={selectable ? "min-w-0 selectable-text" : "min-w-0"}>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {description && <p className="muted mt-3">{description}</p>}
       </div>

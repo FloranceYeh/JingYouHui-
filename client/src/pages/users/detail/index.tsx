@@ -20,12 +20,12 @@ export function PublicUserPage() {
       <Panel>
         <div className="flex items-center gap-5">
           <UserAvatar user={user} size="large" />
-          <div>
+          <div className="selectable-text">
             <h1 className="text-3xl font-semibold">{user.name}</h1>
             <p className="muted mt-3">{user.college}</p>
           </div>
         </div>
-        <p className="my-6">
+        <p className="selectable-text my-6">
           {t("Account.memberProfile", { major: user.major, grade: user.grade })}
         </p>
         <h2 className="mb-4 text-lg font-medium">{t("Account.skillsTitle")}</h2>

@@ -41,7 +41,9 @@ export function MyApplicationsPage() {
               <p className="muted mt-2 text-sm">
                 {application.team.competition.name}
               </p>
-              <p className="mt-4 whitespace-pre-wrap">{application.intro}</p>
+              <p className="selectable-text mt-4 whitespace-pre-wrap">
+                {application.intro}
+              </p>
               {application.rejectReason && (
                 <p className="muted mt-3">
                   {t("Account.rejectionValue", {

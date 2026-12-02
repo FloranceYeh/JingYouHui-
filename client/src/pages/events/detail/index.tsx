@@ -31,7 +31,7 @@ export function EventDetailPage() {
           {t(levels[event.level])} ·{" "}
           {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
         </p>
-        <PageTitle title={event.name} description={event.organizer} />
+        <PageTitle title={event.name} description={event.organizer} selectable />
         <Panel>
           <div className="grid gap-6 sm:grid-cols-2">
             <div>

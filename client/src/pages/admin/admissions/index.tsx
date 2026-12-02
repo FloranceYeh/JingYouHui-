@@ -62,7 +62,9 @@ export function AdmissionReviewPage() {
             {result.data.items.map((application) => (
               <Panel key={application.id}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-xl font-semibold">{application.name}</h2>
+                  <h2 className="selectable-text text-xl font-semibold">
+                    {application.name}
+                  </h2>
                   <Status value={application.status} />
                 </div>
                 <dl className="my-5 grid gap-4 sm:grid-cols-2">
@@ -75,7 +77,9 @@ export function AdmissionReviewPage() {
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt className="muted text-sm">{label}</dt>
-                      <dd className="mt-1 break-words">{value}</dd>
+                      <dd className="selectable-text mt-1 break-words">
+                        {value}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -84,17 +88,17 @@ export function AdmissionReviewPage() {
                 <h3 className="mb-2 mt-5 font-medium">
                   {t("Admission.experience")}
                 </h3>
-                <p className="whitespace-pre-wrap break-words leading-7">
+                <p className="selectable-text whitespace-pre-wrap break-words leading-7">
                   {application.competitionExperience}
                 </p>
                 <h3 className="mb-2 mt-5 font-medium leading-7">
                   {t("Admission.question")}
                 </h3>
-                <p className="whitespace-pre-wrap break-words leading-7">
+                <p className="selectable-text whitespace-pre-wrap break-words leading-7">
                   {application.teamworkAnswer}
                 </p>
                 {application.rejectReason && (
-                  <p className="mt-5 whitespace-pre-wrap break-words leading-7">
+                  <p className="selectable-text mt-5 whitespace-pre-wrap break-words leading-7">
                     {t("Admission.reviewReason", {
                       reason: application.rejectReason,
                     })}

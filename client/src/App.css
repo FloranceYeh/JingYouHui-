@@ -31,6 +31,8 @@
   }
   body {
     @apply m-0 font-sans antialiased;
+    -webkit-user-select: none;
+    user-select: none;
   }
   m3e-theme {
     @apply block min-h-dvh bg-surface text-on-surface;
@@ -43,10 +45,16 @@
     outline-offset: 4px;
   }
   input,
-  textarea {
-    @apply min-w-0;
+  textarea,
+  .card-title,
+  .prose-content p,
+  .selectable-text {
     -webkit-user-select: text;
     user-select: text;
+  }
+  input,
+  textarea {
+    @apply min-w-0;
   }
   textarea {
     resize: vertical;
@@ -115,8 +123,6 @@
   .page-enter {
     @apply mx-auto w-full max-w-7xl px-3 py-5 sm:px-8 sm:py-8 xl:px-10;
     overflow-wrap: anywhere;
-    -webkit-user-select: text;
-    user-select: text;
     animation: page-enter var(--md-sys-motion-duration-short4, 200ms)
       var(--md-sys-motion-easing-standard, ease-out);
   }

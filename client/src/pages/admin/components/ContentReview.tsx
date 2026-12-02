@@ -77,7 +77,7 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
               return (
                 <Panel key={item.id}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="selectable-text text-xl font-semibold">
                       {team?.name ?? event.name}
                     </h2>
                     <Status value={recruit?.reviewStatus ?? event.status} />
@@ -90,13 +90,15 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
                       date: date(event.signEnd),
                     })}
                   </p>
-                  <p className="mb-4 whitespace-pre-wrap leading-7">
+                  <p className="selectable-text mb-4 whitespace-pre-wrap leading-7">
                     {team?.description ?? event.description}
                   </p>
                   {team && (
                     <div className="mb-4">
                       <Tags values={team.needSkills} />
-                      <p className="muted mt-3 text-sm">{team.requireText}</p>
+                      <p className="muted selectable-text mt-3 text-sm">
+                        {team.requireText}
+                      </p>
                     </div>
                   )}
                   <Field

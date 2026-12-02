@@ -66,7 +66,9 @@ export function TeamManagePage() {
                     to={"/users/" + application.userId}
                   >
                     <UserAvatar user={application.user} />
-                    {application.user.name}
+                    <span className="selectable-text">
+                      {application.user.name}
+                    </span>
                   </Link>
                   <Status value={application.status} />
                 </div>
@@ -76,13 +78,15 @@ export function TeamManagePage() {
                     grade: application.user.grade,
                   })}
                 </p>
-                <p className="mt-4 whitespace-pre-wrap">{application.intro}</p>
+                <p className="selectable-text mt-4 whitespace-pre-wrap">
+                  {application.intro}
+                </p>
                 {application.advantage && (
-                  <p className="muted mt-3 whitespace-pre-wrap">
+                  <p className="muted selectable-text mt-3 whitespace-pre-wrap">
                     {application.advantage}
                   </p>
                 )}
-                <p className="mt-3 text-sm">
+                <p className="selectable-text mt-3 text-sm">
                   {t("Teams.contactValue", {
                     contact: application.contact ?? "",
                   })}
