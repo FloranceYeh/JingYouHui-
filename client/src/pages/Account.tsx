@@ -8,7 +8,8 @@ import {
   useParams,
 } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
-import { assetUrl, get, queryClient, useCommand } from "../lib/api";
+import { get, queryClient, useCommand } from "../lib/api";
+import { UserAvatar } from "../components/UserAvatar";
 import { useAuth, useTheme } from "../lib/store";
 import {
   date,
@@ -203,16 +204,7 @@ export function ProfilePage() {
         description={t("Account.profileDescription")}
       />
       <div className="mb-7 flex items-center gap-5">
-        <span className="avatar-large">
-          {user.avatar ? (
-            <img
-              src={assetUrl(user.avatar)}
-              alt={t("Account.avatarAlt", { name: user.name })}
-            />
-          ) : (
-            user.name.slice(0, 1)
-          )}
-        </span>
+        <UserAvatar user={user} size="large" />
         <div>
           <p className="mb-2 font-semibold">{user.name}</p>
           <label className="text-primary cursor-pointer text-sm">
@@ -490,16 +482,7 @@ export function PublicUserPage() {
     <div className="max-w-2xl">
       <Panel>
         <div className="flex items-center gap-5">
-          <span className="avatar-large">
-            {user.avatar ? (
-              <img
-                src={assetUrl(user.avatar)}
-                alt={t("Account.avatarAlt", { name: user.name })}
-              />
-            ) : (
-              user.name.slice(0, 1)
-            )}
-          </span>
+          <UserAvatar user={user} size="large" />
           <div>
             <h1 className="text-3xl font-semibold">{user.name}</h1>
             <p className="muted mt-3">{user.college}</p>

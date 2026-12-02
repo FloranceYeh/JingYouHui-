@@ -133,13 +133,15 @@
     color: var(--md-sys-color-on-error-container);
   }
   .avatar-small {
-    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-sm font-medium text-on-primary-container;
+    @apply shrink-0;
+    --m3e-avatar-size: 36px;
+    --m3e-avatar-font-size: 14px;
   }
   .avatar-large {
-    @apply inline-flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-primary-container text-3xl font-medium text-on-primary-container;
-  }
-  .avatar-large img {
-    @apply size-full object-cover;
+    @apply shrink-0;
+    --m3e-avatar-size: 80px;
+    --m3e-avatar-shape: var(--md-sys-shape-corner-large);
+    --m3e-avatar-font-size: 30px;
   }
   .empty {
     @apply flex flex-col items-center justify-center gap-4 py-16 text-center;

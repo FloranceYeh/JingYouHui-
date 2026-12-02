@@ -10,6 +10,7 @@ import {
 import { M3eButton } from "@m3e/react/button";
 import { get, useCommand } from "../lib/api";
 import { useAuth } from "../lib/store";
+import { UserAvatar } from "../components/UserAvatar";
 import {
   date,
   eventTypes,
@@ -379,7 +380,7 @@ export function TeamDetailPage() {
                 key={member.id}
                 to={"/users/" + member.id}
               >
-                <span className="avatar-small">{member.name.slice(0, 1)}</span>
+                <UserAvatar user={member} />
                 <div>
                   <p>
                     {member.name}{" "}
@@ -518,9 +519,10 @@ export function TeamManagePage() {
               <Panel key={application.id}>
                 <div className="flex items-center justify-between gap-3">
                   <Link
-                    className="font-semibold"
+                    className="flex items-center gap-3 font-semibold"
                     to={"/users/" + application.userId}
                   >
+                    <UserAvatar user={application.user} />
                     {application.user.name}
                   </Link>
                   <Status value={application.status} />

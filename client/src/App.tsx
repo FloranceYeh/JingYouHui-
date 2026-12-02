@@ -20,6 +20,7 @@ import { get } from "./lib/api";
 import { useAuth, useTheme } from "./lib/store";
 import type { Account } from "./lib/types";
 import { Empty, Go, Icon } from "./components/ui";
+import { UserAvatar } from "./components/UserAvatar";
 import {
   HomePage,
   EventDetailPage,
@@ -162,7 +163,7 @@ function Shell() {
           </Go>
           {user && (
             <div className="mt-7 flex items-center gap-3">
-              <span className="avatar-small">{user.name.slice(0, 1)}</span>
+              <UserAvatar user={user} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{user.name}</p>
                 <p className="muted mt-1 truncate text-xs">{user.college}</p>

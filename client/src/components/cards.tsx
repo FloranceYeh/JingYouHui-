@@ -9,6 +9,7 @@ import {
   type Team,
 } from "../lib/types";
 import { Go, Icon, Status, Tags } from "./ui";
+import { UserAvatar } from "./UserAvatar";
 
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
@@ -88,7 +89,7 @@ export function TeamCard({
         <Tags values={team.needSkills} />
         <div className="flex items-center justify-between border-t border-outline-variant pt-4 text-sm">
           <span className="flex items-center gap-2">
-            <span className="avatar-small">{team.leader.name.slice(0, 1)}</span>
+            <UserAvatar user={team.leader} />
             {team.leader.name}
           </span>
           <span className="muted">
