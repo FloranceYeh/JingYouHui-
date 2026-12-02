@@ -108,7 +108,20 @@ npm run build:android -- --target aarch64
 
 命令会在 `client/src-tauri/gen/android/app/build/outputs/` 生成 APK 和 AAB。省略 `--target` 时构建全部 Android 架构，需要预先安装对应 Rust 目标。Release 发布包使用 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD` 配置签名，密钥和密码保存在仓库外。
 
-移动端正式包构建前，请在 `client/.env.production.local` 设置设备可访问的 HTTPS API，例如 `VITE_API_URL=https://api.example.com/api`。API 服务的 `CORS_ORIGINS` 需包含对应 WebView 来源，Android 默认是 `http://tauri.localhost`。
+### iOS
+
+在 macOS 安装 Xcode 和 Rust。首次使用时运行 `npm run init:ios` 生成 Xcode 工程，真机调试或导出 IPA 时需配置 Apple 开发团队与证书。
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+npm run init:ios
+npm run dev:ios
+npm run build:ios
+```
+
+Intel Mac 调试模拟器使用 `x86_64-apple-ios`。真机调试时，可用 `npm run dev:ios -- --host <电脑局域网IP>`，并在设备上允许局域网访问。
+
+移动端正式包构建前，请在 `client/.env.production.local` 设置设备可访问的 HTTPS API，例如 `VITE_API_URL=https://api.example.com/api`。API 服务的 `CORS_ORIGINS` 需包含对应 WebView 来源，Android 默认是 `http://tauri.localhost`，iOS 默认是 `tauri://localhost`。
 
 ## 演示账号
 
