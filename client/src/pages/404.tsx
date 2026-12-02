@@ -1,12 +1,15 @@
 import { t } from "../i18n";
-import { Empty, Go } from "../components/ui";
+import { Empty, Go, PageTitle } from "../components/ui";
 
 export function NotFoundPage() {
   return (
-    <Empty title={t("App.notFound")} icon="travel_explore">
-      <Go to="/" variant="tonal">
-        {t("App.backHome")}
-      </Go>
-    </Empty>
+    <>
+      <PageTitle title={t("App.notFound")} />
+      <Empty title={null} icon="travel_explore">
+        <Go to="/" variant="tonal">
+          {t("App.backHome")}
+        </Go>
+      </Empty>
+    </>
   );
 }

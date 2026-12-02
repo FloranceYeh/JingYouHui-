@@ -20,15 +20,7 @@ export function MyTeamsPage() {
   });
   return (
     <>
-      <PageTitle
-        title={t("Account.myTeamsTitle")}
-        description={t("Account.myTeamsDescription")}
-        action={
-          <Go to="/teams/create" icon="add">
-            {t("Account.createTeam")}
-          </Go>
-        }
-      />
+      <PageTitle title={t("Account.myTeamsTitle")} />
       <ErrorNotice error={result.error} />
       {result.isPending ? (
         <Loading />

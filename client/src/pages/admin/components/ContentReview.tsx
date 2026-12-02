@@ -41,7 +41,6 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
     <>
       <PageTitle
         title={recruits ? t("Admin.recruitTitle") : t("Admin.eventTitle")}
-        description={t("Admin.reviewDescription")}
       />
       <div className="mb-6 max-w-xs">
         <SelectField

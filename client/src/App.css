@@ -96,10 +96,57 @@
     --m3e-nav-rail-expanded-width: 240px;
   }
   .app-body {
-    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+    @apply relative flex min-h-0 min-w-0 flex-1 flex-col;
+  }
+  .create-menu {
+    @apply absolute inset-e-4 bottom-4 z-20 sm:inset-e-6 sm:bottom-6;
+  }
+  .app-body:has(.create-menu) .page-enter {
+    padding-bottom: 6rem;
   }
   .app-topbar {
-    @apply flex min-h-16 shrink-0 flex-wrap items-center gap-x-2 px-3 sm:px-8 lg:min-h-20 lg:gap-4 xl:px-10;
+    @apply grid min-h-16 shrink-0 items-center gap-x-2 px-3 py-2 sm:gap-x-4 sm:px-8 lg:min-h-20 xl:px-10;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "home heading account";
+    &:has(.topbar-page-action) {
+      grid-template-areas: "home heading account" "action action action";
+    }
+    @variant sm {
+      &:has(.topbar-page-action) {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-areas: "home heading action account";
+      }
+    }
+    @variant lg {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "heading account";
+      &:has(.topbar-page-action) {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "heading action account";
+      }
+    }
+  }
+  .topbar-home {
+    grid-area: home;
+  }
+  .topbar-page {
+    display: contents;
+  }
+  .topbar-page:not(:empty) + .topbar-fallback {
+    display: none;
+  }
+  .topbar-heading,
+  .topbar-fallback {
+    grid-area: heading;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .topbar-page-action {
+    @apply flex justify-end;
+    grid-area: action;
+  }
+  .topbar-account {
+    grid-area: account;
   }
   .main-pane {
     @apply min-h-0 min-w-0 flex-1;

@@ -31,10 +31,7 @@ export function AdminDashboard() {
   });
   return (
     <>
-      <PageTitle
-        title={t("Admin.title")}
-        description={t("Admin.description")}
-      />
+      <PageTitle title={t("Admin.title")} />
       <ErrorNotice
         error={admissions.error || competitions.error || recruits.error}
       />

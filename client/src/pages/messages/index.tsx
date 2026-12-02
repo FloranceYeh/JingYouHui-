@@ -27,10 +27,7 @@ export function MessagesPage() {
   });
   return (
     <>
-      <PageTitle
-        title={t("Account.messagesTitle")}
-        description={t("Account.messagesDescription")}
-      />
+      <PageTitle title={t("Account.messagesTitle")} />
       <ErrorNotice error={result.error || command.error} />
       {result.isPending ? (
         <Loading />

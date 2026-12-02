@@ -21,10 +21,7 @@ export function MyApplicationsPage() {
   });
   return (
     <>
-      <PageTitle
-        title={t("Account.myApplicationsTitle")}
-        description={t("Account.myApplicationsDescription")}
-      />
+      <PageTitle title={t("Account.myApplicationsTitle")} />
       <ErrorNotice error={result.error} />
       {result.isPending ? (
         <Loading />

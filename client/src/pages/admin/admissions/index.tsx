@@ -33,10 +33,7 @@ export function AdmissionReviewPage() {
   });
   return (
     <>
-      <PageTitle
-        title={t("Admission.reviewTitle")}
-        description={t("Admission.reviewDescription")}
-      />
+      <PageTitle title={t("Admission.reviewTitle")} />
       <div className="mb-6 max-w-xs">
         <SelectField
           label={t("Admin.status")}

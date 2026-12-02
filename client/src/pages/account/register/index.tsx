@@ -19,10 +19,7 @@ export function AdmissionPage() {
   if (token) return <Navigate to="/account/profile" replace />;
   return (
     <div className="mx-auto max-w-2xl py-6">
-      <PageTitle
-        title={t("Admission.title")}
-        description={t("Admission.description")}
-      />
+      <PageTitle title={t("Admission.title")} />
       {command.isSuccess ? (
         <Panel>
           <div role="status">

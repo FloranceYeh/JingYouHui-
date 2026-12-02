@@ -15,10 +15,7 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false);
   return (
     <div className="max-w-2xl">
-      <PageTitle
-        title={t("Account.profileTitle")}
-        description={t("Account.profileDescription")}
-      />
+      <PageTitle title={t("Account.profileTitle")} />
       <div className="mb-7 flex items-center gap-5">
         <UserAvatar user={user} size="large" />
         <div>

@@ -23,6 +23,7 @@ export function EventDetailPage() {
   const closed = new Date(event.signEnd) <= new Date();
   return (
     <>
+      <PageTitle title={event.name} selectable />
       <Go to="/events" variant="text" icon="arrow_back">
         {t("Discover.eventsTitle")}
       </Go>
@@ -31,7 +32,7 @@ export function EventDetailPage() {
           {t(levels[event.level])} ·{" "}
           {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
         </p>
-        <PageTitle title={event.name} description={event.organizer} selectable />
+        <p className="muted selectable-text mb-4 text-sm">{event.organizer}</p>
         <Panel>
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
@@ -49,11 +50,6 @@ export function EventDetailPage() {
           <p>{event.description}</p>
         </section>
         <div className="flex flex-wrap gap-3">
-          {!closed && (
-            <Go to={"/teams/create?competitionId=" + id} icon="add">
-              {t("Discover.createEventTeam")}
-            </Go>
-          )}
           <Go to={"/events/" + id + "/teams"} variant="tonal" icon="groups">
             {t("Discover.viewEventTeams")}
           </Go>

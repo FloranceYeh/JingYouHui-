@@ -4,7 +4,13 @@ import { M3eButton } from "@m3e/react/button";
 import { queryClient, useCommand } from "../../../lib/api";
 import { useAuth } from "../../../lib/store";
 import { type Account } from "../../../lib/types";
-import { ErrorNotice, Field, Go, Icon, Panel } from "../../../components/ui";
+import {
+  ErrorNotice,
+  Field,
+  Go,
+  PageTitle,
+  Panel,
+} from "../../../components/ui";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -12,16 +18,12 @@ export function LoginPage() {
   const token = useAuth((state) => state.token);
   const setSession = useAuth((state) => state.setSession);
   const command = useCommand<{ token: string; user: Account }>();
-  if (token) return <Navigate to="/account/profile" replace />;
+  if (token && !command.isPending && !command.isSuccess) {
+    return <Navigate to="/account/profile" replace />;
+  }
   return (
     <div className="mx-auto max-w-lg py-6">
-      <div className="mb-7">
-        <span className="brand-mark mb-5">
-          <Icon name="diversity_3" />
-        </span>
-        <h1 className="text-3xl font-semibold">{t("Account.welcome")}</h1>
-        <p className="muted mt-3">{t("Account.loginDescription")}</p>
-      </div>
+      <PageTitle title={t("Account.welcome")} />
       <Panel>
         <form
           className="grid gap-5"

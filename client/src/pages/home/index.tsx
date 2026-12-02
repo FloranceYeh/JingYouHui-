@@ -4,7 +4,14 @@ import { get } from "../../lib/api";
 import { useAuth } from "../../lib/store";
 import { type Competition, type Page, type Team } from "../../lib/types";
 import { EventCard, TeamCard } from "../../components/cards";
-import { Empty, ErrorNotice, Go, Icon, Loading } from "../../components/ui";
+import {
+  Empty,
+  ErrorNotice,
+  Go,
+  Icon,
+  Loading,
+  PageTitle,
+} from "../../components/ui";
 
 export function HomePage() {
   const user = useAuth((state) => state.user);
@@ -18,6 +25,7 @@ export function HomePage() {
   });
   return (
     <>
+      <PageTitle title={t("App.home")} />
       <section className="hero mb-9">
         <div className="max-w-2xl">
           <p className="mb-5 text-sm font-medium">
@@ -25,16 +33,11 @@ export function HomePage() {
               ? t("Discover.welcome", { name: user.name })
               : t("Discover.community")}
           </p>
-          <h1 className="text-3xl leading-snug font-semibold tracking-tight sm:text-5xl sm:leading-tight">
+          <h2 className="text-3xl leading-snug font-semibold tracking-tight sm:text-5xl sm:leading-tight">
             {t("Discover.heroFirst")}
             <br />
             {t("Discover.heroSecond")}
-          </h1>
-          <p className="mt-5 max-w-md text-sm leading-7 opacity-85">
-            {t("Discover.heroDescriptionFirst")}
-            <br className="hidden sm:block" />
-            {t("Discover.heroDescriptionSecond")}
-          </p>
+          </h2>
           <div className="mt-7 flex flex-wrap gap-3">
             <Go to="/teams" icon="group_add">
               {t("Discover.findMates")}
@@ -74,13 +77,7 @@ export function HomePage() {
             ))}
           </div>
         ) : (
-          !events.error && (
-            <Empty title={t("Discover.noEvents")}>
-              <Go to="/events/submit" variant="text">
-                {t("Discover.submitEvent")}
-              </Go>
-            </Empty>
-          )
+          !events.error && <Empty title={t("Discover.noEvents")} />
         )}
       </section>
       <section>
@@ -101,13 +98,7 @@ export function HomePage() {
             ))}
           </div>
         ) : (
-          !teams.error && (
-            <Empty title={t("Discover.noTeams")}>
-              <Go to="/teams/create" variant="text">
-                {t("Discover.createRecruit")}
-              </Go>
-            </Empty>
-          )
+          !teams.error && <Empty title={t("Discover.noTeams")} />
         )}
       </section>
     </>

@@ -13,7 +13,6 @@ import {
   Empty,
   ErrorNotice,
   Field,
-  Go,
   Loading,
   Pager,
   PageTitle,
@@ -46,15 +45,7 @@ export function EventListPage() {
   }
   return (
     <>
-      <PageTitle
-        title={t("Discover.eventsTitle")}
-        description={t("Discover.eventsDescription")}
-        action={
-          <Go to="/events/submit" icon="add">
-            {t("Discover.submitEvent")}
-          </Go>
-        }
-      />
+      <PageTitle title={t("Discover.eventsTitle")} />
       <form
         className="mb-6 grid items-start gap-4 sm:grid-cols-[2fr_1fr_1fr]"
         onSubmit={(event) => event.preventDefault()}

@@ -36,10 +36,7 @@ export function TeamCreatePage() {
   }
   return (
     <div className="max-w-2xl">
-      <PageTitle
-        title={t("Teams.createTitle")}
-        description={t("Teams.createDescription")}
-      />
+      <PageTitle title={t("Teams.createTitle")} />
       <ErrorNotice error={events.error} />
       <form className="grid gap-5" onSubmit={submit}>
         <SelectField

@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsFetching, useQuery } from "@tanstack/react-query";
 import {
@@ -16,8 +16,9 @@ import { M3eLinearProgressIndicator } from "@m3e/react/progress-indicator";
 import { get } from "../lib/api";
 import { useAuth } from "../lib/store";
 import type { Account } from "../lib/types";
-import { Go, Icon } from "../components/ui";
+import { Go, Icon, PageTitleTarget } from "../components/ui";
 import { UserAvatar } from "../components/UserAvatar";
+import { CreateMenu } from "../components/CreateMenu";
 
 const destinations = [
   { path: "/", label: "App.home", icon: "explore" },
@@ -77,6 +78,9 @@ function MainContent() {
 export function MainLayout() {
   const shell = useRef<HTMLDivElement>(null);
   const pane = useRef<M3eContentPaneElement>(null);
+  const [pageTitleTarget, setPageTitleTarget] = useState<HTMLDivElement | null>(
+    null,
+  );
   const { i18n } = useTranslation();
   const location = useLocation();
   const user = useAuth((state) => state.user);
@@ -170,9 +174,6 @@ export function MainLayout() {
           {navItems}
         </M3eNavRail>
         <div className="mt-auto px-6 pb-7">
-          <Go to="/teams/create" icon="add" variant="tonal">
-            {t("App.createTeam")}
-          </Go>
           {user && (
             <div className="mt-7 flex items-center gap-3">
               <UserAvatar user={user} />
@@ -187,21 +188,24 @@ export function MainLayout() {
       <div className="app-body">
         <header className="app-topbar">
           <Link
-            className="flex min-h-12 shrink-0 items-center gap-2 font-semibold select-none lg:hidden"
+            className="topbar-home flex size-10 items-center justify-center lg:hidden"
             to="/"
+            aria-label={t("App.brand")}
           >
             <Icon name="diversity_3" />
-            {t("App.brand")}
           </Link>
-          <p className="muted hidden text-sm lg:block">{t("App.tagline")}</p>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="topbar-page" ref={setPageTitleTarget} />
+          <p className="topbar-fallback text-base font-semibold sm:text-xl">
+            {t("App.brand")}
+          </p>
+          <div className="topbar-account flex items-center gap-1 sm:gap-2">
             {user?.role === "ADMIN" && (
               <Go
                 to="/admin/dashboard"
                 variant="text"
                 icon="admin_panel_settings"
               >
-                <span className="max-[360px]:sr-only">{t("App.admin")}</span>
+                <span className="max-sm:sr-only">{t("App.admin")}</span>
               </Go>
             )}
             <Go
@@ -209,7 +213,7 @@ export function MainLayout() {
               variant="text"
               icon={user ? "tune" : "login"}
             >
-              <span className="max-[360px]:sr-only">
+              <span className="max-sm:sr-only">
                 {user ? t("App.settings") : t("App.login")}
               </span>
             </Go>
@@ -222,8 +226,11 @@ export function MainLayout() {
           role="main"
           tabIndex={-1}
         >
-          <MainContent />
+          <PageTitleTarget.Provider value={pageTitleTarget}>
+            <MainContent />
+          </PageTitleTarget.Provider>
         </M3eContentPane>
+        <CreateMenu />
       </div>
       <nav className="mobile-nav" aria-label={t("App.mainNavigation")}>
         <M3eNavBar>{navItems}</M3eNavBar>

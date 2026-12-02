@@ -24,10 +24,7 @@ export function TeamApplyPage() {
   if (!team.data) return <ErrorNotice error={team.error} />;
   return (
     <div className="max-w-2xl">
-      <PageTitle
-        title={t("Teams.applyTitle", { name: team.data.name })}
-        description={t("Teams.applyPrivacy")}
-      />
+      <PageTitle title={t("Teams.applyTitle", { name: team.data.name })} />
       <form
         className="grid gap-5"
         onSubmit={(event) => {
@@ -65,7 +62,7 @@ export function TeamApplyPage() {
           name="contact"
           required
           maxLength={200}
-          hint={t("Teams.contactHint")}
+          hint={t("Teams.applyPrivacy")}
         />
         <ErrorNotice error={command.error} />
         <div className="flex flex-wrap gap-3">

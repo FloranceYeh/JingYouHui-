@@ -9,7 +9,6 @@ import {
   Empty,
   ErrorNotice,
   Field,
-  Go,
   Loading,
   Pager,
   PageTitle,
@@ -37,15 +36,6 @@ export function TeamListPage() {
     <>
       <PageTitle
         title={id ? t("Discover.eventTeamsTitle") : t("Discover.teamSquare")}
-        description={t("Discover.teamsDescription")}
-        action={
-          <Go
-            to={id ? "/teams/create?competitionId=" + id : "/teams/create"}
-            icon="add"
-          >
-            {t("Discover.createTeam")}
-          </Go>
-        }
       />
       {id && (
         <Link className="text-primary mb-4 inline-block" to={"/events/" + id}>

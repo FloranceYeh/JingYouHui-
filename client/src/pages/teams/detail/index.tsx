@@ -11,6 +11,7 @@ import {
   ErrorNotice,
   Go,
   Loading,
+  PageTitle,
   Panel,
   Status,
   Tags,
@@ -38,6 +39,7 @@ export function TeamDetailPage() {
     !isMember;
   return (
     <>
+      <PageTitle title={team.name} selectable />
       <Go to="/teams" icon="arrow_back" variant="text">
         {t("Teams.square")}
       </Go>
@@ -47,7 +49,6 @@ export function TeamDetailPage() {
             {team.competition.name}
           </Link>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <h1 className="selectable-text text-3xl font-semibold">{team.name}</h1>
             <Status value={team.status} />
           </div>
           {team.recruit?.reviewStatus !== "APPROVED" && (

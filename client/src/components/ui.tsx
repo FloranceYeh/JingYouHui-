@@ -1,5 +1,7 @@
 import { t } from "../i18n";
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -7,6 +9,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useLinkClickHandler } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { M3eCard } from "@m3e/react/card";
@@ -36,11 +39,7 @@ export function Go({
   // Capture clicks before M3E schedules native link activation.
   const handleClick = useLinkClickHandler<HTMLElement>(to);
   return (
-    <M3eButton
-      href={to}
-      variant={variant}
-      onClickCapture={handleClick}
-    >
+    <M3eButton href={to} variant={variant} onClickCapture={handleClick}>
       {icon && <Icon name={icon} slot="icon" />}
       {children}
     </M3eButton>
@@ -55,7 +54,9 @@ export function Panel({
 }) {
   return (
     <M3eCard variant="outlined" className={`min-w-0 ${className}`}>
-      <div slot="content" className="min-w-0">{children}</div>
+      <div slot="content" className="min-w-0">
+        {children}
+      </div>
     </M3eCard>
   );
 }
@@ -207,37 +208,42 @@ export function Empty({
   children,
   icon = "inbox",
 }: {
-  title?: string;
+  title?: string | null;
   children?: ReactNode;
   icon?: string;
 }) {
   return (
     <div className="empty">
       <Icon name={icon} />
-      <h3>{title}</h3>
+      {title && <h3>{title}</h3>}
       {children && <div className="muted">{children}</div>}
     </div>
   );
 }
+export const PageTitleTarget = createContext<HTMLDivElement | null>(null);
+
 export function PageTitle({
   title,
-  description,
   action,
   selectable = false,
 }: {
   title: string;
-  description?: string;
   action?: ReactNode;
   selectable?: boolean;
 }) {
-  return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className={selectable ? "min-w-0 selectable-text" : "min-w-0"}>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {description && <p className="muted mt-3">{description}</p>}
+  const target = useContext(PageTitleTarget);
+  if (!target) return null;
+
+  return createPortal(
+    <>
+      <div className={`topbar-heading${selectable ? " selectable-text" : ""}`}>
+        <h1 className="text-base font-semibold leading-tight sm:text-xl">
+          {title}
+        </h1>
       </div>
-      {action}
-    </header>
+      {action && <div className="topbar-page-action">{action}</div>}
+    </>,
+    target,
   );
 }
 export function Pager({

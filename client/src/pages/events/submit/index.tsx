@@ -40,10 +40,7 @@ export function EventSubmitPage() {
   }
   return (
     <div className="max-w-2xl">
-      <PageTitle
-        title={t("Teams.eventSubmitTitle")}
-        description={t("Teams.eventSubmitDescription")}
-      />
+      <PageTitle title={t("Teams.eventSubmitTitle")} />
       <form onSubmit={submit} className="grid gap-5">
         <Field
           label={t("Teams.eventName")}
