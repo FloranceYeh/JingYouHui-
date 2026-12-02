@@ -122,7 +122,7 @@
     padding-bottom: 6rem;
   }
   .app-topbar {
-    @apply grid min-h-16 shrink-0 items-center gap-x-2 px-3 py-2 sm:gap-x-4 sm:px-8 lg:min-h-20 xl:px-10;
+    @apply grid min-h-12 shrink-0 items-center gap-x-2 px-3 sm:min-h-16 sm:gap-x-4 sm:px-8 sm:py-2 lg:min-h-20 xl:px-10;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "leading heading account";
   }
