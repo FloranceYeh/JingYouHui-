@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    cacheDir: mode === "desktop" ? "node_modules/.vite-desktop" : undefined,
 
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
     //

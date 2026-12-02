@@ -75,9 +75,15 @@ WHERE `migration_name` IN ('20261202000000_admission_review', '20261202000100_ad
 
 若首次初始化曾因 `AuditLog` 不存在而中断，可将 `DATABASE_URL` 指向一个新数据库后重新执行 `npm run db:init`。
 
-## 桌面端打包
+## 桌面端开发与打包
+
+初始化数据库后，在一个终端运行 `npm run dev:server`。后端已启动时可直接复用。另开终端运行 `npm run dev:desktop`，Tauri 会启动 Vite 并打开桌面窗口。页面支持热更新，Rust 源码保存后会重新编译并重启应用。
+
+桌面开发使用 `127.0.0.1:1430`，通过 Vite 代理访问本机 API。Web 开发服务可同时在 `localhost:1420` 运行。桌面开发的登录状态和缓存保存在 `client/src-tauri/target/debug/dev-app-data/`。
 
 安装 Rust 和目标平台的 Tauri 构建依赖后，在仓库根目录运行 `npm run build:desktop`。安装包输出到 `client/src-tauri/target/release/bundle/`。桌面端默认连接本机 `http://127.0.0.1:3000/api`，也可在打包前通过 `VITE_API_URL` 配置 API 地址。
+
+Windows 可用 `npm run build:desktop -- --bundles nsis` 生成 EXE 安装包。构建 macOS 或 Linux 安装包时，在对应系统上运行桌面构建命令。
 
 ## 演示账号
 
