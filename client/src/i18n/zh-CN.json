@@ -67,9 +67,7 @@
     "accepted": "已接受"
   },
   "Account": {
-    "registerTitle": "加入校园比赛角",
     "welcome": "欢迎回来",
-    "registerDescription": "创建账号，开始寻找你的竞赛伙伴。",
     "loginDescription": "登录后管理队伍、申请和消息。",
     "studentId": "学号",
     "name": "姓名",
@@ -77,14 +75,11 @@
     "major": "专业",
     "grade": "入学年份",
     "password": "密码",
-    "passwordHint": "至少 8 个字符",
     "submitting": "正在提交…",
-    "registerSubmit": "注册并登录",
     "login": "登录",
-    "hasAccount": "已有账号？",
     "noAccount": "还没有账号？",
     "goLogin": "去登录",
-    "createAccount": "创建账号",
+    "createAccount": "申请入站",
     "demoAccounts": "体验账号",
     "demoStudent": "学生 · 20250001",
     "demoLeader": "队长 · 20250002",
@@ -341,7 +336,11 @@
     "recordMissing": "记录不存在",
     "conflict": "数据已变化，请刷新后重试",
     "unavailable": "服务暂时不可用，请稍后重试",
-    "studentOnly": "请使用学生账号提交入队申请"
+    "studentOnly": "请使用学生账号提交入队申请",
+    "admissionPending": "入站申请正在审核中，请等待管理员审核通过后再登录。",
+    "admissionRejected": "入站申请未通过，审核意见：{{reason}}。请前往申请入站页面，使用原学号和密码修改资料后重新提交。",
+    "admissionMissing": "入站申请不存在",
+    "admissionProcessed": "入站申请状态已变化，请刷新后重试"
   },
   "validation": {
     "grade": "请输入四位入学年份",
@@ -350,6 +349,38 @@
     "signEndFuture": "报名截止时间必须晚于当前时间",
     "rejectReason": "拒绝申请需要填写原因",
     "auditReason": "驳回或下架需要填写原因",
-    "invalid": "输入值无效，请检查字段要求"
+    "invalid": "输入值无效，请检查字段要求",
+    "skills": "请至少选择或补充一项擅长技能"
+  },
+  "Admission": {
+    "title": "校园比赛角入站申请",
+    "description": "填写你的背景、技能与组队期待。管理员审核通过后，即可使用学号和密码登录。",
+    "grade": "年级（入学年份）",
+    "skills": "擅长技能",
+    "skillsHint": "可多选，也可补充其他技能，至少填写一项。",
+    "skillOptions": {
+      "programming": "编程",
+      "modeling": "建模",
+      "presentation": "PPT答辩",
+      "research": "文案调研",
+      "video": "视频剪辑"
+    },
+    "otherSkills": "补充技能（选填）",
+    "otherSkillsHint": "多项技能用逗号分隔，每项最多40字，总计最多20项。",
+    "experience": "过往竞赛经历",
+    "experienceHint": "没有竞赛经历也可以填写正在准备哪类赛事，最多5000字。",
+    "question": "你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？",
+    "answer": "核心审核问答（最多5000字）",
+    "passwordHint": "至少8个字符，审核通过后使用此密码登录。重新申请请使用原密码。",
+    "submit": "提交入站申请",
+    "submitted": "申请已提交，等待审核",
+    "submittedHint": "管理员审核通过后，即可使用提交的学号和密码登录。你可以在登录页查看审核状态和驳回意见。",
+    "resubmitHint": "申请被驳回后，可使用原学号和密码填写完整资料重新提交。",
+    "reviewTitle": "入站申请审核",
+    "reviewDescription": "查看申请人的背景、技能、竞赛经历与组队期待。通过后将创建学生账号，驳回需填写意见。",
+    "pendingCount": "待审核入站申请",
+    "submittedAt": "申请时间",
+    "reviewReason": "审核意见：{{reason}}",
+    "reason": "审核意见（驳回时必填）"
   }
 }

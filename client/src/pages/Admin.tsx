@@ -25,6 +25,14 @@ import {
 } from "../components/ui";
 
 export function AdminDashboard() {
+  const admissions = useQuery({
+    queryKey: ["admin", "pending-admissions"],
+    queryFn: () =>
+      get<Page<unknown>>("/admin/admissions", {
+        status: "PENDING",
+        pageSize: 1,
+      }),
+  });
   const competitions = useQuery({
     queryKey: ["admin", "pending-events"],
     queryFn: () =>
@@ -47,8 +55,19 @@ export function AdminDashboard() {
         title={t("Admin.title")}
         description={t("Admin.description")}
       />
-      <ErrorNotice error={competitions.error || recruits.error} />
-      <div className="grid max-w-3xl gap-5 sm:grid-cols-2">
+      <ErrorNotice
+        error={admissions.error || competitions.error || recruits.error}
+      />
+      <div className="grid max-w-5xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Panel>
+          <h2 className="text-lg font-medium">{t("Admission.pendingCount")}</h2>
+          <p className="my-6 text-5xl font-semibold">
+            {admissions.data?.total ?? "—"}
+          </p>
+          <Go to="/admin/admissions" variant="tonal">
+            {t("Admission.reviewTitle")}
+          </Go>
+        </Panel>
         <Panel>
           <h2 className="text-lg font-medium">{t("Admin.pendingEvents")}</h2>
           <p className="my-6 text-5xl font-semibold">

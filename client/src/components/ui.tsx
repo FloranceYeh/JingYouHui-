@@ -71,7 +71,11 @@ export function Field({
 }) {
   const id = useId();
   return (
-    <M3eFormField variant="outlined" className="w-full">
+    <M3eFormField
+      variant="outlined"
+      className="w-full"
+      hideSubscript={hint ? "never" : undefined}
+    >
       <label slot="label" htmlFor={id}>
         {label}
       </label>

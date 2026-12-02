@@ -34,6 +34,32 @@ enum Role {
   ADMIN
 }
 
+model AdmissionApplication {
+  id                    Int             @id @default(autoincrement())
+  studentId             String          @unique
+  passwordHash          String
+  name                  String
+  college               String
+  grade                 String
+  major                 String
+  skillTags             Json
+  competitionExperience String          @db.Text
+  teamworkAnswer        String          @db.Text
+  status                AdmissionStatus @default(PENDING)
+  rejectReason          String?         @db.Text
+  reviewedAt            DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([status, createdAt])
+}
+
+enum AdmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Competition {
   id           Int      @id @default(autoincrement())
   name         String
@@ -174,7 +200,7 @@ model AuditLog {
   actorId    Int
   actor      User @relation(fields: [actorId], references: [id])
   decision   AuditDecision
-  reason     String?
+  reason     String? @db.Text
   createdAt  DateTime @default(now())
 
   @@index([targetType, targetId])
@@ -183,6 +209,7 @@ model AuditLog {
 enum AuditTarget {
   COMPETITION
   RECRUIT
+  ADMISSION
 }
 
 enum AuditDecision {

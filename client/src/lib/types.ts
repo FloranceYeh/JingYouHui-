@@ -12,6 +12,21 @@ export interface Account extends PublicUser {
   studentId: string;
   role: "STUDENT" | "ADMIN";
 }
+export interface AdmissionApplication {
+  id: number;
+  studentId: string;
+  name: string;
+  college: string;
+  grade: string;
+  major: string;
+  skillTags: string[];
+  competitionExperience: string;
+  teamworkAnswer: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  rejectReason: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
 export interface Competition {
   id: number;
   name: string;

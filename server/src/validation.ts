@@ -20,6 +20,9 @@ export const registerSchema = profile
   .extend({
     studentId: z.string().regex(/^\d{6,20}$/, "validation.studentId"),
     password: z.string().min(8).max(128),
+    skillTags: tags.refine((values) => values.length > 0, "validation.skills"),
+    competitionExperience: z.string().trim().min(1).max(5000),
+    teamworkAnswer: z.string().trim().min(1).max(5000),
   })
   .strict();
 export const loginSchema = registerSchema.pick({
@@ -27,6 +30,21 @@ export const loginSchema = registerSchema.pick({
   password: true,
 });
 export const profileSchema = profile.strict();
+export const admissionQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+  status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
+});
+export const admissionAuditSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT"]),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((data) => data.decision === "APPROVE" || !!data.reason, {
+    message: "validation.rejectReason",
+    path: ["reason"],
+  });
 export const competitionSchema = z
   .object({
     name: text,

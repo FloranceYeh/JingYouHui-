@@ -45,6 +45,8 @@ import {
   SettingsPage,
 } from "./pages/Account";
 import { AdminDashboard, AdminReviewPage } from "./pages/Admin";
+import { AdmissionPage } from "./pages/Admission";
+import { AdmissionReviewPage } from "./pages/AdmissionReview";
 import "./App.css";
 
 function Protected({ admin = false }: { admin?: boolean }) {
@@ -292,6 +294,9 @@ function AdminLayout() {
         <Go to="/admin/competitions" variant="text">
           {t("App.reviewEvents")}
         </Go>
+        <Go to="/admin/admissions" variant="text">
+          {t("Admission.reviewTitle")}
+        </Go>
         <Go to="/admin/recruits" variant="text">
           {t("App.reviewRecruits")}
         </Go>
@@ -320,10 +325,7 @@ export default function App() {
           <Route path="/teams/:id" element={<TeamDetailPage />} />
           <Route path="/users/:userId" element={<PublicUserPage />} />
           <Route path="/account/login" element={<LoginPage key="login" />} />
-          <Route
-            path="/account/register"
-            element={<LoginPage register key="register" />}
-          />
+          <Route path="/account/register" element={<AdmissionPage />} />
           <Route element={<Protected />}>
             <Route path="/events/submit" element={<EventSubmitPage />} />
             <Route path="/teams/create" element={<TeamCreatePage />} />
@@ -341,6 +343,7 @@ export default function App() {
           <Route element={<Protected admin />}>
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="admissions" element={<AdmissionReviewPage />} />
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route
                 path="competitions"

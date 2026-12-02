@@ -37,7 +37,7 @@ import {
   Tags,
 } from "../components/ui";
 
-export function LoginPage({ register = false }: { register?: boolean }) {
+export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const token = useAuth((state) => state.token);
@@ -50,14 +50,8 @@ export function LoginPage({ register = false }: { register?: boolean }) {
         <span className="brand-mark mb-5">
           <Icon name="diversity_3" />
         </span>
-        <h1 className="text-3xl font-semibold">
-          {register ? t("Account.registerTitle") : t("Account.welcome")}
-        </h1>
-        <p className="muted mt-3">
-          {register
-            ? t("Account.registerDescription")
-            : t("Account.loginDescription")}
-        </p>
+        <h1 className="text-3xl font-semibold">{t("Account.welcome")}</h1>
+        <p className="muted mt-3">{t("Account.loginDescription")}</p>
       </div>
       <Panel>
         <form
@@ -69,16 +63,8 @@ export function LoginPage({ register = false }: { register?: boolean }) {
               studentId: form.get("studentId"),
               password: form.get("password"),
             };
-            if (register)
-              Object.assign(data, {
-                name: form.get("name"),
-                college: form.get("college"),
-                major: form.get("major"),
-                grade: form.get("grade"),
-                skillTags: [],
-              });
             command.mutate(
-              { path: register ? "/auth/register" : "/auth/login", data },
+              { path: "/auth/login", data },
               {
                 onSuccess: (session) => {
                   queryClient.clear();
@@ -105,46 +91,14 @@ export function LoginPage({ register = false }: { register?: boolean }) {
             required
             maxLength={20}
           />
-          {register && (
-            <>
-              <Field
-                label={t("Account.name")}
-                name="name"
-                required
-                maxLength={120}
-              />
-              <Field
-                label={t("Account.college")}
-                name="college"
-                required
-                maxLength={120}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label={t("Account.major")}
-                  name="major"
-                  required
-                  maxLength={120}
-                />
-                <Field
-                  label={t("Account.grade")}
-                  name="grade"
-                  pattern="20[0-9]{2}"
-                  required
-                  placeholder="2025"
-                />
-              </div>
-            </>
-          )}
           <Field
             label={t("Account.password")}
             name="password"
             type="password"
-            autoComplete={register ? "new-password" : "current-password"}
+            autoComplete="current-password"
             required
             minLength={8}
             maxLength={128}
-            hint={register ? t("Account.passwordHint") : undefined}
           />
           <ErrorNotice error={command.error} />
           <M3eButton
@@ -152,41 +106,30 @@ export function LoginPage({ register = false }: { register?: boolean }) {
             type="submit"
             disabled={command.isPending}
           >
-            {command.isPending
-              ? t("Account.submitting")
-              : register
-                ? t("Account.registerSubmit")
-                : t("Account.login")}
+            {command.isPending ? t("Account.submitting") : t("Account.login")}
           </M3eButton>
         </form>
       </Panel>
       <div className="mt-5 flex items-center justify-center gap-2">
-        <span className="muted text-sm">
-          {register ? t("Account.hasAccount") : t("Account.noAccount")}
-        </span>
-        <Go
-          to={register ? "/account/login" : "/account/register"}
-          variant="text"
-        >
-          {register ? t("Account.goLogin") : t("Account.createAccount")}
+        <span className="muted text-sm">{t("Account.noAccount")}</span>
+        <Go to="/account/register" variant="text">
+          {t("Account.createAccount")}
         </Go>
       </div>
-      {!register && (
-        <Panel className="mt-7">
-          <h2 className="mb-3 text-sm font-semibold">
-            {t("Account.demoAccounts")}
-          </h2>
-          <p className="muted text-sm leading-7">
-            {t("Account.demoStudent")}
-            <br />
-            {t("Account.demoLeader")}
-            <br />
-            {t("Account.demoAdmin")}
-            <br />
-            {t("Account.demoPassword")}
-          </p>
-        </Panel>
-      )}
+      <Panel className="mt-7">
+        <h2 className="mb-3 text-sm font-semibold">
+          {t("Account.demoAccounts")}
+        </h2>
+        <p className="muted text-sm leading-7">
+          {t("Account.demoStudent")}
+          <br />
+          {t("Account.demoLeader")}
+          <br />
+          {t("Account.demoAdmin")}
+          <br />
+          {t("Account.demoPassword")}
+        </p>
+      </Panel>
     </div>
   );
 }

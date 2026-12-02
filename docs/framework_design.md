@@ -54,7 +54,7 @@
 | 审核入队申请 | ❌ | ✅（仅自己队伍） | ❌ |
 | 上传获奖成果 | ✅（仅自己所在队伍） | ✅（仅自己所在队伍） | ✅ |
 | 发布分享帖/活动 | ✅（有获奖记录优先展示） | ✅（有获奖记录优先展示） | ✅ |
-| 审核赛事/招募/成果/分享内容 | ❌ | ❌ | ✅ |
+| 审核入站申请/赛事/招募/成果/分享内容 | ❌ | ❌ | ✅ |
 | 用户封禁/标签管理 | ❌ | ❌ | ✅ |
 
 > **队长不是全局角色**。队伍的 `leaderId` 是队长身份唯一来源，创建队伍时创建者同时写入成员关系。队长权限按当前队伍校验，一个用户可以同时是 A 队队长、B 队普通成员。管理员是全局角色。
@@ -70,7 +70,7 @@
 # ===== 账号模块 =====
 /account                → 重定向 /account/profile
 /account/login          登录（校园统一认证）
-/account/register       注册/绑定信息
+/account/register       入站申请/绑定信息
 /account/profile        当前用户个人信息
 /account/settings       账号设置
 /account/applications   我的入队申请
@@ -109,6 +109,7 @@
 # ===== 管理后台 =====
 /admin                  → /admin/dashboard
 /admin/dashboard        后台首页
+/admin/admissions       入站申请审核
 /admin/competitions     赛事审核
 /admin/recruits         招募管理
 /admin/achievements     成果核验
@@ -124,6 +125,33 @@
 以下字段采用 MySQL 8 可用的 Prisma 类型。MySQL 不支持 Prisma 的 `String[]` 标量列表，因此标签和 URL 列表暂存为 JSON 字段；需要按标签筛选或对附件独立管理时，应拆成关联表。涉及名额、跨表唯一规则的写操作必须在数据库事务中完成。
 
 ```prisma
+// ===== 入站申请 =====
+model AdmissionApplication {
+  id                    Int             @id @default(autoincrement())
+  studentId             String          @unique
+  passwordHash          String
+  name                  String
+  college               String
+  grade                 String
+  major                 String
+  skillTags             Json
+  competitionExperience String          @db.Text
+  teamworkAnswer        String          @db.Text
+  status                AdmissionStatus @default(PENDING)
+  rejectReason          String?         @db.Text
+  reviewedAt            DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([status, createdAt])
+}
+
+enum AdmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 // ===== 用户 =====
 model User {
   id          Int      @id @default(autoincrement())
@@ -396,12 +424,13 @@ model AuditLog {
   actorId    Int
   actor      User @relation(fields: [actorId], references: [id])
   decision   AuditDecision
-  reason     String?
+  reason     String? @db.Text
   createdAt  DateTime @default(now())
   @@index([targetType, targetId])
 }
 
 enum AuditTarget {
+  ADMISSION
   COMPETITION
   RECRUIT
   ACHIEVEMENT
@@ -469,9 +498,13 @@ server/src/
 ## 七、API接口总览（RESTful）
 
 ### 认证模块
+
+新用户先提交入站申请，由管理员审核通过后创建学生账号。申请收集学院、年级、专业、多选及补充技能、过往竞赛经历（可填写备赛方向），以及“你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？”。待审或驳回时登录接口提供状态反馈，驳回后使用原认证凭据重新提交。当前 Demo 使用学号和密码，后续 CAS 绑定沿用入站审核状态。
+
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/auth/login` | 校园CAS登录回调 |
+| POST | `/api/auth/register` | 提交入站申请或驳回后重新申请 |
+| POST | `/api/auth/login` | 已通过入站审核账号登录，后续接入校园CAS |
 | POST | `/api/auth/logout` | 退出 |
 | POST | `/api/auth/refresh` | 刷新Token |
 | GET | `/api/auth/me` | 当前用户信息 |
@@ -544,6 +577,8 @@ server/src/
 ### 管理后台
 | 方法 | 路径 | 说明 |
 |---|---|---|
+| GET | `/api/admin/admissions` | 入站申请列表，仅管理员可见 |
+| PATCH | `/api/admin/admissions/:id/audit` | 通过或驳回入站申请，并记录审核日志 |
 | PATCH | `/api/admin/competitions/:id/audit` | 审核赛事 |
 | PATCH | `/api/admin/recruits/:id/audit` | 审核招募 |
 | PATCH | `/api/admin/achievements/:id/audit` | 核验成果 |

@@ -28,11 +28,14 @@ import {
   Public,
   publicUserSelect,
 } from "./auth";
+import { AdmissionService } from "./admission.service";
 import { CommunityService } from "./community.service";
 import { PrismaService } from "./prisma.service";
 import {
   parse,
   applicationSchema,
+  admissionQuerySchema,
+  admissionAuditSchema,
   auditSchema,
   competitionSchema,
   decisionSchema,
@@ -49,12 +52,13 @@ import {
 export class AuthController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(AdmissionService) private readonly admissions: AdmissionService,
     @Inject(PrismaService) private readonly db: PrismaService,
   ) {}
   @Public()
   @Post("register")
   register(@Body() body: unknown) {
-    return this.auth.register(parse(registerSchema, body));
+    return this.admissions.submit(parse(registerSchema, body));
   }
   @Public()
   @Post("login")
@@ -259,7 +263,24 @@ export class MessagesController {
 export class AdminController {
   constructor(
     @Inject(CommunityService) private readonly community: CommunityService,
+    @Inject(AdmissionService) private readonly admissions: AdmissionService,
   ) {}
+  @Get("admissions")
+  admissionsList(@Query() query: unknown) {
+    return this.admissions.list(parse(admissionQuerySchema, query));
+  }
+  @Patch("admissions/:id/audit")
+  admission(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    return this.admissions.review(
+      id,
+      req.user!.id,
+      parse(admissionAuditSchema, body),
+    );
+  }
   @Get("competitions")
   competitions(@Query() query: unknown) {
     return this.community.competitions(parse(querySchema, query), true);

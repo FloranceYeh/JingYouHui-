@@ -50,7 +50,9 @@ export function errorMessage(error: unknown) {
         .map((issue: { field: string; code: string }) => t(issue.code))
         .join(" · ");
     }
-    return body?.code ? t(body.code) : body?.message || t("api.unreachable");
+    return body?.code
+      ? t(body.code, body.params ?? {})
+      : body?.message || t("api.unreachable");
   }
   return error instanceof Error ? error.message : t("api.failed");
 }

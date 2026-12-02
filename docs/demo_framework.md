@@ -16,15 +16,15 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 | 模块 | 保留 | 砍掉 |
 |---|---|---|
 | 认证 | 账号密码登录（模拟校园认证） | 第三方登录、CAS对接 |
-| 用户 | 注册、登录、个人信息、技能标签、学生与管理员角色 | 用户封禁 |
+| 用户 | 入站申请审核、登录、个人信息、技能标签、学生与管理员角色 | 用户封禁 |
 | 赛事 | 提交赛事、审核、列表、详情、检索 | 附件上传、赛事编辑 |
 | 队伍 | 创建队伍、提交招募审核、申请、审核、退出、解散 | 队伍公告、邀请入队、队长转让 |
 | 消息 | 消息列表（轮询）、未读标记 | WebSocket实时推送 |
-| 管理后台 | 赛事审核、招募审核与下架 | 用户管理、举报管理、标签管理、数据统计 |
+| 管理后台 | 入站申请审核、赛事审核、招募审核与下架 | 用户管理、举报管理、标签管理、数据统计 |
 | 通用 | 文件上传（头像） | 证书/作品截图上传 |
 | 后续阶段 | — | 成果榜、分享交流 |
 
-普通学生可以创建队伍，创建者自动成为该队队长。学生可以申请其他队伍，名额与赛事资格按申请目标校验。后端用 `Team.leaderId` 校验队长操作，只有该队队长可以处理入队申请。管理员负责赛事和招募审核及下架。注册账号由服务端设为 `STUDENT`，Demo 管理员通过种子数据配置。
+普通学生可以创建队伍，创建者自动成为该队队长。学生可以申请其他队伍，名额与赛事资格按申请目标校验。后端用 `Team.leaderId` 校验队长操作，只有该队队长可以处理入队申请。管理员负责入站申请、赛事和招募审核及下架。入站申请通过后，服务端创建 `STUDENT` 账号，Demo 管理员通过种子数据配置。
 
 ---
 
@@ -36,7 +36,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 
 /account                → /account/profile
 /account/login          登录
-/account/register       注册
+/account/register       校园比赛角入站申请
 /account/profile        个人信息
 /account/settings       账号设置
 /account/applications   我的申请
@@ -59,6 +59,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 
 /admin                  → /admin/dashboard
 /admin/dashboard        后台首页
+/admin/admissions       入站申请审核
 /admin/competitions     赛事审核
 /admin/recruits         招募管理
 ```
@@ -114,6 +115,32 @@ model Session {
 enum Role {
   STUDENT
   ADMIN
+}
+
+model AdmissionApplication {
+  id                    Int             @id @default(autoincrement())
+  studentId             String          @unique
+  passwordHash          String
+  name                  String
+  college               String
+  grade                 String
+  major                 String
+  skillTags             Json
+  competitionExperience String          @db.Text
+  teamworkAnswer        String          @db.Text
+  status                AdmissionStatus @default(PENDING)
+  rejectReason          String?         @db.Text
+  reviewedAt            DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([status, createdAt])
+}
+
+enum AdmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 model Competition {
@@ -256,13 +283,14 @@ model AuditLog {
   actorId    Int
   actor      User @relation(fields: [actorId], references: [id])
   decision   AuditDecision
-  reason     String?
+  reason     String? @db.Text
   createdAt  DateTime @default(now())
 
   @@index([targetType, targetId])
 }
 
 enum AuditTarget {
+  ADMISSION
   COMPETITION
   RECRUIT
 }
@@ -273,6 +301,14 @@ enum AuditDecision {
   OFFLINE
 }
 ```
+
+### 入站申请
+
+表单标题为“校园比赛角入站申请”，保留学号、姓名和密码，收集学院、年级（入学年份）、专业、擅长技能（多选与补充）、过往竞赛经历（也可填写正在准备的赛事）和核心审核问答“你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？”。技能至少一项，最多20项，每项40字。经历和问答各最多5000字。
+
+申请独立保存在 `AdmissionApplication`，提交后状态为 `PENDING`，返回申请回执。管理员只能处理待审核申请，通过时在同一事务创建学生账号并更新为 `APPROVED`，驳回时设为 `REJECTED` 并填写意见，两种决定均记录 `AuditLog`。事务锁定申请行以避免重复建号。
+
+登录时验证密码后提示待审或驳回意见。驳回后可使用原学号和密码重新填写完整资料，更新原申请并清除上次审核结果。审核通过后用提交的密码登录。申请经历和问答仅向管理员提供，所有接口均排除密码哈希。
 
 ### 组队、审核与可见性
 
@@ -294,6 +330,7 @@ server/
 │   ├── main.ts                # 应用模块、错误处理与 Swagger
 │   ├── auth.ts                # 会话、认证与角色校验
 │   ├── controllers.ts         # HTTP 接口与头像上传
+│   ├── admission.service.ts   # 入站申请、重提和审核事务
 │   ├── community.service.ts   # 赛事、队伍、申请、审核与通知事务
 │   ├── validation.ts          # Zod 请求与查询校验
 │   ├── prisma.service.ts
@@ -313,7 +350,7 @@ server/
 
 ```
 # 认证
-POST   /api/auth/register     注册
+POST   /api/auth/register     提交入站申请或驳回后重新申请
 POST   /api/auth/login        登录
 GET    /api/auth/me           当前用户
 POST   /api/auth/logout       撤销当前会话
@@ -351,6 +388,8 @@ PATCH  /api/messages/:id/read     标记已读
 GET    /api/messages/unread-count 查询未读数
 
 # 管理后台
+GET    /api/admin/admissions             入站申请列表 ?status=
+PATCH  /api/admin/admissions/:id/audit   通过或驳回入站申请
 GET    /api/admin/competitions           赛事审核列表 ?status=
 PATCH  /api/admin/competitions/:id/audit 审核赛事
 GET    /api/admin/recruits               招募审核列表 ?reviewStatus=

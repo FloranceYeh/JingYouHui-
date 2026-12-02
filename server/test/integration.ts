@@ -7,6 +7,7 @@ const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
 const createdUsers: number[] = [];
 const createdEvents: number[] = [];
+const createdAdmissions: number[] = [];
 const suffix = String(Date.now());
 const password = "Test@12345";
 
@@ -37,17 +38,131 @@ async function ok(
   assert.ok(result.status < 300, path + ": " + JSON.stringify(result));
   return result.data;
 }
-async function register(index: number) {
-  const session = await ok("/auth/register", undefined, "POST", {
+async function register(index: number, adminToken: string) {
+  const data = {
     studentId: suffix + index,
     password,
     name: "Test " + index,
     college: "Test College",
     major: "Test Major",
     grade: "2025",
-    skillTags: ["Python"],
-  });
+    skillTags: ["Python", "Python"],
+    competitionExperience: "Preparing a programming contest",
+    teamworkAnswer: "I can build the backend and hope to find a designer.",
+  };
+  if (index === 1) {
+    for (const invalid of [
+      { ...data, skillTags: [] },
+      { ...data, teamworkAnswer: "   " },
+      { ...data, competitionExperience: "" },
+      { ...data, role: "ADMIN" },
+    ]) {
+      assert.equal(
+        (await request("/auth/register", undefined, "POST", invalid)).status,
+        400,
+      );
+    }
+  }
+  const receipt = await ok("/auth/register", undefined, "POST", data);
+  createdAdmissions.push(receipt.id);
+  assert.equal(receipt.status, "PENDING");
+  assert.equal(receipt.token, undefined);
+  assert.equal(receipt.user, undefined);
+  assert.equal(receipt.passwordHash, undefined);
+  assert.equal(
+    await db.user.count({ where: { studentId: data.studentId } }),
+    0,
+  );
+  const credentials = { studentId: data.studentId, password };
+  const pending = await request("/auth/login", undefined, "POST", credentials);
+  assert.equal(pending.status, 403);
+  assert.equal(pending.data.code, "errors.admissionPending");
+  assert.equal(
+    (
+      await request("/auth/login", undefined, "POST", {
+        ...credentials,
+        password: "Wrong@12345",
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await request("/auth/register", undefined, "POST", data)).status,
+    409,
+  );
+  const path = "/admin/admissions/" + receipt.id + "/audit";
+  if (index === 1) {
+    assert.equal(
+      (await request(path, adminToken, "PATCH", { decision: "REJECT" })).status,
+      400,
+    );
+    assert.equal(
+      (
+        await request(path, adminToken, "PATCH", {
+          decision: "OFFLINE",
+          reason: "Test",
+        })
+      ).status,
+      400,
+    );
+    const reason = "Please add more detail. ".repeat(20);
+    const rejected = await ok(path, adminToken, "PATCH", {
+      decision: "REJECT",
+      reason,
+    });
+    assert.equal(rejected.passwordHash, undefined);
+    const login = await request("/auth/login", undefined, "POST", credentials);
+    assert.equal(login.status, 403);
+    assert.equal(login.data.code, "errors.admissionRejected");
+    assert.equal(login.data.params.reason, reason.trim());
+    assert.ok(login.data.message.includes(reason.trim()));
+    assert.equal(
+      (
+        await request("/auth/register", undefined, "POST", {
+          ...data,
+          password: "Wrong@12345",
+          name: "Forged",
+        })
+      ).status,
+      401,
+    );
+    const resubmission = await ok("/auth/register", undefined, "POST", {
+      ...data,
+      teamworkAnswer: "Updated answer with frontend and backend experience.",
+    });
+    assert.equal(resubmission.id, receipt.id);
+    assert.equal(resubmission.status, "PENDING");
+    const stored = await db.admissionApplication.findUniqueOrThrow({
+      where: { id: receipt.id },
+    });
+    assert.equal(stored.rejectReason, null);
+    assert.equal(stored.reviewedAt, null);
+    assert.ok(stored.teamworkAnswer.startsWith("Updated"));
+  }
+  const reviews = await Promise.all([
+    request(path, adminToken, "PATCH", { decision: "APPROVE" }),
+    request(path, adminToken, "PATCH", { decision: "APPROVE" }),
+  ]);
+  assert.deepEqual(reviews.map((review) => review.status).sort(), [200, 409]);
+  assert.equal(
+    await db.user.count({ where: { studentId: data.studentId } }),
+    1,
+  );
+  const session = await ok("/auth/login", undefined, "POST", credentials);
   createdUsers.push(session.user.id);
+  assert.deepEqual(session.user.skillTags, ["Python"]);
+  assert.equal(session.user.competitionExperience, undefined);
+  assert.equal(session.user.teamworkAnswer, undefined);
+  assert.equal(
+    (await request("/auth/register", undefined, "POST", data)).status,
+    409,
+  );
+  assert.equal(
+    (await request(path, session.token, "PATCH", { decision: "APPROVE" }))
+      .status,
+    403,
+  );
+  assert.equal((await request("/admin/admissions", session.token)).status, 403);
   return session as { token: string; user: { id: number; role: string } };
 }
 const teamData = (competitionId: number, name: string, maxMember = 2) => ({
@@ -66,11 +181,33 @@ async function run() {
     password: "Demo@12345",
   });
   const [leader, otherLeader, applicant, rival] = await Promise.all([
-    register(1),
-    register(2),
-    register(3),
-    register(4),
+    register(1, admin.token),
+    register(2, admin.token),
+    register(3, admin.token),
+    register(4, admin.token),
   ]);
+  assert.equal((await request("/admin/admissions")).status, 401);
+  assert.equal(
+    (await request("/admin/admissions?status=OFFLINE", admin.token)).status,
+    400,
+  );
+  const admissions = await ok(
+    "/admin/admissions?status=APPROVED&pageSize=50",
+    admin.token,
+  );
+  for (const item of admissions.items) {
+    assert.equal(item.passwordHash, undefined);
+    assert.ok(item.teamworkAnswer);
+  }
+  assert.equal(
+    await db.auditLog.count({
+      where: {
+        targetType: "ADMISSION",
+        targetId: { in: createdAdmissions },
+      },
+    }),
+    5,
+  );
   const profile = await ok("/users/" + applicant.user.id);
   assert.equal(profile.studentId, undefined);
   assert.equal(profile.passwordHash, undefined);
@@ -123,7 +260,9 @@ async function run() {
         college: "Test",
         major: "Test",
         grade: "2025",
-        skillTags: [],
+        skillTags: ["Python"],
+        competitionExperience: "Preparing",
+        teamworkAnswer: "Backend skills",
         role: "ADMIN",
       })
     ).status,
@@ -332,7 +471,7 @@ async function run() {
   await ok("/auth/logout", rival.token, "POST");
   assert.equal((await request("/auth/me", rival.token)).status, 401);
   console.log(
-    "PASS auth, privacy, permissions, review, filters, duplicate requests, concurrent capacity, cross-team membership, messages, expiry, dissolution and logout",
+    "PASS admission validation, rejection/resubmission, concurrent approval, auth, privacy, permissions, review, filters, duplicate requests, concurrent capacity, cross-team membership, messages, expiry, dissolution and logout",
   );
 }
 
@@ -350,6 +489,7 @@ async function cleanup() {
     db.auditLog.deleteMany({
       where: {
         OR: [
+          { targetType: "ADMISSION", targetId: { in: createdAdmissions } },
           { targetType: "COMPETITION", targetId: { in: createdEvents } },
           {
             targetType: "RECRUIT",
@@ -357,6 +497,9 @@ async function cleanup() {
           },
         ],
       },
+    }),
+    db.admissionApplication.deleteMany({
+      where: { id: { in: createdAdmissions } },
     }),
     db.message.deleteMany({ where: { userId: { in: createdUsers } } }),
     db.application.deleteMany({ where: { teamId: { in: ids } } }),

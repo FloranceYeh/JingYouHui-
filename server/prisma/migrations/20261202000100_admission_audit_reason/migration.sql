@@ -1,0 +1,1 @@
+ALTER TABLE `AuditLog` MODIFY `reason` TEXT NULL;

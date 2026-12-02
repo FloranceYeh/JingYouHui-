@@ -18,6 +18,7 @@ import type { Response } from "express";
 import helmet from "helmet";
 import { join } from "node:path";
 import { AuthGuard, AuthService } from "./auth";
+import { AdmissionService } from "./admission.service";
 import { CommunityService } from "./community.service";
 import {
   AdminController,
@@ -56,7 +57,14 @@ class ErrorFilter implements ExceptionFilter {
             : (fallbackCodes[error.getStatus()] ?? "errors.unavailable");
       response
         .status(error.getStatus())
-        .json({ ...raw, code, message: t(code) });
+        .json({
+          ...raw,
+          code,
+          message: t(
+            code,
+            (raw.params ?? {}) as Record<string, string | number>,
+          ),
+        });
       return;
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -96,6 +104,7 @@ class ErrorFilter implements ExceptionFilter {
     PrismaService,
     AuthService,
     CommunityService,
+    AdmissionService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

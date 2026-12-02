@@ -1,6 +1,5 @@
 import {
   CanActivate,
-  ConflictException,
   ExecutionContext,
   Inject,
   Injectable,
@@ -15,7 +14,7 @@ import * as argon2 from "argon2";
 import type { Request } from "express";
 import type { z } from "zod";
 import { PrismaService } from "./prisma.service";
-import { loginSchema, registerSchema } from "./validation";
+import { loginSchema } from "./validation";
 
 export const publicUserSelect = {
   id: true,
@@ -42,31 +41,32 @@ export const tokenHash = (token: string) =>
 export class AuthService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
 
-  async register(data: z.infer<typeof registerSchema>) {
-    const { password, ...profile } = data;
-    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
-    try {
-      const user = await this.db.user.create({
-        data: { ...profile, passwordHash },
-        select: accountSelect,
-      });
-      return this.createSession(user);
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
-        throw new ConflictException("errors.studentIdExists");
-      }
-      throw error;
-    }
-  }
-
   async login(data: z.infer<typeof loginSchema>) {
     const user = await this.db.user.findUnique({
       where: { studentId: data.studentId },
     });
-    if (!user || !(await argon2.verify(user.passwordHash, data.password))) {
+    if (!user) {
+      const application = await this.db.admissionApplication.findUnique({
+        where: { studentId: data.studentId },
+      });
+      if (
+        !application ||
+        !(await argon2.verify(application.passwordHash, data.password))
+      ) {
+        throw new UnauthorizedException("errors.invalidCredentials");
+      }
+      if (application.status === "PENDING") {
+        throw new ForbiddenException("errors.admissionPending");
+      }
+      if (application.status === "REJECTED") {
+        throw new ForbiddenException({
+          code: "errors.admissionRejected",
+          params: { reason: application.rejectReason ?? "" },
+        });
+      }
+      throw new UnauthorizedException("errors.invalidCredentials");
+    }
+    if (!(await argon2.verify(user.passwordHash, data.password))) {
       throw new UnauthorizedException("errors.invalidCredentials");
     }
     const account = await this.db.user.findUniqueOrThrow({
