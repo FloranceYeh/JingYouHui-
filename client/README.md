@@ -40,6 +40,12 @@ npm run build
 
 部署构建产物时，为前端路由配置 SPA 回退，并将 `/api` 和 `/uploads` 反向代理到服务端。也可通过 `.env` 的 `VITE_API_URL` 指定绝对 API 地址。
 
+## 页面与路由
+
+`src/pages/` 按 `home`、`account`、`users`、`events`、`teams`、`messages` 和 `admin` 组织。子页面各自放在对应目录的 `index.tsx` 中，模块内的 `routes.tsx` 声明子路由，由 `src/routes.tsx` 汇总。完整目录见 Demo 设计文档。[页面与子路由目录](../docs/demo_framework.md#前端页面与子路由目录)
+
+`src/layouts/` 保存主应用、个人中心和后台布局。登录及管理员权限统一通过 `src/components/guards/AuthGuard.tsx` 校验。队伍表单和后台内容审核分别复用模块内 `components/` 中的组件。
+
 ## 文案与主题
 
 - `src/i18n/zh-CN.json` 集中保存界面、表单、状态、错误及通知文案。

@@ -55,10 +55,10 @@
 
 @layer components {
   .app-shell {
-    @apply min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)];
+    @apply flex h-dvh flex-col overflow-hidden lg:grid lg:grid-cols-[240px_minmax(0,1fr)];
   }
   .sidebar {
-    @apply sticky top-0 hidden h-dvh flex-col lg:flex;
+    @apply hidden min-h-0 flex-col overflow-y-auto lg:flex;
   }
   .brand {
     @apply flex items-center gap-3 px-6 py-7 text-lg font-semibold;
@@ -72,11 +72,14 @@
   .sidebar m3e-nav-rail {
     --m3e-nav-rail-expanded-width: 240px;
   }
+  .app-body {
+    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+  }
   .app-topbar {
-    @apply flex h-20 items-center gap-4 px-5 sm:px-8 xl:px-10;
+    @apply flex h-20 shrink-0 items-center gap-4 px-5 sm:px-8 xl:px-10;
   }
   .main-pane {
-    @apply block min-w-0 pb-24 lg:h-[calc(100dvh-80px)] lg:pb-0;
+    @apply min-h-0 min-w-0 flex-1;
     --m3e-content-pane-container-padding: 0;
     --m3e-content-pane-container-color: var(
       --md-sys-color-surface-container-lowest
@@ -84,7 +87,7 @@
     --m3e-content-pane-container-shape: 28px 0 0 0;
   }
   .page-content {
-    @apply relative min-h-[calc(100dvh-80px)];
+    @apply relative min-h-full;
   }
   .page-progress {
     @apply pointer-events-none absolute inset-x-0 top-0 z-10 w-full;
@@ -102,7 +105,7 @@
     animation: loading-reveal 120ms ease-out 120ms both;
   }
   .mobile-nav {
-    @apply fixed inset-x-0 bottom-0 z-30 lg:hidden;
+    @apply shrink-0 lg:hidden;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--md-sys-color-surface-container);
   }

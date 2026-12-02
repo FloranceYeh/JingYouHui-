@@ -1,20 +1,19 @@
-import { t } from "../i18n";
+import { t } from "../../../i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { M3eButton } from "@m3e/react/button";
-import { get, useCommand } from "../lib/api";
+import { get, useCommand } from "../../../lib/api";
 import {
   date,
   type Competition,
   type Page,
   type Recruit,
   type Team,
-} from "../lib/types";
+} from "../../../lib/types";
 import {
   Empty,
   ErrorNotice,
   Field,
-  Go,
   Loading,
   Pager,
   PageTitle,
@@ -22,74 +21,8 @@ import {
   SelectField,
   Status,
   Tags,
-} from "../components/ui";
+} from "../../../components/ui";
 
-export function AdminDashboard() {
-  const admissions = useQuery({
-    queryKey: ["admin", "pending-admissions"],
-    queryFn: () =>
-      get<Page<unknown>>("/admin/admissions", {
-        status: "PENDING",
-        pageSize: 1,
-      }),
-  });
-  const competitions = useQuery({
-    queryKey: ["admin", "pending-events"],
-    queryFn: () =>
-      get<Page<Competition>>("/admin/competitions", {
-        status: "PENDING",
-        pageSize: 1,
-      }),
-  });
-  const recruits = useQuery({
-    queryKey: ["admin", "pending-recruits"],
-    queryFn: () =>
-      get<Page<Recruit>>("/admin/recruits", {
-        reviewStatus: "PENDING",
-        pageSize: 1,
-      }),
-  });
-  return (
-    <>
-      <PageTitle
-        title={t("Admin.title")}
-        description={t("Admin.description")}
-      />
-      <ErrorNotice
-        error={admissions.error || competitions.error || recruits.error}
-      />
-      <div className="grid max-w-5xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <Panel>
-          <h2 className="text-lg font-medium">{t("Admission.pendingCount")}</h2>
-          <p className="my-6 text-5xl font-semibold">
-            {admissions.data?.total ?? "—"}
-          </p>
-          <Go to="/admin/admissions" variant="tonal">
-            {t("Admission.reviewTitle")}
-          </Go>
-        </Panel>
-        <Panel>
-          <h2 className="text-lg font-medium">{t("Admin.pendingEvents")}</h2>
-          <p className="my-6 text-5xl font-semibold">
-            {competitions.data?.total ?? "—"}
-          </p>
-          <Go to="/admin/competitions" variant="tonal">
-            {t("Admin.reviewEvents")}
-          </Go>
-        </Panel>
-        <Panel>
-          <h2 className="text-lg font-medium">{t("Admin.pendingRecruits")}</h2>
-          <p className="my-6 text-5xl font-semibold">
-            {recruits.data?.total ?? "—"}
-          </p>
-          <Go to="/admin/recruits" variant="tonal">
-            {t("Admin.reviewRecruits")}
-          </Go>
-        </Panel>
-      </div>
-    </>
-  );
-}
 export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
   const [status, setStatus] = useState("PENDING");
   const [page, setPage] = useState(1);

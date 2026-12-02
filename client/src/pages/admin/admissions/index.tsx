@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { M3eButton } from "@m3e/react/button";
-import { t } from "../i18n";
-import { get, useCommand } from "../lib/api";
-import { date, type AdmissionApplication, type Page } from "../lib/types";
+import { t } from "../../../i18n";
+import { get, useCommand } from "../../../lib/api";
+import { date, type AdmissionApplication, type Page } from "../../../lib/types";
 import {
   Empty,
   ErrorNotice,
@@ -15,7 +15,7 @@ import {
   SelectField,
   Status,
   Tags,
-} from "../components/ui";
+} from "../../../components/ui";
 
 export function AdmissionReviewPage() {
   const [status, setStatus] = useState("PENDING");

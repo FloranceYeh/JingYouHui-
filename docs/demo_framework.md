@@ -64,6 +64,62 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 /admin/recruits         招募管理
 ```
 
+### 前端页面与子路由目录
+
+页面按上述路由模块组织，每个页面的实现放在对应目录的 `index.tsx` 中。模块的 `routes.tsx` 声明子路由、登录校验和默认跳转，根 `src/routes.tsx` 汇总模块。应用布局位于 `layouts/`，主布局承载顶栏、侧栏、消息轮询和内容加载反馈。
+
+```text
+client/src/
+├── App.tsx                       # 主题和 BrowserRouter
+├── routes.tsx                    # 根路由和模块组合
+├── layouts/
+│   ├── MainLayout.tsx
+│   ├── AccountLayout.tsx
+│   └── AdminLayout.tsx
+├── components/
+│   └── guards/AuthGuard.tsx       # 登录和管理员权限校验
+└── pages/
+    ├── home/index.tsx
+    ├── account/
+    │   ├── routes.tsx
+    │   ├── login/index.tsx
+    │   ├── register/index.tsx
+    │   ├── profile/index.tsx
+    │   ├── settings/index.tsx
+    │   ├── applications/index.tsx
+    │   └── my-teams/index.tsx
+    ├── users/
+    │   ├── routes.tsx
+    │   └── detail/index.tsx
+    ├── events/
+    │   ├── routes.tsx
+    │   ├── list/index.tsx
+    │   ├── submit/index.tsx
+    │   ├── detail/index.tsx
+    │   └── teams/index.tsx
+    ├── teams/
+    │   ├── routes.tsx
+    │   ├── square/index.tsx
+    │   ├── create/index.tsx
+    │   ├── detail/index.tsx
+    │   ├── apply/index.tsx
+    │   ├── manage/index.tsx
+    │   └── components/TeamFields.tsx
+    ├── messages/
+    │   ├── routes.tsx
+    │   └── index.tsx
+    ├── admin/
+    │   ├── routes.tsx
+    │   ├── dashboard/index.tsx
+    │   ├── admissions/index.tsx
+    │   ├── competitions/index.tsx
+    │   ├── recruits/index.tsx
+    │   └── components/ContentReview.tsx
+    └── 404.tsx
+```
+
+赛事下的招募页面复用招募列表，创建和管理队伍复用 `TeamFields`，后台赛事和招募审核复用 `ContentReview`。
+
 ---
 
 ## 三、Demo版数据库（Prisma，精简表）

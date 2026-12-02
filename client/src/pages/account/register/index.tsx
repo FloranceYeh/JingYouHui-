@@ -1,11 +1,17 @@
 import { Navigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { M3eCheckbox } from "@m3e/react/checkbox";
-import { t } from "../i18n";
-import { useCommand } from "../lib/api";
-import { useAuth } from "../lib/store";
-import { splitTags } from "../lib/types";
-import { ErrorNotice, Field, Go, PageTitle, Panel } from "../components/ui";
+import { t } from "../../../i18n";
+import { useCommand } from "../../../lib/api";
+import { useAuth } from "../../../lib/store";
+import { splitTags } from "../../../lib/types";
+import {
+  ErrorNotice,
+  Field,
+  Go,
+  PageTitle,
+  Panel,
+} from "../../../components/ui";
 
 export function AdmissionPage() {
   const token = useAuth((state) => state.token);
