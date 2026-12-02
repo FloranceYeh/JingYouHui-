@@ -157,6 +157,8 @@
     "noTeams": "等待第一支队伍",
     "eventsTitle": "赛事库",
     "searchEvents": "搜索赛事名称",
+    "filters": "筛选条件",
+    "activeFilters": "筛选条件（已启用 {{count}} 项）",
     "level": "赛事级别",
     "allLevels": "全部级别",
     "type": "赛事类型",

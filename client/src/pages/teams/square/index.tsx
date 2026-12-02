@@ -5,6 +5,7 @@ import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { type Page, type Team } from "../../../lib/types";
 import { TeamCard } from "../../../components/cards";
+import { SearchFilters } from "../../../components/SearchFilters";
 import {
   Empty,
   ErrorNotice,
@@ -37,7 +38,7 @@ export function TeamListPage() {
       <PageTitle
         title={id ? t("Discover.eventTeamsTitle") : t("Discover.teamSquare")}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-3">
         <Field
           label={t("Discover.searchTeams")}
           type="search"
@@ -47,24 +48,28 @@ export function TeamListPage() {
             setPage(1);
           }}
         />
-        <Field
-          label={t("Discover.major")}
-          value={major}
-          onChange={(event) => {
-            setMajor(event.target.value);
-            setPage(1);
-          }}
-          hint={t("Discover.majorHint")}
-        />
-        <Field
-          label={t("Discover.skills")}
-          value={skill}
-          onChange={(event) => {
-            setSkill(event.target.value);
-            setPage(1);
-          }}
-          hint={t("Discover.skillsHint")}
-        />
+        <SearchFilters
+          activeCount={Number(!!major.trim()) + Number(!!skill.trim())}
+        >
+          <Field
+            label={t("Discover.major")}
+            value={major}
+            onChange={(event) => {
+              setMajor(event.target.value);
+              setPage(1);
+            }}
+            hint={t("Discover.majorHint")}
+          />
+          <Field
+            label={t("Discover.skills")}
+            value={skill}
+            onChange={(event) => {
+              setSkill(event.target.value);
+              setPage(1);
+            }}
+            hint={t("Discover.skillsHint")}
+          />
+        </SearchFilters>
       </div>
       <ErrorNotice error={result.error} />
       {result.isPending ? (

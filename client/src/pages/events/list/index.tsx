@@ -9,6 +9,7 @@ import {
   type Page,
 } from "../../../lib/types";
 import { EventCard } from "../../../components/cards";
+import { SearchFilters } from "../../../components/SearchFilters";
 import {
   Empty,
   ErrorNotice,
@@ -47,7 +48,7 @@ export function EventListPage() {
     <>
       <PageTitle title={t("Discover.eventsTitle")} />
       <form
-        className="mb-6 grid items-start gap-4 sm:grid-cols-[2fr_1fr_1fr]"
+        className="mb-6 grid gap-3"
         onSubmit={(event) => event.preventDefault()}
       >
         <Field
@@ -56,30 +57,32 @@ export function EventListPage() {
           value={keyword}
           onChange={(event) => update("keyword", event.target.value)}
         />
-        <SelectField
-          label={t("Discover.level")}
-          value={level}
-          onChange={(value) => update("level", value)}
-          options={[
-            { value: "", label: t("Discover.allLevels") },
-            ...Object.entries(levels).map(([value, label]) => ({
-              value,
-              label: t(label),
-            })),
-          ]}
-        />
-        <SelectField
-          label={t("Discover.type")}
-          value={type}
-          onChange={(value) => update("type", value)}
-          options={[
-            { value: "", label: t("Discover.allTypes") },
-            ...Object.entries(eventTypes).map(([value, label]) => ({
-              value,
-              label: t(label),
-            })),
-          ]}
-        />
+        <SearchFilters activeCount={Number(!!level) + Number(!!type)}>
+          <SelectField
+            label={t("Discover.level")}
+            value={level}
+            onChange={(value) => update("level", value)}
+            options={[
+              { value: "", label: t("Discover.allLevels") },
+              ...Object.entries(levels).map(([value, label]) => ({
+                value,
+                label: t(label),
+              })),
+            ]}
+          />
+          <SelectField
+            label={t("Discover.type")}
+            value={type}
+            onChange={(value) => update("type", value)}
+            options={[
+              { value: "", label: t("Discover.allTypes") },
+              ...Object.entries(eventTypes).map(([value, label]) => ({
+                value,
+                label: t(label),
+              })),
+            ]}
+          />
+        </SearchFilters>
       </form>
       <ErrorNotice error={result.error} />
       {result.isPending ? (

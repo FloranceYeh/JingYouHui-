@@ -86,7 +86,9 @@ export function Field({
     <M3eFormField
       variant="outlined"
       className="w-full min-w-0"
-      hideSubscript={hint ? "never" : undefined}
+      hideSubscript={
+        hint ? "never" : props.type === "search" ? "always" : "auto"
+      }
     >
       <label slot="label" htmlFor={id}>
         {label}
@@ -138,7 +140,11 @@ export function SelectField({
     };
   }, []);
   return (
-    <M3eFormField className="w-full min-w-0" variant="outlined">
+    <M3eFormField
+      className="w-full min-w-0"
+      variant="outlined"
+      hideSubscript={required ? "auto" : "always"}
+    >
       <label slot="label" htmlFor={id}>
         {label}
       </label>
