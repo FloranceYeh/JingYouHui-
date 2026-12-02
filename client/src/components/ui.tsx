@@ -7,7 +7,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLinkClickHandler } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { M3eCard } from "@m3e/react/card";
 import { M3eFormField } from "@m3e/react/form-field";
@@ -33,24 +33,13 @@ export function Go({
   icon?: string;
   variant?: "filled" | "tonal" | "outlined" | "text";
 }) {
-  const navigate = useNavigate();
+  // Capture clicks before M3E schedules native link activation.
+  const handleClick = useLinkClickHandler<HTMLElement>(to);
   return (
     <M3eButton
       href={to}
       variant={variant}
-      onClick={(event) => {
-        if (
-          event instanceof MouseEvent &&
-          (event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey ||
-            event.altKey ||
-            event.button !== 0)
-        )
-          return;
-        event.preventDefault();
-        navigate(to);
-      }}
+      onClickCapture={handleClick}
     >
       {icon && <Icon name={icon} slot="icon" />}
       {children}
@@ -191,8 +180,12 @@ export function Tags({ values }: { values: string[] | null }) {
 }
 export function Loading() {
   return (
-    <div role="status" className="flex justify-center gap-3 py-16">
-      <M3eCircularProgressIndicator aria-label={t("ui.loading")} />{" "}
+    <div role="status" className="content-loading">
+      <M3eCircularProgressIndicator
+        indeterminate
+        className="loading-indicator"
+        aria-label={t("ui.loading")}
+      />
       <span className="sr-only">{t("ui.loading")}</span>
     </div>
   );
@@ -246,18 +239,20 @@ export function Pager({
   total,
   pageSize,
   setPage,
+  disabled = false,
 }: {
   page: number;
   total: number;
   pageSize: number;
   setPage: (page: number) => void;
+  disabled?: boolean;
 }) {
   if (total <= pageSize) return null;
   return (
     <div className="mt-6 flex items-center justify-center gap-4">
       <M3eButton
         variant="text"
-        disabled={page === 1}
+        disabled={disabled || page === 1}
         onClick={() => setPage(page - 1)}
       >
         {t("ui.previousPage")}
@@ -267,7 +262,7 @@ export function Pager({
       </span>
       <M3eButton
         variant="text"
-        disabled={page * pageSize >= total}
+        disabled={disabled || page * pageSize >= total}
         onClick={() => setPage(page + 1)}
       >
         {t("ui.nextPage")}

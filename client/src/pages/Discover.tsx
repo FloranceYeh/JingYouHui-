@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { get } from "../lib/api";
 import { useAuth } from "../lib/store";
@@ -149,6 +149,7 @@ export function EventListPage() {
   const result = useQuery({
     queryKey: ["events", params],
     queryFn: () => get<Page<Competition>>("/competitions", params),
+    placeholderData: keepPreviousData,
   });
   function update(key: string, value: string) {
     const next = new URLSearchParams(search);
@@ -221,6 +222,7 @@ export function EventListPage() {
             total={result.data.total}
             pageSize={12}
             setPage={(value) => update("page", String(value))}
+            disabled={result.isPlaceholderData}
           />
         </>
       ) : (
@@ -307,6 +309,7 @@ export function TeamListPage() {
   const result = useQuery({
     queryKey: ["teams", params],
     queryFn: () => get<Page<Team>>("/teams", params),
+    placeholderData: keepPreviousData,
   });
   return (
     <>
@@ -374,6 +377,7 @@ export function TeamListPage() {
             total={result.data.total}
             pageSize={12}
             setPage={setPage}
+            disabled={result.isPlaceholderData}
           />
         </>
       ) : (

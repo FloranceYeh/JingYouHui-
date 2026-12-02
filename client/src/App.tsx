@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import { useEffect, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import {
   BrowserRouter,
   Link,
@@ -9,13 +9,14 @@ import {
   Outlet,
   Route,
   Routes,
+  useLinkClickHandler,
   useLocation,
-  useNavigate,
 } from "react-router-dom";
 import type { M3eThemeElement } from "@m3e/web/theme";
 import { M3eNavRail } from "@m3e/react/nav-rail";
 import { M3eNavBar, M3eNavItem } from "@m3e/react/nav-bar";
 import { M3eContentPane } from "@m3e/react/content-pane";
+import { M3eLinearProgressIndicator } from "@m3e/react/progress-indicator";
 import { get } from "./lib/api";
 import { useAuth, useTheme } from "./lib/store";
 import type { Account } from "./lib/types";
@@ -69,10 +70,62 @@ const destinations = [
   { path: "/messages", label: "App.messages", icon: "notifications" },
   { path: "/account/profile", label: "App.mine", icon: "person" },
 ];
+function NavigationItem({
+  destination,
+  selected,
+  unreadCount,
+}: {
+  destination: (typeof destinations)[number];
+  selected: boolean;
+  unreadCount: number;
+}) {
+  // Capture clicks before M3E schedules native link activation.
+  const handleClick = useLinkClickHandler<HTMLElement>(destination.path);
+  return (
+    <M3eNavItem
+      href={destination.path}
+      selected={selected}
+      aria-current={selected ? "page" : undefined}
+      onClickCapture={handleClick}
+    >
+      <Icon name={destination.icon} slot="icon" />
+      {t(destination.label)}
+      {destination.path === "/messages" && unreadCount > 0 && (
+        <span className="ml-1">({unreadCount})</span>
+      )}
+    </M3eNavItem>
+  );
+}
+
+function MainContent() {
+  const location = useLocation();
+  const fetching = useIsFetching({
+    predicate: (query) =>
+      query.getObserversCount() > 0 &&
+      !["me", "unread"].includes(String(query.queryKey[0])),
+  });
+  return (
+    <div className="page-content" aria-busy={fetching > 0}>
+      {fetching > 0 && (
+        <M3eLinearProgressIndicator
+          className="page-progress"
+          mode="indeterminate"
+          aria-label={t("ui.loading")}
+        />
+      )}
+      <div
+        key={location.pathname}
+        className="page-enter mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8 xl:px-10"
+      >
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
 function Shell() {
   const { i18n } = useTranslation();
   const location = useLocation();
-  const navigate = useNavigate();
   const user = useAuth((state) => state.user);
   const token = useAuth((state) => state.token);
   const setUser = useAuth((state) => state.setUser);
@@ -114,30 +167,12 @@ function Shell() {
         ? location.pathname.startsWith("/account")
         : location.pathname.startsWith(path);
   const navItems = destinations.map((destination) => (
-    <M3eNavItem
+    <NavigationItem
       key={destination.path}
-      href={destination.path}
+      destination={destination}
       selected={selected(destination.path)}
-      aria-current={selected(destination.path) ? "page" : undefined}
-      onClick={(event) => {
-        if (
-          event instanceof MouseEvent &&
-          (event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.button !== 0)
-        )
-          return;
-        event.preventDefault();
-        navigate(destination.path);
-      }}
-    >
-      <Icon name={destination.icon} slot="icon" />
-      {t(destination.label)}
-      {destination.path === "/messages" && !!unread.data?.count && (
-        <span className="ml-1">({unread.data.count})</span>
-      )}
-    </M3eNavItem>
+      unreadCount={unread.data?.count ?? 0}
+    />
   ));
   return (
     <div className="app-shell">
@@ -207,9 +242,7 @@ function Shell() {
           role="main"
           tabIndex={-1}
         >
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
-            <Outlet />
-          </div>
+          <MainContent />
         </M3eContentPane>
       </div>
       <nav className="mobile-nav" aria-label={t("App.mainNavigation")}>
