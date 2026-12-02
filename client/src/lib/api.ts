@@ -1,0 +1,77 @@
+import { t } from "../i18n";
+import axios, { type Method } from "axios";
+import {
+  QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useAuth } from "./store";
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 15000, refetchOnWindowFocus: true },
+  },
+});
+export const api = axios.create({
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    (location.protocol === "tauri:" || location.hostname === "tauri.localhost"
+      ? "http://127.0.0.1:3000/api"
+      : "/api"),
+  timeout: 15000,
+});
+api.interceptors.request.use((config) => {
+  const token = useAuth.getState().token;
+  if (token) config.headers.Authorization = "Bearer " + token;
+  return config;
+});
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      useAuth.getState().token
+    ) {
+      useAuth.getState().clear();
+      queryClient.clear();
+    }
+    return Promise.reject(error);
+  },
+);
+export async function get<T>(path: string, params?: Record<string, unknown>) {
+  return (await api.get<T>(path, { params })).data;
+}
+export function errorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const body = error.response?.data;
+    if (Array.isArray(body?.issues)) {
+      return body.issues
+        .map((issue: { field: string; code: string }) => t(issue.code))
+        .join(" · ");
+    }
+    return body?.code ? t(body.code) : body?.message || t("api.unreachable");
+  }
+  return error instanceof Error ? error.message : t("api.failed");
+}
+export function useCommand<T = unknown>() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      path,
+      method = "POST",
+      data,
+    }: {
+      path: string;
+      method?: Method;
+      data?: unknown;
+    }) => (await api.request<T>({ url: path, method, data })).data,
+    onSuccess: () => cache.invalidateQueries(),
+  });
+}
+export function assetUrl(path: string | null) {
+  if (!path) return undefined;
+  return path.startsWith("/uploads/")
+    ? new URL(api.defaults.baseURL!, location.origin).origin + path
+    : path;
+}

@@ -1,0 +1,77 @@
+{
+  "accounts": [
+    {
+      "studentId": "20250001",
+      "name": "林予安",
+      "major": "计算机科学与技术",
+      "skillTags": ["Python", "数据分析"]
+    },
+    {
+      "studentId": "20250002",
+      "name": "陈知远",
+      "major": "软件工程",
+      "skillTags": ["TypeScript", "前端开发"]
+    },
+    {
+      "studentId": "20250003",
+      "name": "江澄",
+      "major": "视觉传达设计",
+      "skillTags": ["UI设计", "Figma"]
+    },
+    {
+      "studentId": "20259999",
+      "name": "社区管理员",
+      "major": "信息管理",
+      "skillTags": []
+    }
+  ],
+  "competitions": [
+    {
+      "name": "中国国际大学生创新大赛 · 校内选拔",
+      "type": "INNOVATION",
+      "level": "NATIONAL",
+      "organizer": "安徽师范大学教务处",
+      "days": 35,
+      "description": "用专业知识回应真实问题，让创意走出课堂。\n面向全校在籍学生，鼓励跨学科组队，从社会需求出发提出可落地的创新方案。\n校内选拔包含项目申报、作品打磨和现场答辩，请关注学校后续正式通知。本条为演示数据。"
+    },
+    {
+      "name": "大学生程序设计竞赛",
+      "type": "PROGRAMMING",
+      "level": "PROVINCE",
+      "organizer": "计算机与信息学院",
+      "days": 21,
+      "description": "以代码为语言，以协作为力量。\n参赛队伍围绕算法、数据结构与问题求解展开训练，共同完成程序设计挑战。建议有 C++、Python 或 Java 基础的同学参与。\n本条为演示数据，时间和规则仅用于体验。"
+    },
+    {
+      "name": "校园数字文化创意设计赛",
+      "type": "DESIGN",
+      "level": "SCHOOL",
+      "organizer": "校团委 · 美术学院",
+      "days": 14,
+      "description": "用设计重新发现校园。\n围绕校园文化、学习生活与数字体验，探索视觉设计和技术的结合，提交交互原型或视觉作品。欢迎设计、前端开发和文案方向的同学跨专业组队。\n本条为演示数据。"
+    },
+    {
+      "name": "数学建模与数据应用挑战",
+      "type": "ACADEMIC",
+      "level": "PROVINCE",
+      "organizer": "数学与统计学院",
+      "days": 28,
+      "description": "从数据中发现问题，用模型解释世界。\n面向对数学建模、数据分析和论文写作感兴趣的同学，鼓励多专业协作。\n本条为演示数据。"
+    }
+  ],
+  "copy": {
+    "computerCollege": "计算机与信息学院",
+    "artCollege": "美术学院",
+    "programmingTeam": "不止 AC",
+    "designTeam": "校园灵感事务所",
+    "innovationTeam": "把想法做出来",
+    "academicTeam": "数据有答案",
+    "designDescription": "想做一款真正好用的校园生活产品，寻找愿意一起设计、开发和打磨体验的伙伴。",
+    "teamDescription": "我们已经有了初步方向，期待擅长不同领域的你加入。每周定期交流，一起把作品做到更好。",
+    "requirements": "愿意投入时间，保持沟通，尊重彼此的想法。有比赛经验更好，也欢迎认真负责的新同学。",
+    "uiSkill": "UI设计",
+    "frontendSkill": "前端开发",
+    "dataSkill": "数据分析",
+    "planningSkill": "项目策划"
+  }
+}

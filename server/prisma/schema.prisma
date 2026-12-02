@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  studentId String   @unique
+  passwordHash String // 注册时生成 Argon2id 哈希
+  name      String
+  college   String
+  major     String
+  grade     String
+  avatar    String?
+  skillTags Json?    // 技能标签数组
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+
+  submittedCompetitions Competition[]
+  ledTeams     Team[]
+  applications Application[]
+  teamMembers  TeamMember[]
+  messages     Message[]
+  auditActions AuditLog[]
+  sessions Session[]
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+model Competition {
+  id           Int      @id @default(autoincrement())
+  name         String
+  organizer    String
+  level        Level
+  type         String   // 学科/创业/程序设计...
+  signEnd      DateTime // 报名截止
+  contestStart DateTime
+  description  String   @db.Text
+  status       AuditStatus @default(PENDING)
+  rejectReason String?
+  submitterId  Int
+  submitter    User     @relation(fields: [submitterId], references: [id])
+  createdAt    DateTime @default(now())
+
+  teams Team[]
+}
+
+enum Level {
+  SCHOOL
+  PROVINCE
+  NATIONAL
+}
+
+enum AuditStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  OFFLINE
+}
+
+model Team {
+  id           Int      @id @default(autoincrement())
+  competitionId Int
+  competition  Competition @relation(fields: [competitionId], references: [id])
+  name         String
+  leaderId     Int
+  leader       User     @relation(fields: [leaderId], references: [id])
+  description  String?  @db.Text
+  needMajor    Json?    // 专业要求数组
+  needSkills   Json?    // 技能要求数组
+  requireText  String?  @db.Text
+  maxMember    Int      @default(5)
+  status       TeamStatus @default(OPEN)
+  createdAt    DateTime @default(now())
+
+  members      TeamMember[]
+  recruit      Recruit?
+  applications Application[]
+}
+
+enum TeamStatus {
+  OPEN
+  FULL
+  CLOSED
+  DISSOLVED
+  EXPIRED
+}
+
+model Recruit {
+  id           Int @id @default(autoincrement())
+  teamId       Int @unique
+  team         Team @relation(fields: [teamId], references: [id])
+  reviewStatus RecruitReviewStatus @default(PENDING)
+  rejectReason String?
+  reviewedAt   DateTime?
+}
+
+enum RecruitReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TeamMember {
+  id     Int @id @default(autoincrement())
+  teamId Int
+  team   Team @relation(fields: [teamId], references: [id])
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+  joinedAt DateTime @default(now())
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model Application {
+  id       Int @id @default(autoincrement())
+  teamId   Int
+  team     Team @relation(fields: [teamId], references: [id])
+  userId   Int
+  user     User @relation(fields: [userId], references: [id])
+  intro    String   @db.Text
+  advantage String? @db.Text
+  contact  String?
+  status   AppStatus @default(PENDING)
+  rejectReason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teamId, userId]) // 每人每队一条记录，重新申请时更新原记录
+}
+
+enum AppStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Message {
+  id      Int @id @default(autoincrement())
+  userId  Int
+  user    User @relation(fields: [userId], references: [id])
+  type    MsgType
+  title   String
+  content String @db.Text
+  relatedId Int?
+  templateKey String?
+  templateParams Json?
+  targetType String?
+  isRead  Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+enum MsgType {
+  APPLY
+  AUDIT_RESULT
+  TEAM_UPDATE
+  SYSTEM
+}
+
+model AuditLog {
+  id         Int @id @default(autoincrement())
+  targetType AuditTarget
+  targetId   Int
+  actorId    Int
+  actor      User @relation(fields: [actorId], references: [id])
+  decision   AuditDecision
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+}
+
+enum AuditTarget {
+  COMPETITION
+  RECRUIT
+}
+
+enum AuditDecision {
+  APPROVE
+  REJECT
+  OFFLINE
+}
+model Session {
+  tokenHash String @id @db.VarChar(64)
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+}

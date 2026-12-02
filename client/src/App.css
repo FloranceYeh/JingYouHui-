@@ -1,0 +1,184 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-surface: var(--md-sys-color-surface);
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+}
+
+@layer base {
+  body {
+    @apply m-0 font-sans antialiased;
+  }
+  m3e-theme {
+    @apply block min-h-dvh bg-surface text-on-surface;
+  }
+  a {
+    @apply rounded-sm;
+  }
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 4px;
+  }
+  input,
+  textarea {
+    @apply min-w-0;
+  }
+  textarea {
+    resize: vertical;
+  }
+  button,
+  a,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)];
+  }
+  .sidebar {
+    @apply sticky top-0 hidden h-dvh flex-col lg:flex;
+  }
+  .brand {
+    @apply flex items-center gap-3 px-6 py-7 text-lg font-semibold;
+  }
+  .brand small {
+    @apply mt-1 block text-[10px] font-medium tracking-[0.15em] text-on-surface-variant;
+  }
+  .brand-mark {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary;
+  }
+  .sidebar m3e-nav-rail {
+    --m3e-nav-rail-expanded-width: 240px;
+  }
+  .app-topbar {
+    @apply flex h-20 items-center gap-4 px-5 sm:px-8 xl:px-10;
+  }
+  .main-pane {
+    @apply block min-w-0 pb-24 lg:h-[calc(100dvh-80px)] lg:pb-0;
+    --m3e-content-pane-container-padding: 0;
+    --m3e-content-pane-container-color: var(
+      --md-sys-color-surface-container-lowest
+    );
+    --m3e-content-pane-container-shape: 28px 0 0 0;
+  }
+  .mobile-nav {
+    @apply fixed inset-x-0 bottom-0 z-30 lg:hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--md-sys-color-surface-container);
+  }
+  .mobile-nav m3e-nav-bar {
+    @apply w-full;
+    --m3e-nav-bar-vertical-item-width: 64px;
+  }
+  .hero {
+    @apply flex items-center justify-between gap-8 rounded-[28px] bg-primary-container p-7 text-on-primary-container sm:p-10;
+  }
+  .hero-summary {
+    @apply hidden min-w-44 flex-col items-start rounded-3xl border border-current/15 p-6 lg:flex;
+  }
+  .hero-summary m3e-icon {
+    @apply mb-5;
+  }
+  .section-title {
+    @apply mb-5 flex items-center justify-between gap-3;
+  }
+  .section-title h2 {
+    @apply text-xl font-semibold;
+  }
+  .card-title {
+    @apply text-lg leading-7 font-semibold hover:text-primary;
+  }
+  .muted {
+    @apply text-on-surface-variant;
+  }
+  .eyebrow {
+    @apply text-xs leading-5 font-medium text-primary;
+  }
+  .tag {
+    @apply rounded-lg bg-surface-container px-3 py-1 text-xs leading-5 text-on-surface-variant;
+  }
+  .status {
+    @apply inline-flex shrink-0 rounded-full bg-surface-container px-3 py-1 text-xs leading-5 text-on-surface-variant;
+  }
+  .status-good {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .status-error {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+  .avatar-small {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-sm font-medium text-on-primary-container;
+  }
+  .avatar-large {
+    @apply inline-flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-primary-container text-3xl font-medium text-on-primary-container;
+  }
+  .avatar-large img {
+    @apply size-full object-cover;
+  }
+  .empty {
+    @apply flex flex-col items-center justify-center gap-4 py-16 text-center;
+  }
+  .empty > m3e-icon {
+    @apply mb-2;
+    color: var(--md-sys-color-primary);
+  }
+  .empty h3 {
+    @apply text-lg font-medium;
+  }
+  .error-notice {
+    @apply my-4 flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-6;
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+  .prose-content {
+    @apply max-w-prose;
+  }
+  .prose-content h2 {
+    @apply mb-4 text-xl font-medium;
+  }
+  .prose-content p {
+    @apply whitespace-pre-wrap leading-8 text-on-surface-variant;
+  }
+  .message-icon {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container;
+  }
+  .skip-link {
+    @apply fixed top-2 left-4 z-50 -translate-y-20 bg-primary p-3 text-on-primary focus:translate-y-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

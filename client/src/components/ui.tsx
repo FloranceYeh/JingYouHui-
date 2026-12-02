@@ -1,0 +1,277 @@
+import { t } from "../i18n";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { useNavigate } from "react-router-dom";
+import { M3eButton } from "@m3e/react/button";
+import { M3eCard } from "@m3e/react/card";
+import { M3eFormField } from "@m3e/react/form-field";
+import { M3eSelect } from "@m3e/react/select";
+import type { M3eSelectElement } from "@m3e/web/select";
+import { M3eOption } from "@m3e/react/option";
+import { M3eIcon } from "@m3e/react/icon";
+import { M3eCircularProgressIndicator } from "@m3e/react/progress-indicator";
+import { errorMessage } from "../lib/api";
+import { statuses } from "../lib/types";
+
+export function Icon({ name, slot }: { name: string; slot?: string }) {
+  return <M3eIcon name={name} slot={slot} aria-hidden="true" />;
+}
+export function Go({
+  to,
+  children,
+  icon,
+  variant = "filled",
+}: {
+  to: string;
+  children: ReactNode;
+  icon?: string;
+  variant?: "filled" | "tonal" | "outlined" | "text";
+}) {
+  const navigate = useNavigate();
+  return (
+    <M3eButton
+      href={to}
+      variant={variant}
+      onClick={(event) => {
+        if (
+          event instanceof MouseEvent &&
+          (event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0)
+        )
+          return;
+        event.preventDefault();
+        navigate(to);
+      }}
+    >
+      {icon && <Icon name={icon} slot="icon" />}
+      {children}
+    </M3eButton>
+  );
+}
+export function Panel({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <M3eCard variant="outlined" className={className}>
+      <div slot="content">{children}</div>
+    </M3eCard>
+  );
+}
+export function Field({
+  label,
+  multiline,
+  hint,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  multiline?: boolean;
+  hint?: string;
+}) {
+  const id = useId();
+  return (
+    <M3eFormField variant="outlined" className="w-full">
+      <label slot="label" htmlFor={id}>
+        {label}
+      </label>
+      {multiline ? (
+        <textarea
+          id={id}
+          name={props.name}
+          defaultValue={props.defaultValue}
+          required={props.required}
+          maxLength={props.maxLength}
+          rows={4}
+          disabled={props.disabled}
+        />
+      ) : (
+        <input id={id} {...props} />
+      )}
+      {hint && <span slot="hint">{hint}</span>}
+    </M3eFormField>
+  );
+}
+export function SelectField({
+  label,
+  name,
+  value,
+  options,
+  onChange,
+  required = false,
+}: {
+  label: string;
+  name?: string;
+  value?: string;
+  options: { value: string; label: string }[];
+  onChange?: (value: string) => void;
+  required?: boolean;
+}) {
+  const id = useId();
+  const select = useRef<M3eSelectElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    // M3E 2.13 attaches a value interceptor before a nested select's first Lit update.
+    // Keep it outside the default slot until that update completes.
+    void select.current?.updateComplete.then(() => {
+      if (active) setReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <M3eFormField className="w-full" variant="outlined">
+      <label slot="label" htmlFor={id}>
+        {label}
+      </label>
+      <M3eSelect
+        ref={select}
+        slot={ready ? undefined : "initializing"}
+        id={id}
+        aria-label={label}
+        name={name}
+        value={value ?? ""}
+        required={required}
+        onChange={(event) =>
+          onChange?.(
+            String(
+              (event.target as HTMLElement & { value: string }).value ?? "",
+            ),
+          )
+        }
+      >
+        {options.map((option) => (
+          <M3eOption key={option.value} value={option.value}>
+            {option.label}
+          </M3eOption>
+        ))}
+      </M3eSelect>
+    </M3eFormField>
+  );
+}
+export function Status({ value }: { value: string }) {
+  return (
+    <span
+      className={
+        "status " +
+        (["APPROVED", "ACCEPTED", "OPEN"].includes(value)
+          ? "status-good"
+          : ["REJECTED", "OFFLINE", "DISSOLVED"].includes(value)
+            ? "status-error"
+            : "")
+      }
+    >
+      {t(statuses[value] ?? value)}
+    </span>
+  );
+}
+export function Tags({ values }: { values: string[] | null }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {values?.map((value) => (
+        <span key={value} className="tag">
+          {value}
+        </span>
+      ))}
+    </div>
+  );
+}
+export function Loading() {
+  return (
+    <div role="status" className="flex justify-center gap-3 py-16">
+      <M3eCircularProgressIndicator aria-label={t("ui.loading")} />{" "}
+      <span className="sr-only">{t("ui.loading")}</span>
+    </div>
+  );
+}
+export function ErrorNotice({ error }: { error: unknown }) {
+  return error ? (
+    <div role="alert" className="error-notice">
+      <Icon name="error" />
+      <span>{errorMessage(error)}</span>
+    </div>
+  ) : null;
+}
+export function Empty({
+  title = t("ui.empty"),
+  children,
+  icon = "inbox",
+}: {
+  title?: string;
+  children?: ReactNode;
+  icon?: string;
+}) {
+  return (
+    <div className="empty">
+      <Icon name={icon} />
+      <h3>{title}</h3>
+      {children && <div className="muted">{children}</div>}
+    </div>
+  );
+}
+export function PageTitle({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="muted mt-3">{description}</p>}
+      </div>
+      {action}
+    </header>
+  );
+}
+export function Pager({
+  page,
+  total,
+  pageSize,
+  setPage,
+}: {
+  page: number;
+  total: number;
+  pageSize: number;
+  setPage: (page: number) => void;
+}) {
+  if (total <= pageSize) return null;
+  return (
+    <div className="mt-6 flex items-center justify-center gap-4">
+      <M3eButton
+        variant="text"
+        disabled={page === 1}
+        onClick={() => setPage(page - 1)}
+      >
+        {t("ui.previousPage")}
+      </M3eButton>
+      <span className="muted text-sm">
+        {t("ui.pagination", { page, pages: Math.ceil(total / pageSize) })}
+      </span>
+      <M3eButton
+        variant="text"
+        disabled={page * pageSize >= total}
+        onClick={() => setPage(page + 1)}
+      >
+        {t("ui.nextPage")}
+      </M3eButton>
+    </div>
+  );
+}

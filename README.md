@@ -1,7 +1,91 @@
-# Tauri + React + Typescript
+# 校园比赛角 · AHNU CCC
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+面向安徽师范大学学生的竞赛信息与组队社区。当前 Demo 已实现赛事库、赛事审核、招募广场、组队申请、队长审核、个人资料、头像和站内消息。
 
-## Recommended IDE Setup
+## 项目结构
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```text
+AHNU-CCC/
+├── client/             React 前端与 Tauri 工程
+│   ├── src/
+│   │   └── i18n/       前端 JSON 语言资源
+│   └── src-tauri/
+├── server/             NestJS 服务端
+│   ├── src/
+│   │   └── i18n/       错误、通知与演示内容的 JSON 语言资源
+│   ├── prisma/         数据模型、迁移与种子数据
+│   └── test/
+├── docs/               总体设计与 Demo 设计
+├── .vscode/            共享编辑器设置
+├── compose.yaml        本地 MySQL
+├── package.json        npm workspaces 与统一命令
+└── package-lock.json   工作区依赖锁文件
+```
+
+前端采用 React 19、TypeScript、M3E 2.13.8、Tailwind CSS 4、React Router 7、TanStack Query 和 Zustand。服务端采用 NestJS 11、Prisma 6 和 MySQL 8。前后端通过 `/api` 通信，前端开发服务代理 API 与头像请求。
+
+## 本地开发
+
+需要 Node.js 22.12 或更新版本，以及 MySQL 8。可使用 Docker Compose 启动本地数据库。以下命令均在仓库根目录执行。
+
+```bash
+npm ci
+cp server/.env.example server/.env
+npm run db:up
+npm run db:init
+npm run dev
+```
+
+已有 MySQL 时，在 `server/.env` 填写连接地址，随后执行 `npm run db:init` 和 `npm run dev`。
+
+| 服务 | 地址 |
+| --- | --- |
+| 前端 | http://localhost:1420 |
+| API | http://127.0.0.1:3000/api |
+| Swagger | http://127.0.0.1:3000/api/docs |
+
+`npm run dev` 同时启动前后端。独立启动及构建可使用以下命令。
+
+```bash
+npm run dev:client
+npm run dev:server
+npm run build
+npm run start:server
+```
+
+前端端口可通过参数覆盖。
+
+```bash
+npm run dev:client -- --port 1422 --host 127.0.0.1
+```
+
+## 演示账号
+
+运行种子脚本后，以下账号的密码均为 `Demo@12345`。
+
+| 身份 | 学号 |
+| --- | --- |
+| 学生 | 20250001 |
+| 队长 | 20250002 |
+| 设计方向队长 | 20250003 |
+| 管理员 | 20259999 |
+
+学生从招募广场提交申请，队长在“我的队伍 → 管理队伍”处理申请。管理员在管理后台审核赛事与招募。
+
+## 验证
+
+```bash
+npm run build
+npm run test:integration
+```
+
+集成测试依赖运行中的 API 与已初始化的数据库，覆盖权限、审核、隐私、申请、并发名额、同赛事入队限制、消息和队伍生命周期。
+
+## 文案与配置
+
+- 前端语言资源位于 `client/src/i18n/zh-CN.json`，服务端语言资源位于 `server/src/i18n/zh-CN.json`。动态文案使用翻译键与参数插值，目前提供简体中文。
+- 服务端环境配置使用 `server/.env`，前端可在 `client/.env` 中设置 `VITE_API_URL`。对应示例文件随项目提供。
+- 根 `.gitignore` 统一排除本地环境文件、依赖、构建产物、上传目录和开发工具缓存。
+- Web Demo 已完成构建与浏览器流程验证，Tauri 桌面打包待补全与验证。
+
+更多说明见[前端 README](client/README.md)、[服务端 README](server/README.md)、[总体设计](docs/framework_design.md)与[Demo 设计](docs/demo_framework.md)。

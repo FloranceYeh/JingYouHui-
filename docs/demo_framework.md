@@ -1,0 +1,360 @@
+# 校园比赛角 Demo（仅第一阶段）
+
+> 目标：用**最小可用产品（MVP）**跑通「赛事库 + 组队招募 + 申请审核」核心链路。
+> Demo 保留[总体设计](./framework_design.md)中的第一阶段核心页面和业务规则，采用本地账号密码登录与消息轮询。
+
+前端位于 `client/`，采用 React 19、M3E 2.13.8、Tailwind CSS 4 和 React Router 7。服务端位于 `server/`，采用 NestJS 11、Prisma 6 和 MySQL 8。根目录使用 npm workspaces 统一安装、启动和构建，Git 仓库位于根目录。启动命令与演示账号见[项目说明](../README.md)、[前端说明](../client/README.md)和[服务端说明](../server/README.md)。
+
+前后端文案均放在各自 `src/i18n/zh-CN.json`，演示数据放在 `server/src/i18n/seed.zh-CN.json`。动态句子使用翻译键及参数插值。接口错误携带稳定的 `code`，通知保存模板键、参数与创建时文案。目前提供简体中文资源。
+
+Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA-256 摘要。注销时立即删除会话。
+
+---
+
+## 一、Demo范围裁剪
+
+| 模块 | 保留 | 砍掉 |
+|---|---|---|
+| 认证 | 账号密码登录（模拟校园认证） | 第三方登录、CAS对接 |
+| 用户 | 注册、登录、个人信息、技能标签、学生与管理员角色 | 用户封禁 |
+| 赛事 | 提交赛事、审核、列表、详情、检索 | 附件上传、赛事编辑 |
+| 队伍 | 创建队伍、提交招募审核、申请、审核、退出、解散 | 队伍公告、邀请入队、队长转让 |
+| 消息 | 消息列表（轮询）、未读标记 | WebSocket实时推送 |
+| 管理后台 | 赛事审核、招募审核与下架 | 用户管理、举报管理、标签管理、数据统计 |
+| 通用 | 文件上传（头像） | 证书/作品截图上传 |
+| 后续阶段 | — | 成果榜、分享交流 |
+
+普通学生可以创建队伍，创建者自动成为该队队长。学生可以申请其他队伍，名额与赛事资格按申请目标校验。后端用 `Team.leaderId` 校验队长操作，只有该队队长可以处理入队申请。管理员负责赛事和招募审核及下架。注册账号由服务端设为 `STUDENT`，Demo 管理员通过种子数据配置。
+
+---
+
+## 二、Demo版路由
+
+```txt
+/                       主页
+/404                    404
+
+/account                → /account/profile
+/account/login          登录
+/account/register       注册
+/account/profile        个人信息
+/account/settings       账号设置
+/account/applications   我的申请
+/account/my-teams       我的队伍
+
+/users/:userId          用户详情
+
+/events                 赛事列表
+/events/submit          提交赛事
+/events/:id             赛事详情
+/events/:id/teams       某赛事下招募
+
+/teams                  招募广场
+/teams/create           创建队伍并提交招募审核
+/teams/:id              队伍详情
+/teams/:id/apply        入队申请
+/teams/:id/manage       队伍管理（队长）
+
+/messages               消息中心
+
+/admin                  → /admin/dashboard
+/admin/dashboard        后台首页
+/admin/competitions     赛事审核
+/admin/recruits         招募管理
+```
+
+---
+
+## 三、Demo版数据库（Prisma，精简表）
+
+示例采用 Prisma 6 和 MySQL 8。技能与专业列表使用 JSON 字段，接口将其校验为去重的字符串数组，并按完整标签值筛选。
+
+```prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  studentId String   @unique
+  passwordHash String // 注册时生成 Argon2id 哈希
+  name      String
+  college   String
+  major     String
+  grade     String
+  avatar    String?
+  skillTags Json?    // 技能标签数组
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+
+  submittedCompetitions Competition[]
+  ledTeams     Team[]
+  applications Application[]
+  teamMembers  TeamMember[]
+  messages     Message[]
+  auditActions AuditLog[]
+  sessions Session[]
+}
+
+model Session {
+  tokenHash String @id @db.VarChar(64)
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+model Competition {
+  id           Int      @id @default(autoincrement())
+  name         String
+  organizer    String
+  level        Level
+  type         String   // PROGRAMMING / INNOVATION / ACADEMIC / DESIGN
+  signEnd      DateTime // 报名截止
+  contestStart DateTime
+  description  String   @db.Text
+  status       AuditStatus @default(PENDING)
+  rejectReason String?
+  submitterId  Int
+  submitter    User     @relation(fields: [submitterId], references: [id])
+  createdAt    DateTime @default(now())
+
+  teams Team[]
+}
+
+enum Level {
+  SCHOOL
+  PROVINCE
+  NATIONAL
+}
+
+enum AuditStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  OFFLINE
+}
+
+model Team {
+  id           Int      @id @default(autoincrement())
+  competitionId Int
+  competition  Competition @relation(fields: [competitionId], references: [id])
+  name         String
+  leaderId     Int
+  leader       User     @relation(fields: [leaderId], references: [id])
+  description  String?  @db.Text
+  needMajor    Json?    // 专业要求数组
+  needSkills   Json?    // 技能要求数组
+  requireText  String?  @db.Text
+  maxMember    Int      @default(5)
+  status       TeamStatus @default(OPEN)
+  createdAt    DateTime @default(now())
+
+  members      TeamMember[]
+  recruit      Recruit?
+  applications Application[]
+}
+
+enum TeamStatus {
+  OPEN
+  FULL
+  CLOSED
+  DISSOLVED
+  EXPIRED
+}
+
+model Recruit {
+  id           Int @id @default(autoincrement())
+  teamId       Int @unique
+  team         Team @relation(fields: [teamId], references: [id])
+  reviewStatus RecruitReviewStatus @default(PENDING)
+  rejectReason String?
+  reviewedAt   DateTime?
+}
+
+enum RecruitReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TeamMember {
+  id     Int @id @default(autoincrement())
+  teamId Int
+  team   Team @relation(fields: [teamId], references: [id])
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+  joinedAt DateTime @default(now())
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model Application {
+  id       Int @id @default(autoincrement())
+  teamId   Int
+  team     Team @relation(fields: [teamId], references: [id])
+  userId   Int
+  user     User @relation(fields: [userId], references: [id])
+  intro    String   @db.Text
+  advantage String? @db.Text
+  contact  String?
+  status   AppStatus @default(PENDING)
+  rejectReason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teamId, userId]) // 每人每队一条记录，重新申请时更新原记录
+}
+
+enum AppStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Message {
+  id      Int @id @default(autoincrement())
+  userId  Int
+  user    User @relation(fields: [userId], references: [id])
+  type    MsgType
+  title   String
+  content String @db.Text
+  relatedId Int?
+  templateKey String?
+  templateParams Json?
+  targetType String?
+  isRead  Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+enum MsgType {
+  APPLY
+  AUDIT_RESULT
+  TEAM_UPDATE
+  SYSTEM
+}
+
+model AuditLog {
+  id         Int @id @default(autoincrement())
+  targetType AuditTarget
+  targetId   Int
+  actorId    Int
+  actor      User @relation(fields: [actorId], references: [id])
+  decision   AuditDecision
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+}
+
+enum AuditTarget {
+  COMPETITION
+  RECRUIT
+}
+
+enum AuditDecision {
+  APPROVE
+  REJECT
+  OFFLINE
+}
+```
+
+### 组队、审核与可见性
+
+- 赛事通过审核且当前时间早于 `signEnd` 时才可创建队伍。创建队伍、写入队长成员记录并生成待审核招募在同一事务完成。人数上限包含队长，创建后已达上限的队伍直接设为 `FULL`。
+- 招募列表、赛事下的招募列表及公开队伍详情共用公开条件。赛事和招募均为 `APPROVED`，队伍为 `OPEN`，且当前时间早于 `signEnd`。队伍成员可在个人中心查看自己的队伍，管理员可在后台查看待审核内容。修改公开招募字段后，将招募重置为 `PENDING`。
+- 同一赛事中，每人同时最多加入一支队伍。创建队伍、提交或处理申请、退出、解散及其他影响名额或招募资格的写操作，均在同一赛事行上串行处理。事务使用 `READ COMMITTED`，先锁定对应 `Competition` 记录（`SELECT … FOR UPDATE`），再查询并校验当前资格和名额。接受申请时一并提交成员记录、申请状态和队伍状态。名额已满或申请已被处理等状态冲突返回 `409`，客户端刷新后可重新操作。
+- 仅在招募满足公开条件时提交或接受申请。申请人已有该赛事的队伍时不可申请。队长只能处理自己队伍的待处理申请，拒绝时填写原因。被拒绝或曾获准加入但已退出的学生可在符合条件时更新原记录，清除驳回原因并重新置为 `PENDING`。
+- 退出后，若队伍原为 `FULL` 且赛事已通过审核、报名未截止，可恢复为 `OPEN`。队长通过解散操作将队伍设为 `DISSOLVED` 并释放成员资格，队伍和申请记录保留。报名截止时间应早于或等于比赛开始时间，统一按 UTC 存储。定时任务将已截止赛事下的 `OPEN` 和 `FULL` 队伍改为 `EXPIRED`。公开查询、申请和入队操作直接校验截止时间。
+- 管理员审核赛事和招募时，在同一事务更新状态并写入 `AuditLog`。招募下架时将队伍改为 `CLOSED`。赛事已通过审核且报名未截止时，队长可重新提交被下架的招募，审核通过后按实际人数恢复为 `OPEN` 或 `FULL`。`DISSOLVED` 和 `EXPIRED` 的队伍禁止重新发布招募。
+- 公开主页只返回用户 ID、姓名、学院、专业、年级、头像与技能标签。申请内容和联系方式仅通过申请接口向申请人及该队队长返回。申请、审核结果和队伍变动产生的消息与对应业务变更一并提交。消息按收件人查询和标记，客户端通过轮询获取。
+
+---
+
+## 四、后端 Demo 结构（NestJS）
+
+```
+server/
+├── src/
+│   ├── main.ts                # 应用模块、错误处理与 Swagger
+│   ├── auth.ts                # 会话、认证与角色校验
+│   ├── controllers.ts         # HTTP 接口与头像上传
+│   ├── community.service.ts   # 赛事、队伍、申请、审核与通知事务
+│   ├── validation.ts          # Zod 请求与查询校验
+│   ├── prisma.service.ts
+│   └── i18n/
+│       ├── index.ts
+│       ├── zh-CN.json
+│       └── seed.zh-CN.json
+├── prisma/
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
+└── test/
+    └── integration.ts
+```
+
+### 核心接口清单（Demo）
+
+```
+# 认证
+POST   /api/auth/register     注册
+POST   /api/auth/login        登录
+GET    /api/auth/me           当前用户
+POST   /api/auth/logout       撤销当前会话
+
+# 用户
+GET    /api/users/:id        公开用户主页
+PATCH  /api/users/profile    更新个人信息
+POST   /api/uploads/avatar   上传头像
+
+# 赛事
+GET    /api/competitions      已通过审核的赛事 ?keyword=&level=&type=
+POST   /api/competitions     提交赛事
+GET    /api/competitions/:id 赛事详情
+GET    /api/competitions/:id/teams 该赛事招募
+
+# 队伍
+GET    /api/teams            招募广场 ?competitionId=&major=&skill=
+POST   /api/teams            创建队伍并提交招募审核
+GET    /api/teams/my         当前用户所在的队伍
+GET    /api/teams/:id        队伍详情
+PATCH  /api/teams/:id        更新队伍信息，公开字段变更后重新审核
+POST   /api/teams/:id/recruit  提交更新或重新提交招募审核
+POST   /api/teams/:id/quit     普通成员退出队伍
+POST   /api/teams/:id/dissolve 队长解散队伍
+
+# 申请
+POST   /api/applications              提交或重新提交入队申请
+GET    /api/applications/my           我的申请
+GET    /api/applications/team/:teamId 队长查看本队申请
+PATCH  /api/applications/:id          队长接受或拒绝申请
+
+# 消息
+GET    /api/messages              轮询消息列表
+PATCH  /api/messages/:id/read     标记已读
+GET    /api/messages/unread-count 查询未读数
+
+# 管理后台
+GET    /api/admin/competitions           赛事审核列表 ?status=
+PATCH  /api/admin/competitions/:id/audit 审核赛事
+GET    /api/admin/recruits               招募审核列表 ?reviewStatus=
+PATCH  /api/admin/recruits/:id/audit     审核或下架招募
+```
+
+头像上传需鉴权，并校验文件大小和图片类型。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。

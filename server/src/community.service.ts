@@ -1,0 +1,620 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { Cron } from "@nestjs/schedule";
+import { Prisma, Role } from "@prisma/client";
+import type { z } from "zod";
+import { Account, publicUserSelect } from "./auth";
+import { PrismaService } from "./prisma.service";
+import { t } from "./i18n";
+import {
+  ApplicationDecision,
+  AuditInput,
+  competitionSchema,
+  ListQuery,
+  TeamEditInput,
+  TeamInput,
+  applicationSchema,
+} from "./validation";
+
+type Transaction = Prisma.TransactionClient;
+const teamInclude = {
+  competition: true,
+  recruit: true,
+  leader: { select: publicUserSelect },
+  members: { include: { user: { select: publicUserSelect } } },
+} satisfies Prisma.TeamInclude;
+type DetailedTeam = Prisma.TeamGetPayload<{ include: typeof teamInclude }>;
+const applicationInclude = {
+  user: { select: publicUserSelect },
+  team: { include: { competition: true, recruit: true } },
+} satisfies Prisma.ApplicationInclude;
+
+function pageOptions(query: ListQuery) {
+  return { skip: (query.page - 1) * query.pageSize, take: query.pageSize };
+}
+
+@Injectable()
+export class CommunityService {
+  constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
+
+  private async inCompetition<T>(
+    id: number,
+    work: (tx: Transaction) => Promise<T>,
+  ): Promise<T> {
+    return this.db.$transaction(
+      async (tx) => {
+        const rows = await tx.$queryRaw<
+          Array<{ id: number }>
+        >`SELECT id FROM Competition WHERE id = ${id} FOR UPDATE`;
+        if (rows.length === 0)
+          throw new NotFoundException("errors.competitionMissing");
+        return work(tx);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        maxWait: 10000,
+        timeout: 20000,
+      },
+    );
+  }
+
+  private async competitionForTeam(teamId: number) {
+    const team = await this.db.team.findUnique({
+      where: { id: teamId },
+      select: { competitionId: true },
+    });
+    if (!team) throw new NotFoundException("errors.teamMissing");
+    return team.competitionId;
+  }
+
+  private async getTeam(tx: Transaction, id: number) {
+    const team = await tx.team.findUnique({
+      where: { id },
+      include: teamInclude,
+    });
+    if (!team) throw new NotFoundException("errors.teamMissing");
+    return team;
+  }
+
+  private leader(team: DetailedTeam, userId: number) {
+    if (team.leaderId !== userId)
+      throw new ForbiddenException("errors.leaderOnly");
+  }
+
+  private competitionOpen(competition: { status: string; signEnd: Date }) {
+    if (
+      competition.status !== "APPROVED" ||
+      competition.signEnd <= new Date()
+    ) {
+      throw new ConflictException("errors.competitionUnavailable");
+    }
+  }
+
+  private isPublicTeam(team: DetailedTeam) {
+    return (
+      team.competition.status === "APPROVED" &&
+      team.competition.signEnd > new Date() &&
+      team.recruit?.reviewStatus === "APPROVED" &&
+      team.status === "OPEN"
+    );
+  }
+
+  private async assertNoTeam(
+    tx: Transaction,
+    competitionId: number,
+    userId: number,
+  ) {
+    const membership = await tx.teamMember.findFirst({
+      where: { userId, team: { competitionId } },
+    });
+    if (membership) throw new ConflictException("errors.alreadyMember");
+  }
+
+  private async notify(
+    tx: Transaction,
+    userIds: number[],
+    type: "APPLY" | "AUDIT_RESULT" | "TEAM_UPDATE",
+    key: string,
+    values: Record<string, string | number>,
+    relatedId: number,
+    target: "team" | "application" | "competition" | "recruit",
+  ) {
+    await tx.message.createMany({
+      data: [...new Set(userIds)].map((userId) => ({
+        userId,
+        type,
+        relatedId,
+        title: t(key + ".title"),
+        content: t(key + ".content", values),
+        templateKey: key,
+        templateParams: values,
+        targetType: target,
+      })),
+    });
+  }
+
+  async competitions(query: ListQuery, admin = false) {
+    const where: Prisma.CompetitionWhereInput = {
+      status: admin ? query.status : "APPROVED",
+      name: query.keyword ? { contains: query.keyword } : undefined,
+      level: query.level,
+      type: query.type,
+    };
+    const [items, total] = await this.db.$transaction([
+      this.db.competition.findMany({
+        where,
+        ...pageOptions(query),
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+      this.db.competition.count({ where }),
+    ]);
+    return { items, total, page: query.page, pageSize: query.pageSize };
+  }
+
+  async competition(id: number, user?: Account) {
+    const competition = await this.db.competition.findUnique({ where: { id } });
+    if (
+      !competition ||
+      (competition.status !== "APPROVED" &&
+        competition.submitterId !== user?.id &&
+        user?.role !== Role.ADMIN)
+    ) {
+      throw new NotFoundException("errors.competitionHidden");
+    }
+    return competition;
+  }
+
+  createCompetition(user: Account, data: z.infer<typeof competitionSchema>) {
+    return this.db.competition.create({
+      data: {
+        ...data,
+        signEnd: new Date(data.signEnd),
+        contestStart: new Date(data.contestStart),
+        submitterId: user.id,
+      },
+    });
+  }
+
+  async teams(query: ListQuery) {
+    const where: Prisma.TeamWhereInput = {
+      status: "OPEN",
+      recruit: { reviewStatus: "APPROVED" },
+      competition: { status: "APPROVED", signEnd: { gt: new Date() } },
+      competitionId: query.competitionId,
+      name: query.keyword ? { contains: query.keyword } : undefined,
+      needMajor: query.major ? { array_contains: query.major } : undefined,
+      needSkills: query.skill ? { array_contains: query.skill } : undefined,
+    };
+    const [items, total] = await this.db.$transaction([
+      this.db.team.findMany({
+        where,
+        include: teamInclude,
+        ...pageOptions(query),
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+      this.db.team.count({ where }),
+    ]);
+    return { items, total, page: query.page, pageSize: query.pageSize };
+  }
+
+  myTeams(userId: number) {
+    return this.db.team.findMany({
+      where: { OR: [{ leaderId: userId }, { members: { some: { userId } } }] },
+      include: teamInclude,
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  async team(id: number, user?: Account) {
+    const team = await this.getTeam(this.db, id);
+    const isMember = team.members.some((member) => member.userId === user?.id);
+    if (
+      !this.isPublicTeam(team) &&
+      !isMember &&
+      team.leaderId !== user?.id &&
+      user?.role !== Role.ADMIN
+    ) {
+      throw new NotFoundException("errors.teamHidden");
+    }
+    return team;
+  }
+
+  createTeam(user: Account, data: TeamInput) {
+    return this.inCompetition(data.competitionId, async (tx) => {
+      const competition = await tx.competition.findUniqueOrThrow({
+        where: { id: data.competitionId },
+      });
+      this.competitionOpen(competition);
+      await this.assertNoTeam(tx, data.competitionId, user.id);
+      return tx.team.create({
+        data: {
+          ...data,
+          leaderId: user.id,
+          status: data.maxMember === 1 ? "FULL" : "OPEN",
+          members: { create: { userId: user.id } },
+          recruit: { create: {} },
+        },
+        include: teamInclude,
+      });
+    });
+  }
+
+  async updateTeam(id: number, user: Account, data: TeamEditInput) {
+    const competitionId = await this.competitionForTeam(id);
+    return this.inCompetition(competitionId, async (tx) => {
+      const team = await this.getTeam(tx, id);
+      this.leader(team, user.id);
+      this.competitionOpen(team.competition);
+      if (["DISSOLVED", "EXPIRED"].includes(team.status))
+        throw new ConflictException("errors.teamEnded");
+      if (data.maxMember < team.members.length)
+        throw new ConflictException("errors.capacityTooSmall");
+      return tx.team.update({
+        where: { id },
+        data: {
+          ...data,
+          status:
+            team.status === "CLOSED"
+              ? "CLOSED"
+              : team.members.length >= data.maxMember
+                ? "FULL"
+                : "OPEN",
+          recruit: {
+            upsert: {
+              create: {},
+              update: {
+                reviewStatus: "PENDING",
+                rejectReason: null,
+                reviewedAt: null,
+              },
+            },
+          },
+        },
+        include: teamInclude,
+      });
+    });
+  }
+
+  async resubmitRecruit(id: number, user: Account) {
+    const competitionId = await this.competitionForTeam(id);
+    return this.inCompetition(competitionId, async (tx) => {
+      const team = await this.getTeam(tx, id);
+      this.leader(team, user.id);
+      this.competitionOpen(team.competition);
+      if (["DISSOLVED", "EXPIRED"].includes(team.status))
+        throw new ConflictException("errors.teamEnded");
+      return tx.recruit.upsert({
+        where: { teamId: id },
+        create: { teamId: id },
+        update: {
+          reviewStatus: "PENDING",
+          rejectReason: null,
+          reviewedAt: null,
+        },
+      });
+    });
+  }
+
+  async quit(id: number, user: Account) {
+    const competitionId = await this.competitionForTeam(id);
+    return this.inCompetition(competitionId, async (tx) => {
+      const team = await this.getTeam(tx, id);
+      if (team.leaderId === user.id)
+        throw new ConflictException("errors.leaderMustDissolve");
+      const membership = team.members.find(
+        (member) => member.userId === user.id,
+      );
+      if (!membership) throw new ConflictException("errors.alreadyLeft");
+      await tx.teamMember.delete({ where: { id: membership.id } });
+      if (team.status === "FULL") {
+        await tx.team.update({
+          where: { id },
+          data: {
+            status:
+              team.competition.signEnd <= new Date()
+                ? "EXPIRED"
+                : team.competition.status === "APPROVED"
+                  ? "OPEN"
+                  : "CLOSED",
+          },
+        });
+      }
+      await this.notify(
+        tx,
+        team.members.map((member) => member.userId),
+        "TEAM_UPDATE",
+        "notifications.memberLeft",
+        { name: user.name, team: team.name },
+        id,
+        "team",
+      );
+      return { success: true };
+    });
+  }
+
+  async dissolve(id: number, user: Account) {
+    const competitionId = await this.competitionForTeam(id);
+    return this.inCompetition(competitionId, async (tx) => {
+      const team = await this.getTeam(tx, id);
+      this.leader(team, user.id);
+      if (team.status === "DISSOLVED") return { success: true };
+      await tx.team.update({ where: { id }, data: { status: "DISSOLVED" } });
+      await tx.teamMember.deleteMany({ where: { teamId: id } });
+      await this.notify(
+        tx,
+        team.members.map((member) => member.userId),
+        "TEAM_UPDATE",
+        "notifications.dissolved",
+        { team: team.name },
+        id,
+        "team",
+      );
+      return { success: true };
+    });
+  }
+
+  async apply(user: Account, data: z.infer<typeof applicationSchema>) {
+    if (user.role === Role.ADMIN)
+      throw new ForbiddenException("errors.studentOnly");
+    const competitionId = await this.competitionForTeam(data.teamId);
+    return this.inCompetition(competitionId, async (tx) => {
+      const team = await this.getTeam(tx, data.teamId);
+      if (!this.isPublicTeam(team))
+        throw new ConflictException("errors.recruitUnavailable");
+      if (team.leaderId === user.id)
+        throw new ConflictException("errors.selfApplication");
+      await this.assertNoTeam(tx, competitionId, user.id);
+      const existing = await tx.application.findUnique({
+        where: { teamId_userId: { teamId: team.id, userId: user.id } },
+      });
+      if (existing?.status === "PENDING")
+        throw new ConflictException("errors.pendingApplication");
+      const application = await tx.application.upsert({
+        where: { teamId_userId: { teamId: team.id, userId: user.id } },
+        create: { ...data, userId: user.id },
+        update: { ...data, status: "PENDING", rejectReason: null },
+      });
+      await this.notify(
+        tx,
+        [team.leaderId],
+        "APPLY",
+        "notifications.applicationReceived",
+        { name: user.name, team: team.name },
+        application.id,
+        "application",
+      );
+      return application;
+    });
+  }
+
+  myApplications(userId: number) {
+    return this.db.application.findMany({
+      where: { userId },
+      include: applicationInclude,
+      orderBy: { updatedAt: "desc" },
+    });
+  }
+
+  async teamApplications(teamId: number, user: Account) {
+    this.leader(await this.getTeam(this.db, teamId), user.id);
+    return this.db.application.findMany({
+      where: { teamId },
+      include: applicationInclude,
+      orderBy: { updatedAt: "desc" },
+    });
+  }
+
+  async decideApplication(
+    id: number,
+    user: Account,
+    data: ApplicationDecision,
+  ) {
+    const record = await this.db.application.findUnique({
+      where: { id },
+      select: { teamId: true },
+    });
+    if (!record) throw new NotFoundException("errors.applicationMissing");
+    const competitionId = await this.competitionForTeam(record.teamId);
+    return this.inCompetition(competitionId, async (tx) => {
+      const application = await tx.application.findUniqueOrThrow({
+        where: { id },
+      });
+      const team = await this.getTeam(tx, application.teamId);
+      this.leader(team, user.id);
+      if (application.status !== "PENDING")
+        throw new ConflictException("errors.applicationProcessed");
+      if (data.status === "ACCEPTED") {
+        if (!this.isPublicTeam(team))
+          throw new ConflictException("errors.teamUnavailable");
+        if (team.members.length >= team.maxMember)
+          throw new ConflictException("errors.teamFull");
+        await this.assertNoTeam(tx, competitionId, application.userId);
+        await tx.teamMember.create({
+          data: { teamId: team.id, userId: application.userId },
+        });
+        if (team.members.length + 1 >= team.maxMember) {
+          await tx.team.update({
+            where: { id: team.id },
+            data: { status: "FULL" },
+          });
+        }
+        await this.notify(
+          tx,
+          team.members.map((member) => member.userId),
+          "TEAM_UPDATE",
+          "notifications.memberJoined",
+          { team: team.name },
+          team.id,
+          "team",
+        );
+      }
+      const result = await tx.application.update({
+        where: { id },
+        data: {
+          status: data.status,
+          rejectReason: data.status === "REJECTED" ? data.rejectReason : null,
+        },
+      });
+      await this.notify(
+        tx,
+        [application.userId],
+        "AUDIT_RESULT",
+        data.status === "ACCEPTED"
+          ? "notifications.applicationAccepted"
+          : "notifications.applicationRejected",
+        { team: team.name, reason: data.rejectReason ?? "" },
+        id,
+        "application",
+      );
+      return result;
+    });
+  }
+
+  async recruits(query: ListQuery) {
+    const where = { reviewStatus: query.reviewStatus };
+    const [items, total] = await this.db.$transaction([
+      this.db.recruit.findMany({
+        where,
+        include: { team: { include: teamInclude } },
+        ...pageOptions(query),
+        orderBy: { id: "desc" },
+      }),
+      this.db.recruit.count({ where }),
+    ]);
+    return { items, total, page: query.page, pageSize: query.pageSize };
+  }
+
+  auditCompetition(id: number, user: Account, data: AuditInput) {
+    return this.inCompetition(id, async (tx) => {
+      const competition = await tx.competition.findUniqueOrThrow({
+        where: { id },
+      });
+      if (data.decision === "APPROVE")
+        this.competitionOpen({ ...competition, status: "APPROVED" });
+      const status = {
+        APPROVE: "APPROVED",
+        REJECT: "REJECTED",
+        OFFLINE: "OFFLINE",
+      } as const;
+      const result = await tx.competition.update({
+        where: { id },
+        data: {
+          status: status[data.decision],
+          rejectReason: data.reason ?? null,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          targetType: "COMPETITION",
+          targetId: id,
+          actorId: user.id,
+          decision: data.decision,
+          reason: data.reason,
+        },
+      });
+      await this.notify(
+        tx,
+        [competition.submitterId],
+        "AUDIT_RESULT",
+        "notifications.competitionReviewed",
+        {
+          name: competition.name,
+          decision: t("decisions." + data.decision),
+          reason: data.reason ?? "",
+          decisionCode: data.decision,
+        },
+        id,
+        "competition",
+      );
+      return result;
+    });
+  }
+
+  async auditRecruit(id: number, user: Account, data: AuditInput) {
+    const recruit = await this.db.recruit.findUnique({
+      where: { id },
+      select: { teamId: true },
+    });
+    if (!recruit) throw new NotFoundException("errors.recruitMissing");
+    const competitionId = await this.competitionForTeam(recruit.teamId);
+    return this.inCompetition(competitionId, async (tx) => {
+      const team = await this.getTeam(tx, recruit.teamId);
+      if (["DISSOLVED", "EXPIRED"].includes(team.status))
+        throw new ConflictException("errors.teamEnded");
+      if (data.decision === "APPROVE") this.competitionOpen(team.competition);
+      const reviewStatus =
+        data.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+      const result = await tx.recruit.update({
+        where: { id },
+        data: {
+          reviewStatus,
+          rejectReason: data.reason ?? null,
+          reviewedAt: new Date(),
+        },
+      });
+      await tx.team.update({
+        where: { id: team.id },
+        data: {
+          status:
+            data.decision === "APPROVE"
+              ? team.members.length >= team.maxMember
+                ? "FULL"
+                : "OPEN"
+              : "CLOSED",
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          targetType: "RECRUIT",
+          targetId: id,
+          actorId: user.id,
+          decision: data.decision,
+          reason: data.reason,
+        },
+      });
+      await this.notify(
+        tx,
+        [team.leaderId],
+        "AUDIT_RESULT",
+        "notifications.recruitReviewed",
+        {
+          team: team.name,
+          decision: t("decisions." + data.decision),
+          reason: data.reason ?? "",
+          decisionCode: data.decision,
+        },
+        id,
+        "recruit",
+      );
+      return result;
+    });
+  }
+
+  @Cron("0 * * * * *")
+  async expireTeams() {
+    const competitions = await this.db.competition.findMany({
+      where: {
+        signEnd: { lte: new Date() },
+        teams: { some: { status: { in: ["OPEN", "FULL"] } } },
+      },
+      select: { id: true },
+      orderBy: { id: "asc" },
+    });
+    for (const { id } of competitions) {
+      await this.inCompetition(id, async (tx) => {
+        await tx.team.updateMany({
+          where: { competitionId: id, status: { in: ["OPEN", "FULL"] } },
+          data: { status: "EXPIRED" },
+        });
+      });
+    }
+    await this.db.session.deleteMany({
+      where: { expiresAt: { lte: new Date() } },
+    });
+  }
+}

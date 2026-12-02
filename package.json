@@ -1,26 +1,44 @@
 {
-  "name": "ahnu-ccc",
-  "private": true,
+  "name": "ahnu-ccc-workspace",
   "version": "0.1.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "tauri": "tauri"
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
   },
-  "dependencies": {
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2"
+  "scripts": {
+    "postinstall": "npm run db:generate",
+    "dev": "concurrently --kill-others --names client,server \"npm run dev:client\" \"npm run dev:server\"",
+    "dev:client": "npm run dev --workspace client --",
+    "dev:server": "npm run dev --workspace server --",
+    "build": "npm run build --workspaces",
+    "build:client": "npm run build --workspace client --",
+    "build:server": "npm run build --workspace server --",
+    "preview": "npm run preview --workspace client --",
+    "start:server": "npm start --workspace server --",
+    "db:up": "docker compose up -d --wait",
+    "db:generate": "npm run db:generate --workspace server",
+    "db:migrate": "npm run db:migrate --workspace server",
+    "db:seed": "npm run db:seed --workspace server",
+    "db:init": "npm run db:generate && npm run db:migrate && npm run db:seed",
+    "test:integration": "npm run test:integration --workspace server"
   },
   "devDependencies": {
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^6.0.2",
-    "typescript": "~6.0.3",
-    "vite": "^8.0.16",
-    "@tauri-apps/cli": "^2"
+    "concurrently": "^9.2.1"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "deepmerge-ts": "^8.0.0"
+  },
+  "allowScripts": {
+    "argon2": true,
+    "esbuild": true,
+    "prisma": true,
+    "@prisma/engines": true,
+    "@prisma/client": true,
+    "@scarf/scarf": false
   }
 }

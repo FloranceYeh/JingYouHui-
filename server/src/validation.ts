@@ -1,0 +1,123 @@
+import { BadRequestException } from "@nestjs/common";
+import { z } from "zod";
+import { t } from "./i18n";
+
+const text = z.string().trim().min(1).max(120);
+const longText = z.string().trim().min(1).max(10000);
+const tags = z
+  .array(z.string().trim().min(1).max(40))
+  .max(20)
+  .transform((values) => [...new Set(values)]);
+const profile = z.object({
+  name: text,
+  college: text,
+  major: text,
+  grade: z.string().regex(/^20\d{2}$/, "validation.grade"),
+  skillTags: tags.default([]),
+});
+
+export const registerSchema = profile
+  .extend({
+    studentId: z.string().regex(/^\d{6,20}$/, "validation.studentId"),
+    password: z.string().min(8).max(128),
+  })
+  .strict();
+export const loginSchema = registerSchema.pick({
+  studentId: true,
+  password: true,
+});
+export const profileSchema = profile.strict();
+export const competitionSchema = z
+  .object({
+    name: text,
+    organizer: text,
+    level: z.enum(["SCHOOL", "PROVINCE", "NATIONAL"]),
+    type: text,
+    signEnd: z.iso.datetime({ offset: true }),
+    contestStart: z.iso.datetime({ offset: true }),
+    description: longText,
+  })
+  .strict()
+  .refine((data) => new Date(data.signEnd) <= new Date(data.contestStart), {
+    message: "validation.signEndOrder",
+    path: ["signEnd"],
+  })
+  .refine((data) => new Date(data.signEnd) > new Date(), {
+    message: "validation.signEndFuture",
+    path: ["signEnd"],
+  });
+export const teamFields = z.object({
+  name: text,
+  description: longText,
+  needMajor: tags.default([]),
+  needSkills: tags.default([]),
+  requireText: z.string().trim().max(5000).default(""),
+  maxMember: z.number().int().min(1).max(30),
+});
+export const teamSchema = teamFields
+  .extend({ competitionId: z.number().int().positive() })
+  .strict();
+export const teamEditSchema = teamFields.strict();
+export const applicationSchema = z
+  .object({
+    teamId: z.number().int().positive(),
+    intro: longText,
+    advantage: z.string().trim().max(5000).default(""),
+    contact: z.string().trim().min(1).max(200),
+  })
+  .strict();
+export const decisionSchema = z
+  .object({
+    status: z.enum(["ACCEPTED", "REJECTED"]),
+    rejectReason: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((data) => data.status !== "REJECTED" || !!data.rejectReason, {
+    message: "validation.rejectReason",
+    path: ["rejectReason"],
+  });
+export const auditSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT", "OFFLINE"]),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((data) => data.decision === "APPROVE" || !!data.reason, {
+    message: "validation.auditReason",
+    path: ["reason"],
+  });
+export const querySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+  keyword: z.string().trim().max(100).optional(),
+  level: z.enum(["SCHOOL", "PROVINCE", "NATIONAL"]).optional(),
+  type: z.string().max(100).optional(),
+  competitionId: z.coerce.number().int().positive().optional(),
+  major: z.string().max(100).optional(),
+  skill: z.string().max(40).optional(),
+  status: z.enum(["PENDING", "APPROVED", "REJECTED", "OFFLINE"]).optional(),
+  reviewStatus: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
+});
+export type ListQuery = z.infer<typeof querySchema>;
+export type TeamInput = z.infer<typeof teamSchema>;
+export type TeamEditInput = z.infer<typeof teamEditSchema>;
+export type AuditInput = z.infer<typeof auditSchema>;
+export type ApplicationDecision = z.infer<typeof decisionSchema>;
+
+export function parse<T>(schema: z.ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    const issues = result.error.issues.map((issue) => ({
+      field: issue.path.join("."),
+      code: issue.message.startsWith("validation.")
+        ? issue.message
+        : "validation.invalid",
+    }));
+    throw new BadRequestException({
+      code: "validation.invalid",
+      message: t("validation.invalid"),
+      issues: issues.map((issue) => ({ ...issue, message: t(issue.code) })),
+    });
+  }
+  return result.data;
+}

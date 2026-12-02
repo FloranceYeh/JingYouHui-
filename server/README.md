@@ -1,0 +1,54 @@
+# 校园比赛角 Demo 服务端
+
+NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区依赖通过根目录的 `npm ci` 安装，统一开发命令见[项目说明](../README.md)。
+
+## 启动
+
+在此目录运行以下命令。已有 MySQL 时，将连接信息填写到 `.env`。
+
+```powershell
+Copy-Item .env.example .env
+docker compose -f ../compose.yaml up -d --wait
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+服务地址为 `http://127.0.0.1:3000/api`，Swagger 位于 `http://127.0.0.1:3000/api/docs`。默认仅监听本机。
+
+## 演示账号
+
+| 身份         | 学号     | 密码       |
+| ------------ | -------- | ---------- |
+| 学生         | 20250001 | Demo@12345 |
+| 队长         | 20250002 | Demo@12345 |
+| 设计方向队长 | 20250003 | Demo@12345 |
+| 管理员       | 20259999 | Demo@12345 |
+
+种子脚本可重复运行，保留已存在的账号与赛事。示例赛事和招募用于演示，日期根据首次初始化时间生成。
+
+## 构建与验证
+
+```powershell
+npm run build
+npm start
+```
+
+另开终端运行集成测试。测试使用正在运行的服务和已初始化的数据库，创建独立数据并在结束后清理。
+
+```powershell
+npm run test:integration
+```
+
+测试覆盖权限、隐私、审核、筛选、重复申请、最后一个名额竞争、同赛事跨队入队竞争、消息归属、截止处理、解散及会话注销。
+
+## 数据与文案
+
+- `prisma/schema.prisma` 与版本化 SQL migration 定义数据结构。
+- 密码使用 Argon2id。随机会话令牌仅以 SHA-256 摘要存储于数据库，七天过期，注销即撤销。
+- 组队写操作在 `READ COMMITTED` 事务中锁定赛事行，原子提交成员、申请、队伍状态与通知。
+- `src/i18n/zh-CN.json` 保存错误、校验、通知和 API 文案。`seed.zh-CN.json` 保存演示内容。
+- 错误返回稳定的 `code` 和可读的 `message`。通知保存模板键及插值参数，并保留创建时的文案。
+- 头像存入本地 `uploads/`，限制为 2 MB 的 PNG、JPEG 或 WebP，服务端检查文件签名。
+- 定时任务每分钟处理报名截止队伍。查询与写入同时检查截止时间。

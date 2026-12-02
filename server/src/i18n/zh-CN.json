@@ -1,0 +1,98 @@
+{
+  "errors": {
+    "competitionMissing": "赛事不存在",
+    "teamMissing": "队伍不存在",
+    "leaderOnly": "仅队长可以操作该队伍",
+    "competitionUnavailable": "赛事尚未通过审核或报名已截止",
+    "alreadyMember": "你已加入该赛事的一支队伍",
+    "competitionHidden": "赛事不存在或尚未公开",
+    "teamHidden": "队伍不存在或招募尚未公开",
+    "teamEnded": "队伍已结束",
+    "capacityTooSmall": "人数上限不能少于当前成员数",
+    "leaderMustDissolve": "队长请使用解散队伍操作",
+    "alreadyLeft": "你已离开该队伍",
+    "recruitUnavailable": "该队伍当前未开放招募",
+    "selfApplication": "不能申请自己的队伍",
+    "pendingApplication": "已有待处理申请",
+    "applicationMissing": "申请不存在",
+    "applicationProcessed": "申请已处理，请刷新",
+    "teamUnavailable": "队伍当前未开放招募",
+    "teamFull": "队伍已满员",
+    "recruitMissing": "招募不存在",
+    "studentIdExists": "该学号已注册",
+    "invalidCredentials": "学号或密码错误",
+    "invalidToken": "登录凭证无效",
+    "sessionExpired": "登录已过期",
+    "loginRequired": "请先登录",
+    "adminRequired": "需要管理员权限",
+    "userMissing": "用户不存在",
+    "messageMissing": "消息不存在",
+    "avatarRequired": "请选择头像文件",
+    "avatarType": "头像仅支持 PNG、JPEG 或 WebP",
+    "avatarTooLarge": "头像大小不能超过 2 MB",
+    "recordMissing": "记录不存在",
+    "conflict": "数据已变化，请刷新后重试",
+    "unavailable": "服务暂时不可用，请稍后重试",
+    "studentOnly": "请使用学生账号提交入队申请"
+  },
+  "validation": {
+    "grade": "请输入四位入学年份",
+    "studentId": "学号应为 6–20 位数字",
+    "signEndOrder": "报名截止时间应早于或等于比赛开始时间",
+    "signEndFuture": "报名截止时间必须晚于当前时间",
+    "rejectReason": "拒绝申请需要填写原因",
+    "auditReason": "驳回或下架需要填写原因",
+    "invalid": "输入值无效，请检查字段要求"
+  },
+  "docs": {
+    "title": "校园比赛角 Demo",
+    "description": "赛事、队伍招募、入队审核与站内消息服务",
+    "account": "账号",
+    "users": "用户",
+    "competitions": "赛事",
+    "teams": "队伍",
+    "applications": "申请",
+    "messages": "消息",
+    "admin": "管理后台",
+    "upload": "上传"
+  },
+  "notifications": {
+    "memberLeft": {
+      "title": "成员退出",
+      "content": "{{name}} 退出了「{{team}}」"
+    },
+    "dissolved": {
+      "title": "队伍已解散",
+      "content": "「{{team}}」已解散，成员资格已释放。"
+    },
+    "applicationReceived": {
+      "title": "收到新的入队申请",
+      "content": "{{name}} 申请加入「{{team}}」"
+    },
+    "memberJoined": {
+      "title": "队伍加入新成员",
+      "content": "「{{team}}」有新成员加入。"
+    },
+    "applicationAccepted": {
+      "title": "入队申请有新结果",
+      "content": "「{{team}}」已接受你的申请"
+    },
+    "applicationRejected": {
+      "title": "入队申请有新结果",
+      "content": "「{{team}}」拒绝了申请：{{reason}}"
+    },
+    "competitionReviewed": {
+      "title": "赛事审核结果",
+      "content": "「{{name}}」{{decision}} {{reason}}"
+    },
+    "recruitReviewed": {
+      "title": "招募审核结果",
+      "content": "「{{team}}」{{decision}} {{reason}}"
+    }
+  },
+  "decisions": {
+    "APPROVE": "已通过审核",
+    "REJECT": "审核已驳回",
+    "OFFLINE": "已下架"
+  }
+}

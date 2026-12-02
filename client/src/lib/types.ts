@@ -1,0 +1,117 @@
+import i18n from "../i18n";
+export interface PublicUser {
+  id: number;
+  name: string;
+  college: string;
+  major: string;
+  grade: string;
+  avatar: string | null;
+  skillTags: string[] | null;
+}
+export interface Account extends PublicUser {
+  studentId: string;
+  role: "STUDENT" | "ADMIN";
+}
+export interface Competition {
+  id: number;
+  name: string;
+  organizer: string;
+  level: "SCHOOL" | "PROVINCE" | "NATIONAL";
+  type: string;
+  signEnd: string;
+  contestStart: string;
+  description: string;
+  status: string;
+  rejectReason: string | null;
+  submitterId: number;
+}
+export interface Recruit {
+  id: number;
+  teamId: number;
+  reviewStatus: string;
+  rejectReason: string | null;
+}
+export interface Team {
+  id: number;
+  competitionId: number;
+  competition: Competition;
+  name: string;
+  leaderId: number;
+  leader: PublicUser;
+  description: string;
+  requireText: string | null;
+  needMajor: string[] | null;
+  needSkills: string[] | null;
+  maxMember: number;
+  status: string;
+  recruit: Recruit | null;
+  members: { id: number; userId: number; user: PublicUser }[];
+}
+export interface Application {
+  id: number;
+  teamId: number;
+  userId: number;
+  user: PublicUser;
+  team: Team;
+  intro: string;
+  advantage: string | null;
+  contact: string | null;
+  status: string;
+  rejectReason: string | null;
+}
+export interface Message {
+  id: number;
+  type: string;
+  title: string;
+  content: string;
+  templateKey: string | null;
+  templateParams: Record<string, string | number> | null;
+  targetType: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export const levels = {
+  SCHOOL: "types.school",
+  PROVINCE: "types.province",
+  NATIONAL: "types.national",
+};
+export const eventTypes = {
+  PROGRAMMING: "types.programming",
+  INNOVATION: "types.innovation",
+  ACADEMIC: "types.academic",
+  DESIGN: "types.design",
+};
+export const statuses: Record<string, string> = {
+  PENDING: "types.pending",
+  APPROVED: "types.approved",
+  REJECTED: "types.rejected",
+  OFFLINE: "types.offline",
+  OPEN: "types.open",
+  FULL: "types.full",
+  CLOSED: "types.closed",
+  DISSOLVED: "types.dissolved",
+  EXPIRED: "types.expired",
+  ACCEPTED: "types.accepted",
+};
+export function date(value: string) {
+  return new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+    month: "long",
+    day: "numeric",
+  }).format(new Date(value));
+}
+export function splitTags(value: FormDataEntryValue | null): string[] {
+  return [
+    ...new Set(
+      String(value ?? "")
+        .split(/[,，、\n]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
