@@ -81,11 +81,4 @@ npm run test:integration
 
 集成测试依赖运行中的 API 与已初始化的数据库，覆盖权限、审核、隐私、申请、并发名额、同赛事入队限制、消息和队伍生命周期。
 
-## 文案与配置
-
-- 前端语言资源位于 `client/src/i18n/zh-CN.json`，服务端语言资源位于 `server/src/i18n/zh-CN.json`。动态文案使用翻译键与参数插值，目前提供简体中文。
-- 服务端环境配置使用 `server/.env`，前端可在 `client/.env` 中设置 `VITE_API_URL`。对应示例文件随项目提供。
-- 根 `.gitignore` 统一排除本地环境文件、依赖、构建产物、上传目录和开发工具缓存。
-- Web Demo 已完成构建与浏览器流程验证，Tauri 桌面打包待补全与验证。
-
 更多说明见[前端 README](client/README.md)、[服务端 README](server/README.md)、[总体设计](docs/framework_design.md)与[Demo 设计](docs/demo_framework.md)。
