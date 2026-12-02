@@ -3,27 +3,26 @@ import { M3eNavMenu, M3eNavMenuItem } from "@m3e/react/nav-menu";
 import { M3eNavBar, M3eNavItem } from "@m3e/react/nav-bar";
 import { matchPath, useLinkClickHandler, useLocation } from "react-router-dom";
 import { t } from "../i18n";
+import { isPrimaryRoute, primaryDestinations } from "../lib/primaryRoutes";
+import { useAuth } from "../lib/store";
 import { Icon } from "./ui";
 
-const destinations = [
-  { path: "/", label: "App.home", icon: "explore" },
-  { path: "/events", label: "App.events", icon: "emoji_events" },
-  { path: "/teams", label: "App.teams", icon: "groups" },
-  { path: "/messages", label: "App.messages", icon: "notifications" },
-  { path: "/account/profile", label: "App.mine", icon: "person" },
-];
 function NavigationItem({
   destination,
   selected,
   unreadCount,
   desktop = false,
+  replace,
 }: {
-  destination: (typeof destinations)[number];
+  destination: (typeof primaryDestinations)[number];
   selected: boolean;
   unreadCount: number;
   desktop?: boolean;
+  replace: boolean;
 }) {
-  const navigate = useLinkClickHandler<HTMLElement>(destination.path);
+  const navigate = useLinkClickHandler<HTMLElement>(destination.path, {
+    replace: replace || undefined,
+  });
   const label = t(destination.label);
   const hasUnread = destination.path === "/messages" && unreadCount > 0;
 
@@ -65,7 +64,7 @@ function NavigationItem({
 }
 
 export function currentDestination(pathname: string) {
-  return destinations.find(({ path }) =>
+  return primaryDestinations.find(({ path }) =>
     path === "/"
       ? pathname === "/"
       : matchPath(
@@ -83,14 +82,17 @@ export function PrimaryNavigation({
   unreadCount: number;
 }) {
   const { pathname } = useLocation();
+  const signedIn = useAuth((state) => !!state.user);
   const current = currentDestination(pathname);
-  const items = destinations.map((destination) => (
+  const onPrimaryRoute = isPrimaryRoute(pathname);
+  const items = primaryDestinations.map((destination) => (
     <NavigationItem
       key={destination.path}
       destination={destination}
       selected={current === destination}
       unreadCount={unreadCount}
       desktop={desktop}
+      replace={onPrimaryRoute && (signedIn || !destination.requiresLogin)}
     />
   ));
 

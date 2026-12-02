@@ -10,7 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { useLinkClickHandler } from "react-router-dom";
+import {
+  useLinkClickHandler,
+  useLocation,
+  useResolvedPath,
+} from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { M3eCard } from "@m3e/react/card";
 import { M3eFormField } from "@m3e/react/form-field";
@@ -20,6 +24,7 @@ import { M3eOption } from "@m3e/react/option";
 import { M3eIcon } from "@m3e/react/icon";
 import { M3eCircularProgressIndicator } from "@m3e/react/progress-indicator";
 import { errorMessage } from "../lib/api";
+import { isPrimaryRoute } from "../lib/primaryRoutes";
 import { statuses } from "../lib/types";
 
 export function Icon({ name, slot }: { name: string; slot?: string }) {
@@ -37,7 +42,13 @@ export function Go({
   variant?: "filled" | "tonal" | "outlined" | "text";
 }) {
   // Capture clicks before M3E schedules native link activation.
-  const handleClick = useLinkClickHandler<HTMLElement>(to);
+  const location = useLocation();
+  const target = useResolvedPath(to);
+  const replace =
+    isPrimaryRoute(location.pathname) && isPrimaryRoute(target.pathname);
+  const handleClick = useLinkClickHandler<HTMLElement>(to, {
+    replace: replace || undefined,
+  });
   return (
     <M3eButton href={to} variant={variant} onClickCapture={handleClick}>
       {icon && <Icon name={icon} slot="icon" />}
@@ -224,25 +235,20 @@ export const PageTitleTarget = createContext<HTMLDivElement | null>(null);
 
 export function PageTitle({
   title,
-  action,
   selectable = false,
 }: {
   title: string;
-  action?: ReactNode;
   selectable?: boolean;
 }) {
   const target = useContext(PageTitleTarget);
   if (!target) return null;
 
   return createPortal(
-    <>
-      <div className={`topbar-heading${selectable ? " selectable-text" : ""}`}>
-        <h1 className="text-base font-semibold leading-tight sm:text-xl">
-          {title}
-        </h1>
-      </div>
-      {action && <div className="topbar-page-action">{action}</div>}
-    </>,
+    <div className={`topbar-heading${selectable ? " selectable-text" : ""}`}>
+      <h1 className="text-base font-semibold leading-tight sm:text-xl">
+        {title}
+      </h1>
+    </div>,
     target,
   );
 }

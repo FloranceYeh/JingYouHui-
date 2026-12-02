@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { t } from "../i18n";
+import { isPrimaryRoute } from "../lib/primaryRoutes";
 import type { Account } from "../lib/types";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { UserAvatar } from "./UserAvatar";
@@ -12,9 +13,10 @@ export function AppSidebar({
   user: Account | null;
   unreadCount: number;
 }) {
+  const { pathname } = useLocation();
   return (
     <aside className="sidebar">
-      <Link className="brand" to="/">
+      <Link className="brand" to="/" replace={isPrimaryRoute(pathname)}>
         <span className="brand-mark">
           <Icon name="diversity_3" />
         </span>

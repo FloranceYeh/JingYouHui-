@@ -11,7 +11,6 @@ import {
   Empty,
   ErrorNotice,
   Field,
-  Go,
   Loading,
   PageTitle,
   Panel,
@@ -42,14 +41,7 @@ export function TeamManagePage() {
   const team = teamQuery.data;
   return (
     <>
-      <PageTitle
-        title={t("Teams.manageTitle", { name: team.name })}
-        action={
-          <Go to={"/teams/" + id} variant="outlined">
-            {t("Teams.backTeam")}
-          </Go>
-        }
-      />
+      <PageTitle title={t("Teams.manageTitle", { name: team.name })} />
       <ErrorNotice error={command.error} />
       <section className="mb-8">
         <h2 className="mb-4 text-xl font-medium">{t("Teams.applications")}</h2>

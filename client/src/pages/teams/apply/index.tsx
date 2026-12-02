@@ -4,13 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { get, useCommand } from "../../../lib/api";
 import { type Team } from "../../../lib/types";
-import {
-  ErrorNotice,
-  Field,
-  Go,
-  Loading,
-  PageTitle,
-} from "../../../components/ui";
+import { ErrorNotice, Field, Loading, PageTitle } from "../../../components/ui";
 
 export function TeamApplyPage() {
   const { id } = useParams();
@@ -73,9 +67,6 @@ export function TeamApplyPage() {
           >
             {t("Teams.submitApplication")}
           </M3eButton>
-          <Go to={"/teams/" + id} variant="text">
-            {t("Teams.backTeam")}
-          </Go>
         </div>
       </form>
     </div>

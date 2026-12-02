@@ -40,10 +40,7 @@ export function TeamDetailPage() {
   return (
     <>
       <PageTitle title={team.name} selectable />
-      <Go to="/teams" icon="arrow_back" variant="text">
-        {t("Teams.square")}
-      </Go>
-      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
         <div>
           <Link className="eyebrow" to={"/events/" + team.competitionId}>
             {team.competition.name}

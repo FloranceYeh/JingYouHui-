@@ -1,7 +1,14 @@
 import type { Ref } from "react";
-import { Link, useLinkClickHandler } from "react-router-dom";
+import {
+  Link,
+  useLinkClickHandler,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { M3eIconButton } from "@m3e/react/icon-button";
 import { t } from "../i18n";
+import { backFallback } from "../lib/backRoute";
+import { isPrimaryRoute } from "../lib/primaryRoutes";
 import type { Account } from "../lib/types";
 import { Go, Icon } from "./ui";
 
@@ -41,15 +48,40 @@ export function AppTopBar({
   user: Account | null;
   titleRef: Ref<HTMLDivElement>;
 }) {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const showBack = !isPrimaryRoute(pathname);
+
+  function goBack() {
+    // BrowserRouter initializes idx to zero on an entry outside its history.
+    const index = window.history.state?.idx;
+    if (Number.isInteger(index) && index > 0) {
+      void navigate(-1);
+    } else {
+      void navigate(backFallback(pathname, search), { replace: true });
+    }
+  }
+
   return (
     <header className="app-topbar">
-      <Link
-        className="topbar-home flex size-10 items-center justify-center lg:hidden"
-        to="/"
-        aria-label={t("App.brand")}
-      >
-        <Icon name="diversity_3" />
-      </Link>
+      {showBack ? (
+        <M3eIconButton
+          className="topbar-leading topbar-back"
+          aria-label={t("App.back")}
+          onClick={goBack}
+        >
+          <Icon name="arrow_back" />
+        </M3eIconButton>
+      ) : (
+        <Link
+          className="topbar-leading flex size-10 items-center justify-center lg:hidden"
+          to="/"
+          replace
+          aria-label={t("App.brand")}
+        >
+          <Icon name="diversity_3" />
+        </Link>
+      )}
       <div className="topbar-page" ref={titleRef} />
       <p className="topbar-fallback text-base font-semibold sm:text-xl">
         {t("App.brand")}

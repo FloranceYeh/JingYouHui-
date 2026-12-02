@@ -24,10 +24,7 @@ export function EventDetailPage() {
   return (
     <>
       <PageTitle title={event.name} selectable />
-      <Go to="/events" variant="text" icon="arrow_back">
-        {t("Discover.eventsTitle")}
-      </Go>
-      <div className="mt-4 max-w-4xl">
+      <div className="max-w-4xl">
         <p className="eyebrow mb-3">
           {t(levels[event.level])} ·{" "}
           {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}

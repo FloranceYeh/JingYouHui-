@@ -1,7 +1,7 @@
 import { t } from "../../../i18n";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { type Page, type Team } from "../../../lib/types";
 import { TeamCard } from "../../../components/cards";
@@ -37,11 +37,6 @@ export function TeamListPage() {
       <PageTitle
         title={id ? t("Discover.eventTeamsTitle") : t("Discover.teamSquare")}
       />
-      {id && (
-        <Link className="text-primary mb-4 inline-block" to={"/events/" + id}>
-          {t("Discover.backEvent")}
-        </Link>
-      )}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Field
           label={t("Discover.searchTeams")}

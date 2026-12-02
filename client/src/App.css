@@ -97,11 +97,21 @@
     --m3e-nav-menu-padding-left: 12px;
     --m3e-nav-menu-padding-right: 12px;
     --m3e-nav-menu-item-padding: 16px;
-    --m3e-nav-menu-item-selected-container-color: var(--md-sys-color-primary-container);
-    --m3e-nav-menu-item-selected-label-color: var(--md-sys-color-on-primary-container);
-    --m3e-nav-menu-item-selected-container-focus-color: var(--md-sys-color-on-primary-container);
-    --m3e-nav-menu-item-selected-container-hover-color: var(--md-sys-color-on-primary-container);
-    --m3e-nav-menu-item-selected-container-pressed-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-menu-item-selected-container-color: var(
+      --md-sys-color-primary-container
+    );
+    --m3e-nav-menu-item-selected-label-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-nav-menu-item-selected-container-focus-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-nav-menu-item-selected-container-hover-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-nav-menu-item-selected-container-pressed-color: var(
+      --md-sys-color-on-primary-container
+    );
   }
   .app-body {
     @apply relative flex min-h-0 min-w-0 flex-1 flex-col;
@@ -115,27 +125,16 @@
   .app-topbar {
     @apply grid min-h-16 shrink-0 items-center gap-x-2 px-3 py-2 sm:gap-x-4 sm:px-8 lg:min-h-20 xl:px-10;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "home heading account";
-    &:has(.topbar-page-action) {
-      grid-template-areas: "home heading account" "action action action";
-    }
-    @variant sm {
-      &:has(.topbar-page-action) {
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
-        grid-template-areas: "home heading action account";
-      }
-    }
+    grid-template-areas: "leading heading account";
+  }
+  .app-topbar:not(:has(.topbar-back)) {
     @variant lg {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: "heading account";
-      &:has(.topbar-page-action) {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        grid-template-areas: "heading action account";
-      }
     }
   }
-  .topbar-home {
-    grid-area: home;
+  .topbar-leading {
+    grid-area: leading;
   }
   .topbar-page {
     display: contents;
@@ -148,10 +147,6 @@
     grid-area: heading;
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .topbar-page-action {
-    @apply flex justify-end;
-    grid-area: action;
   }
   .topbar-account {
     grid-area: account;
@@ -200,16 +195,27 @@
     @apply w-full overscroll-none;
     container-type: inline-size;
     --m3e-nav-bar-vertical-item-width: 0px;
-    --m3e-nav-item-active-container-color: var(--md-sys-color-primary-container);
+    --m3e-nav-item-active-container-color: var(
+      --md-sys-color-primary-container
+    );
     --m3e-nav-item-active-icon-color: var(--md-sys-color-on-primary-container);
     --m3e-nav-item-active-label-text-color: var(--md-sys-color-primary);
-    --m3e-nav-item-active-focus-state-layer-color: var(--md-sys-color-on-primary-container);
-    --m3e-nav-item-active-hover-state-layer-color: var(--md-sys-color-on-primary-container);
-    --m3e-nav-item-active-pressed-state-layer-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-item-active-focus-state-layer-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-nav-item-active-hover-state-layer-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-nav-item-active-pressed-state-layer-color: var(
+      --md-sys-color-on-primary-container
+    );
   }
   .mobile-nav m3e-nav-item {
     min-width: 0;
-    --m3e-vertical-nav-item-active-indicator-width: min(88px, calc(20cqi - 8px));
+    --m3e-vertical-nav-item-active-indicator-width: min(
+      88px,
+      calc(20cqi - 8px)
+    );
   }
   .mobile-nav .nav-unread {
     display: inline-block;
