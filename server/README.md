@@ -1,6 +1,6 @@
 # 校园比赛角 Demo 服务端
 
-NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区依赖通过根目录的 `npm ci` 安装，统一开发命令见[项目说明](../README.md)。
+NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区依赖通过根目录的 `pnpm install --frozen-lockfile` 安装，统一开发命令见[项目说明](../README.md)。
 
 ## 启动
 
@@ -9,10 +9,10 @@ NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区�
 ```powershell
 Copy-Item .env.example .env
 docker compose -f ../compose.yaml up -d --wait
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-npm run dev
+pnpm run db:generate
+pnpm run db:migrate
+pnpm run db:seed
+pnpm run dev
 ```
 
 服务地址为 `http://127.0.0.1:3000/api`，Swagger 位于 `http://127.0.0.1:3000/api/docs`。默认仅监听本机。
@@ -31,14 +31,14 @@ npm run dev
 ## 构建与验证
 
 ```powershell
-npm run build
-npm start
+pnpm run build
+pnpm start
 ```
 
 另开终端运行集成测试。测试使用正在运行的服务和已初始化的数据库，创建独立数据并在结束后清理。
 
 ```powershell
-npm run test:integration
+pnpm run test:integration
 ```
 
 测试覆盖入站字段校验、待审登录拦截、驳回重提、并发审核及权限、隐私、审核、筛选、重复申请、最后一个名额竞争、同赛事跨队入队竞争、消息归属、截止处理、解散及会话注销。

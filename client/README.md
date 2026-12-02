@@ -7,7 +7,7 @@ React 19、M3E 2.13.8、Tailwind CSS 4、TanStack Query、Zustand。包含入站
 需要 Node.js 22.12 或更新版本。先按[根目录说明](../README.md)安装工作区依赖并初始化数据库，再在此目录运行前端。
 
 ```powershell
-npm run dev
+pnpm run dev
 ```
 
 默认前端地址为 `http://localhost:1420`。Vite 将 `/api` 和 `/uploads` 代理到 `http://127.0.0.1:3000`。
@@ -15,7 +15,7 @@ npm run dev
 需要修改开发端口时，可在启动命令中指定。
 
 ```powershell
-npm run dev -- --port 1422 --host 127.0.0.1
+pnpm run dev --port 1422 --host 127.0.0.1
 ```
 
 ## 演示
@@ -35,7 +35,7 @@ npm run dev -- --port 1422 --host 127.0.0.1
 ## 构建
 
 ```powershell
-npm run build
+pnpm run build
 ```
 
 部署构建产物时，为前端路由配置 SPA 回退，并将 `/api` 和 `/uploads` 反向代理到服务端。也可通过 `.env` 的 `VITE_API_URL` 指定绝对 API 地址。

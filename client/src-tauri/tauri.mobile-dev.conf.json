@@ -1,6 +1,6 @@
 {
   "build": {
-    "beforeDevCommand": "npm run dev -- --mode mobile",
+    "beforeDevCommand": "pnpm run dev --mode mobile",
     "devUrl": "http://127.0.0.1:1431"
   }
 }

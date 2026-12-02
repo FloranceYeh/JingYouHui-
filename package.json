@@ -2,39 +2,36 @@
   "name": "ahnu-ccc-workspace",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "client",
-    "server"
-  ],
+  "packageManager": "pnpm@12.6.0",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
     "prepare": "husky",
-    "postinstall": "npm run db:generate",
+    "postinstall": "pnpm run db:generate",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dev": "concurrently --kill-others --names client,server \"npm run dev:client\" \"npm run dev:server\"",
-    "dev:android": "npm run tauri --workspace client -- android dev --config src-tauri/tauri.mobile-dev.conf.json",
-    "dev:client": "npm run dev --workspace client --",
-    "dev:desktop": "npm run tauri --workspace client -- dev --config src-tauri/tauri.dev.conf.json",
-    "dev:ios": "npm run tauri --workspace client -- ios dev --config src-tauri/tauri.mobile-dev.conf.json --config src-tauri/tauri.ios-dev.conf.json",
-    "dev:server": "npm run dev --workspace server --",
-    "init:ios": "npm run tauri --workspace client -- ios init",
-    "build": "npm run build --workspaces",
-    "build:android": "npm run tauri --workspace client -- android build --apk --aab",
-    "build:client": "npm run build --workspace client --",
-    "build:desktop": "npm run tauri --workspace client -- build",
-    "build:ios": "npm run tauri --workspace client -- ios build",
-    "build:server": "npm run build --workspace server --",
-    "preview": "npm run preview --workspace client --",
-    "start:server": "npm start --workspace server --",
+    "dev": "concurrently --kill-others --names client,server \"pnpm run dev:client\" \"pnpm run dev:server\"",
+    "dev:android": "pnpm --filter ./client run tauri android dev --config src-tauri/tauri.mobile-dev.conf.json",
+    "dev:client": "pnpm --filter ./client run dev",
+    "dev:desktop": "pnpm --filter ./client run tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev:ios": "pnpm --filter ./client run tauri ios dev --config src-tauri/tauri.mobile-dev.conf.json --config src-tauri/tauri.ios-dev.conf.json",
+    "dev:server": "pnpm --filter ./server run dev",
+    "init:ios": "pnpm --filter ./client run tauri ios init",
+    "build": "pnpm -r run build",
+    "build:android": "pnpm --filter ./client run tauri android build --apk --aab",
+    "build:client": "pnpm --filter ./client run build",
+    "build:desktop": "pnpm --filter ./client run tauri build",
+    "build:ios": "pnpm --filter ./client run tauri ios build",
+    "build:server": "pnpm --filter ./server run build",
+    "preview": "pnpm --filter ./client run preview",
+    "start:server": "pnpm --filter ./server run start",
     "db:up": "docker compose up -d --wait",
-    "db:generate": "npm run db:generate --workspace server",
-    "db:migrate": "npm run db:migrate --workspace server",
-    "db:seed": "npm run db:seed --workspace server",
-    "db:init": "npm run db:generate && npm run db:migrate && npm run db:seed",
-    "test:integration": "npm run test:integration --workspace server"
+    "db:generate": "pnpm --filter ./server run db:generate",
+    "db:migrate": "pnpm --filter ./server run db:migrate",
+    "db:seed": "pnpm --filter ./server run db:seed",
+    "db:init": "pnpm run db:generate && pnpm run db:migrate && pnpm run db:seed",
+    "test:integration": "pnpm --filter ./server run test:integration"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
@@ -44,17 +41,5 @@
   },
   "lint-staged": {
     "*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,css,html,json,yaml,yml,md}": "prettier --write"
-  },
-  "overrides": {
-    "effect": "^3.22.1",
-    "deepmerge-ts": "^8.0.0"
-  },
-  "allowScripts": {
-    "argon2": true,
-    "esbuild": true,
-    "prisma": true,
-    "@prisma/engines": true,
-    "@prisma/client": true,
-    "@scarf/scarf": false
   }
 }

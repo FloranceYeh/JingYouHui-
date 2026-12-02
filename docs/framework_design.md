@@ -7,11 +7,11 @@
 
 ## 一、三阶段产品路线图
 
-| 阶段 | 核心目标 | 关键功能 | 价值 |
-|---|---|---|---|
-| **第一阶段：组队匹配** | 解决找队友问题 | 赛事库、组队招募、申请审核、标签筛选 | 平台基础能力 |
-| **第二阶段：亮点成果榜** | 建立信任基础 | 获奖上传、证书核验、成果榜单展示 | 打消线上组队顾虑 |
-| **第三阶段：分享交流会** | 打造社区氛围 | 备赛分享帖、圆桌活动、在线报名 | 形成成长闭环 |
+| 阶段                     | 核心目标       | 关键功能                             | 价值             |
+| ------------------------ | -------------- | ------------------------------------ | ---------------- |
+| **第一阶段：组队匹配**   | 解决找队友问题 | 赛事库、组队招募、申请审核、标签筛选 | 平台基础能力     |
+| **第二阶段：亮点成果榜** | 建立信任基础   | 获奖上传、证书核验、成果榜单展示     | 打消线上组队顾虑 |
+| **第三阶段：分享交流会** | 打造社区氛围   | 备赛分享帖、圆桌活动、在线报名       | 形成成长闭环     |
 
 **完整闭环**：组队参赛 → 取得成果 → 经验反哺分享
 
@@ -19,43 +19,43 @@
 
 ## 二、技术栈
 
-仓库根目录通过 npm workspaces 管理 `client/` 与 `server/`。前端代码及 Tauri 工程位于 `client/`，API、Prisma 和集成测试位于 `server/`。项目说明、共享配置、MySQL Compose 文件与 Git 仓库均位于根目录。
+仓库根目录通过 pnpm workspace 管理 `client/` 与 `server/`。前端代码及 Tauri 工程位于 `client/`，API、Prisma 和集成测试位于 `server/`。项目说明、共享配置、MySQL Compose 文件与 Git 仓库均位于根目录。
 
-| 层级 | 技术 |
-|---|---|
-| 前端框架 | React 19 + TypeScript |
-| UI组件库 | M3E Web（Material Design 3） |
-| 样式 | Tailwind CSS 4 |
-| 国际化 | i18next + react-i18next，`src/i18n/*.json` |
-| 桌面端 | Tauri 2.x |
-| 状态管理 | Zustand |
-| 数据请求 | TanStack Query + Axios |
-| 路由 | React Router v7 |
-| 实时通信 | Socket.IO Client |
-| 后端框架 | NestJS + TypeScript |
-| ORM | Prisma |
-| 数据库 | MySQL 8 |
-| 缓存 | Redis |
-| 对象存储 | MinIO（本地部署） |
-| 实时通信 | Socket.IO |
-| API文档 | Swagger |
+| 层级     | 技术                                       |
+| -------- | ------------------------------------------ |
+| 前端框架 | React 19 + TypeScript                      |
+| UI组件库 | M3E Web（Material Design 3）               |
+| 样式     | Tailwind CSS 4                             |
+| 国际化   | i18next + react-i18next，`src/i18n/*.json` |
+| 桌面端   | Tauri 2.x                                  |
+| 状态管理 | Zustand                                    |
+| 数据请求 | TanStack Query + Axios                     |
+| 路由     | React Router v7                            |
+| 实时通信 | Socket.IO Client                           |
+| 后端框架 | NestJS + TypeScript                        |
+| ORM      | Prisma                                     |
+| 数据库   | MySQL 8                                    |
+| 缓存     | Redis                                      |
+| 对象存储 | MinIO（本地部署）                          |
+| 实时通信 | Socket.IO                                  |
+| API文档  | Swagger                                    |
 
 ---
 
 ## 三、用户角色 & 权限矩阵
 
-| 权限 | 普通学生 | 相关队伍队长 | 管理员 |
-|---|---|---|---|
-| 浏览赛事/招募 | ✅ | ✅ | ✅ |
-| 提交赛事 | ✅ | ✅ | ✅ |
-| 创建队伍 | ✅ | ✅ | ✅ |
-| 管理队伍/发布招募 | ❌ | ✅（仅自己担任队长的队伍） | ✅ |
-| 申请入队 | ✅ | ❌（不能申请自己队伍） | ❌ |
-| 审核入队申请 | ❌ | ✅（仅自己队伍） | ❌ |
-| 上传获奖成果 | ✅（仅自己所在队伍） | ✅（仅自己所在队伍） | ✅ |
-| 发布分享帖/活动 | ✅（有获奖记录优先展示） | ✅（有获奖记录优先展示） | ✅ |
-| 审核入站申请/赛事/招募/成果/分享内容 | ❌ | ❌ | ✅ |
-| 用户封禁/标签管理 | ❌ | ❌ | ✅ |
+| 权限                                 | 普通学生                 | 相关队伍队长               | 管理员 |
+| ------------------------------------ | ------------------------ | -------------------------- | ------ |
+| 浏览赛事/招募                        | ✅                       | ✅                         | ✅     |
+| 提交赛事                             | ✅                       | ✅                         | ✅     |
+| 创建队伍                             | ✅                       | ✅                         | ✅     |
+| 管理队伍/发布招募                    | ❌                       | ✅（仅自己担任队长的队伍） | ✅     |
+| 申请入队                             | ✅                       | ❌（不能申请自己队伍）     | ❌     |
+| 审核入队申请                         | ❌                       | ✅（仅自己队伍）           | ❌     |
+| 上传获奖成果                         | ✅（仅自己所在队伍）     | ✅（仅自己所在队伍）       | ✅     |
+| 发布分享帖/活动                      | ✅（有获奖记录优先展示） | ✅（有获奖记录优先展示）   | ✅     |
+| 审核入站申请/赛事/招募/成果/分享内容 | ❌                       | ❌                         | ✅     |
+| 用户封禁/标签管理                    | ❌                       | ❌                         | ✅     |
 
 > **队长不是全局角色**。队伍的 `leaderId` 是队长身份唯一来源，创建队伍时创建者同时写入成员关系。队长权限按当前队伍校验，一个用户可以同时是 A 队队长、B 队普通成员。管理员是全局角色。
 
@@ -501,89 +501,97 @@ server/src/
 
 新用户先提交入站申请，由管理员审核通过后创建学生账号。申请收集学院、年级、专业、多选及补充技能、过往竞赛经历（可填写备赛方向），以及“你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？”。待审或驳回时登录接口提供状态反馈，驳回后使用原认证凭据重新提交。当前 Demo 使用学号和密码，后续 CAS 绑定沿用入站审核状态。
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| POST | `/api/auth/register` | 提交入站申请或驳回后重新申请 |
-| POST | `/api/auth/login` | 已通过入站审核账号登录，后续接入校园CAS |
-| POST | `/api/auth/logout` | 退出 |
-| POST | `/api/auth/refresh` | 刷新Token |
-| GET | `/api/auth/me` | 当前用户信息 |
+| 方法 | 路径                 | 说明                                    |
+| ---- | -------------------- | --------------------------------------- |
+| POST | `/api/auth/register` | 提交入站申请或驳回后重新申请            |
+| POST | `/api/auth/login`    | 已通过入站审核账号登录，后续接入校园CAS |
+| POST | `/api/auth/logout`   | 退出                                    |
+| POST | `/api/auth/refresh`  | 刷新Token                               |
+| GET  | `/api/auth/me`       | 当前用户信息                            |
 
 ### 用户模块
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/users/:id` | 用户公开主页 |
+
+| 方法  | 路径                 | 说明         |
+| ----- | -------------------- | ------------ |
+| GET   | `/api/users/:id`     | 用户公开主页 |
 | PATCH | `/api/users/profile` | 更新个人信息 |
-| GET | `/api/users/mates` | 筛选潜在队友 |
-| POST | `/api/users/invite` | 发起组队邀请 |
+| GET   | `/api/users/mates`   | 筛选潜在队友 |
+| POST  | `/api/users/invite`  | 发起组队邀请 |
 
 组队邀请需有对应的邀请记录，至少包含邀请人、被邀请人、目标队伍、状态和过期时间。接受邀请时复用入队名额与赛事成员规则的事务校验。
 
 ### 赛事模块
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/competitions` | 赛事列表（筛选+搜索） |
-| POST | `/api/competitions` | 提交新赛事 |
-| GET | `/api/competitions/:id` | 赛事详情 |
-| PATCH | `/api/competitions/:id` | 更新赛事 |
-| GET | `/api/competitions/:id/teams` | 该赛事下所有招募 |
+
+| 方法  | 路径                          | 说明                  |
+| ----- | ----------------------------- | --------------------- |
+| GET   | `/api/competitions`           | 赛事列表（筛选+搜索） |
+| POST  | `/api/competitions`           | 提交新赛事            |
+| GET   | `/api/competitions/:id`       | 赛事详情              |
+| PATCH | `/api/competitions/:id`       | 更新赛事              |
+| GET   | `/api/competitions/:id/teams` | 该赛事下所有招募      |
 
 ### 队伍模块
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/teams` | 招募广场列表 |
-| POST | `/api/teams` | 创建队伍 |
-| GET | `/api/teams/:id` | 队伍详情 |
-| PATCH | `/api/teams/:id` | 更新队伍信息 |
-| POST | `/api/teams/:id/recruit` | 发布/更新招募 |
-| POST | `/api/teams/:id/quit` | 退出队伍 |
-| PATCH | `/api/teams/:id/members/:uid` | 队长移除成员 |
+
+| 方法  | 路径                          | 说明          |
+| ----- | ----------------------------- | ------------- |
+| GET   | `/api/teams`                  | 招募广场列表  |
+| POST  | `/api/teams`                  | 创建队伍      |
+| GET   | `/api/teams/:id`              | 队伍详情      |
+| PATCH | `/api/teams/:id`              | 更新队伍信息  |
+| POST  | `/api/teams/:id/recruit`      | 发布/更新招募 |
+| POST  | `/api/teams/:id/quit`         | 退出队伍      |
+| PATCH | `/api/teams/:id/members/:uid` | 队长移除成员  |
 
 ### 申请模块
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| POST | `/api/applications` | 提交入队申请 |
-| GET | `/api/applications/my` | 我的申请列表 |
-| GET | `/api/applications/team/:teamId` | 队伍收到的申请 |
-| PATCH | `/api/applications/:id` | 审核申请 |
+
+| 方法  | 路径                             | 说明           |
+| ----- | -------------------------------- | -------------- |
+| POST  | `/api/applications`              | 提交入队申请   |
+| GET   | `/api/applications/my`           | 我的申请列表   |
+| GET   | `/api/applications/team/:teamId` | 队伍收到的申请 |
+| PATCH | `/api/applications/:id`          | 审核申请       |
 
 ### 消息模块
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/messages` | 消息列表 |
-| PATCH | `/api/messages/:id/read` | 标记已读 |
-| GET | `/api/messages/unread-count` | 未读数量 |
+
+| 方法  | 路径                         | 说明     |
+| ----- | ---------------------------- | -------- |
+| GET   | `/api/messages`              | 消息列表 |
+| PATCH | `/api/messages/:id/read`     | 标记已读 |
+| GET   | `/api/messages/unread-count` | 未读数量 |
 
 ### 成果模块（第二阶段）
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/achievements` | 成果榜列表 |
-| POST | `/api/achievements` | 上传获奖成果 |
-| GET | `/api/achievements/:id` | 成果详情 |
-| PATCH | `/api/achievements/:id/audit` | 管理员核验 |
+
+| 方法  | 路径                          | 说明         |
+| ----- | ----------------------------- | ------------ |
+| GET   | `/api/achievements`           | 成果榜列表   |
+| POST  | `/api/achievements`           | 上传获奖成果 |
+| GET   | `/api/achievements/:id`       | 成果详情     |
+| PATCH | `/api/achievements/:id/audit` | 管理员核验   |
 
 ### 分享模块（第三阶段）
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/posts` | 分享帖列表 |
-| POST | `/api/posts` | 发布分享帖 |
-| GET | `/api/posts/:id` | 帖子详情 |
-| GET | `/api/share-events` | 交流活动列表 |
-| POST | `/api/share-events/:id/register` | 报名活动 |
-| POST | `/api/share-events` | 创建交流活动（待审核） |
-| PATCH | `/api/share-events/:id` | 创建者更新本人活动 |
-| PATCH | `/api/posts/:id` | 作者更新本人帖子，更新后重新审核 |
+
+| 方法  | 路径                             | 说明                             |
+| ----- | -------------------------------- | -------------------------------- |
+| GET   | `/api/posts`                     | 分享帖列表                       |
+| POST  | `/api/posts`                     | 发布分享帖                       |
+| GET   | `/api/posts/:id`                 | 帖子详情                         |
+| GET   | `/api/share-events`              | 交流活动列表                     |
+| POST  | `/api/share-events/:id/register` | 报名活动                         |
+| POST  | `/api/share-events`              | 创建交流活动（待审核）           |
+| PATCH | `/api/share-events/:id`          | 创建者更新本人活动               |
+| PATCH | `/api/posts/:id`                 | 作者更新本人帖子，更新后重新审核 |
 
 ### 管理后台
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/admin/admissions` | 入站申请列表，仅管理员可见 |
-| PATCH | `/api/admin/admissions/:id/audit` | 通过或驳回入站申请，并记录审核日志 |
-| PATCH | `/api/admin/competitions/:id/audit` | 审核赛事 |
-| PATCH | `/api/admin/recruits/:id/audit` | 审核招募 |
-| PATCH | `/api/admin/achievements/:id/audit` | 核验成果 |
-| GET | `/api/admin/reports` | 举报列表 |
-| PATCH | `/api/admin/users/:id/ban` | 封禁用户 |
+
+| 方法  | 路径                                | 说明                               |
+| ----- | ----------------------------------- | ---------------------------------- |
+| GET   | `/api/admin/admissions`             | 入站申请列表，仅管理员可见         |
+| PATCH | `/api/admin/admissions/:id/audit`   | 通过或驳回入站申请，并记录审核日志 |
+| PATCH | `/api/admin/competitions/:id/audit` | 审核赛事                           |
+| PATCH | `/api/admin/recruits/:id/audit`     | 审核招募                           |
+| PATCH | `/api/admin/achievements/:id/audit` | 核验成果                           |
+| GET   | `/api/admin/reports`                | 举报列表                           |
+| PATCH | `/api/admin/users/:id/ban`          | 封禁用户                           |
 
 赛事、招募、成果、帖子和活动的审核接口应在 `AuditLog` 记录审核人、审核时间、决定及驳回原因，并同步更新目标内容状态。公开查询只返回审核通过且未下线的内容。
 
@@ -668,11 +676,11 @@ client/src/
 
 ## 九、三阶段开发排期建议
 
-| 阶段 | 周期 | 核心任务 |
-|---|---|---|
+| 阶段         | 周期                                 | 核心任务                                                                      |
+| ------------ | ------------------------------------ | ----------------------------------------------------------------------------- |
 | **第一阶段** | 4-6周（需按 CAS 接入和测试结果校准） | 用户认证、赛事CRUD+审核、队伍+招募+申请审核、标签筛选、消息通知、管理后台基础 |
-| **第二阶段** | 2-3周 | 成果上传、证书核验流程、成果榜展示、用户主页增加获奖记录 |
-| **第三阶段** | 3-4周 | 分享帖CRUD、交流活动创建+报名、活动管理、社区首页改版 |
+| **第二阶段** | 2-3周                                | 成果上传、证书核验流程、成果榜展示、用户主页增加获奖记录                      |
+| **第三阶段** | 3-4周                                | 分享帖CRUD、交流活动创建+报名、活动管理、社区首页改版                         |
 
 ---
 

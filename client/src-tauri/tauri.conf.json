@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "top.florance.ahnu-ccc",
   "build": {
-    "beforeDevCommand": "npm run dev -- --mode desktop --host 127.0.0.1 --port 1430",
+    "beforeDevCommand": "pnpm run dev --mode desktop --host 127.0.0.1 --port 1430",
     "devUrl": "http://127.0.0.1:1430",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "pnpm run build",
     "frontendDist": "../dist"
   },
   "app": {
