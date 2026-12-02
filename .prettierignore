@@ -1,0 +1,10 @@
+package-lock.json
+pnpm-lock.yaml
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/target/
+client/src-tauri/gen/
+server/uploads/
+.husky/_/
+.tools/
