@@ -66,12 +66,14 @@ export function Go({
 export function Panel({
   children,
   className = "",
+  variant = "outlined",
 }: {
   children: ReactNode;
   className?: string;
+  variant?: "filled" | "outlined";
 }) {
   return (
-    <M3eCard variant="outlined" className={`min-w-0 ${className}`}>
+    <M3eCard variant={variant} className={`min-w-0 ${className}`}>
       <div slot="content" className="min-w-0">
         {children}
       </div>

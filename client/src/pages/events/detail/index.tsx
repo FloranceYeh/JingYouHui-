@@ -6,6 +6,7 @@ import { date, eventTypes, levels, type Competition } from "../../../lib/types";
 import {
   ErrorNotice,
   Go,
+  Icon,
   Loading,
   PageTitle,
   Panel,
@@ -22,44 +23,62 @@ export function EventDetailPage() {
   const event = result.data;
   const closed = new Date(event.signEnd) <= new Date();
   return (
-    <>
+    <div className="detail-page max-w-4xl">
       <PageTitle
         title={t("Discover.eventDetailTitle", { name: event.name })}
         selectable
       />
-      <div className="max-w-4xl">
-        <p className="eyebrow mb-3">
-          {t(levels[event.level])} ·{" "}
-          {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
-        </p>
-        <p className="muted selectable-text mb-4 text-sm">{event.organizer}</p>
-        <Panel>
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="muted text-sm">{t("Discover.signEnd")}</p>
-              <p className="mt-2 text-xl">{date(event.signEnd)}</p>
+      <Panel className="detail-card" variant="filled">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="brand-mark">
+              <Icon name="emoji_events" />
             </div>
-            <div>
-              <p className="muted text-sm">{t("Discover.contestStart")}</p>
-              <p className="mt-2 text-xl">{date(event.contestStart)}</p>
+            <div className="min-w-0">
+              <p className="eyebrow">
+                {t(levels[event.level])} ·{" "}
+                {t(
+                  eventTypes[event.type as keyof typeof eventTypes] ??
+                    event.type,
+                )}
+              </p>
+              <p className="selectable-text mt-1 font-semibold">
+                {event.organizer}
+              </p>
             </div>
           </div>
-        </Panel>
-        <section className="prose-content my-8">
-          <h2>{t("Discover.eventDescription")}</h2>
-          <p>{event.description}</p>
-        </section>
-        <div className="flex flex-wrap gap-3">
-          <Go to={"/events/" + id + "/teams"} variant="tonal" icon="groups">
+          <span className={`status ${closed ? "" : "status-good"}`}>
+            {t(closed ? "Discover.eventClosed" : "cards.open")}
+          </span>
+        </div>
+        <dl className="border-outline-variant mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2">
+          <div>
+            <dt className="muted text-sm">{t("Discover.signEnd")}</dt>
+            <dd className="selectable-text mt-1 text-xl font-semibold">
+              <time dateTime={event.signEnd}>{date(event.signEnd)}</time>
+            </dd>
+          </div>
+          <div>
+            <dt className="muted text-sm">{t("Discover.contestStart")}</dt>
+            <dd className="selectable-text mt-1 text-xl font-semibold">
+              <time dateTime={event.contestStart}>
+                {date(event.contestStart)}
+              </time>
+            </dd>
+          </div>
+        </dl>
+        <div className="mt-5">
+          <Go to={"/events/" + id + "/teams"} icon="groups">
             {t("Discover.viewEventTeams")}
           </Go>
-          {closed && (
-            <span className="muted self-center">
-              {t("Discover.eventClosed")}
-            </span>
-          )}
         </div>
-      </div>
-    </>
+      </Panel>
+      <Panel className="detail-card">
+        <section>
+          <h2 className="detail-heading">{t("Discover.eventDescription")}</h2>
+          <p className="detail-copy selectable-text">{event.description}</p>
+        </section>
+      </Panel>
+    </div>
   );
 }

@@ -47,7 +47,6 @@
   input,
   textarea,
   .card-title,
-  .prose-content p,
   .selectable-text {
     -webkit-user-select: text;
     user-select: text;
@@ -292,14 +291,21 @@
     background: var(--md-sys-color-error-container);
     color: var(--md-sys-color-on-error-container);
   }
-  .prose-content {
-    @apply max-w-prose;
+  .detail-page {
+    @apply mx-auto grid gap-4 sm:gap-6;
   }
-  .prose-content h2 {
-    @apply mb-4 text-xl font-medium;
+  .detail-card {
+    --m3e-card-shape: 20px;
+    --m3e-card-padding: 16px;
+    @variant sm {
+      --m3e-card-padding: 24px;
+    }
   }
-  .prose-content p {
-    @apply whitespace-pre-wrap leading-8 text-on-surface-variant;
+  .detail-heading {
+    @apply text-lg leading-snug font-semibold;
+  }
+  .detail-copy {
+    @apply mt-3 max-w-prose leading-7 whitespace-pre-wrap text-on-surface-variant;
   }
   .message-icon {
     @apply flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container;

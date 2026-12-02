@@ -6,6 +6,7 @@ import { UserAvatar } from "../../../components/UserAvatar";
 import { type PublicUser } from "../../../lib/types";
 import {
   ErrorNotice,
+  Icon,
   Loading,
   PageTitle,
   Panel,
@@ -22,32 +23,47 @@ export function PublicUserPage() {
   if (!result.data) return <ErrorNotice error={result.error} />;
   const user = result.data;
   return (
-    <div className="max-w-2xl">
+    <div className="detail-page max-w-2xl">
       <PageTitle
         title={t("Account.publicProfileTitle", { name: user.name })}
         selectable
       />
-      <Panel>
-        <div className="flex items-center gap-5">
+      <Panel className="detail-card" variant="filled">
+        <div className="flex items-center gap-4 sm:gap-5">
           <UserAvatar user={user} size="large" />
-          <div className="selectable-text">
-            <p className="font-semibold">{user.college}</p>
-            <p className="muted mt-2 text-sm">
-              {t("Account.memberProfile", {
-                major: user.major,
-                grade: user.grade,
-              })}
-            </p>
-          </div>
+          <p className="selectable-text min-w-0 text-xl leading-snug font-semibold sm:text-2xl">
+            {user.name}
+          </p>
         </div>
-        <h2 className="mb-4 mt-6 text-lg font-medium">
-          {t("Account.skillsTitle")}
-        </h2>
-        {user.skillTags?.length ? (
-          <Tags values={user.skillTags} />
-        ) : (
-          <p className="muted">{t("Account.noSkills")}</p>
-        )}
+        <dl className="border-outline-variant mt-4 grid gap-4 border-t pt-4 sm:grid-cols-3">
+          <div>
+            <dt className="muted text-sm">{t("Account.college")}</dt>
+            <dd className="selectable-text mt-1 font-medium">{user.college}</dd>
+          </div>
+          <div>
+            <dt className="muted text-sm">{t("Account.major")}</dt>
+            <dd className="selectable-text mt-1 font-medium">{user.major}</dd>
+          </div>
+          <div>
+            <dt className="muted text-sm">{t("Account.grade")}</dt>
+            <dd className="selectable-text mt-1 font-medium">{user.grade}</dd>
+          </div>
+        </dl>
+      </Panel>
+      <Panel className="detail-card">
+        <section>
+          <h2 className="detail-heading mb-3 flex items-center gap-2">
+            <span className="text-primary flex">
+              <Icon name="interests" />
+            </span>
+            {t("Account.skillsTitle")}
+          </h2>
+          {user.skillTags?.length ? (
+            <Tags values={user.skillTags} />
+          ) : (
+            <p className="muted text-sm">{t("Account.noSkills")}</p>
+          )}
+        </section>
       </Panel>
     </div>
   );
