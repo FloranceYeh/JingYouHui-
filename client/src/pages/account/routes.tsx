@@ -7,6 +7,7 @@ import { ProfilePage } from "./profile";
 import { SettingsPage } from "./settings";
 import { MyApplicationsPage } from "./applications";
 import { MyTeamsPage } from "./my-teams";
+import { AppInfoPage } from "./about";
 
 export const accountRoute: RouteObject = {
   path: "account",
@@ -16,6 +17,7 @@ export const accountRoute: RouteObject = {
     {
       element: <AuthGuard />,
       children: [
+        { path: "about", element: <AppInfoPage /> },
         {
           element: <AccountLayout />,
           children: [

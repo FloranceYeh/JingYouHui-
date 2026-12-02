@@ -21,7 +21,7 @@ export function backFallback(pathname: string, search: string) {
 
   if (matchPath("/account/register", pathname)) return "/account/login";
   if (
-    ["settings", "my-teams", "applications"].some((page) =>
+    ["settings", "my-teams", "applications", "about"].some((page) =>
       matchPath(`/account/${page}`, pathname),
     )
   ) {

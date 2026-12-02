@@ -26,6 +26,12 @@
     "backHome": "返回首页",
     "pageTitle": "{{page}} · 校园比赛角"
   },
+  "AppInfo": {
+    "title": "应用信息",
+    "version": "应用版本",
+    "versionSummary": "版本 {{version}}",
+    "description": "面向安徽师范大学学生的竞赛信息与组队社区。"
+  },
   "cards": {
     "closed": "报名已截止",
     "open": "报名进行中",
