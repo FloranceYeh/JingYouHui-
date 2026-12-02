@@ -34,9 +34,7 @@
   a {
     @apply rounded-sm;
   }
-  a:focus-visible,
-  input:focus-visible,
-  textarea:focus-visible {
+  a:focus-visible {
     outline: 2px solid var(--md-sys-color-primary);
     outline-offset: 4px;
   }
