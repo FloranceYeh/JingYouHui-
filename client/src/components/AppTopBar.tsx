@@ -1,0 +1,71 @@
+import type { Ref } from "react";
+import { Link, useLinkClickHandler } from "react-router-dom";
+import { M3eIconButton } from "@m3e/react/icon-button";
+import { t } from "../i18n";
+import type { Account } from "../lib/types";
+import { Go, Icon } from "./ui";
+
+function TopBarLink({
+  to,
+  icon,
+  label,
+}: {
+  to: string;
+  icon: string;
+  label: string;
+}) {
+  const handleClick = useLinkClickHandler<HTMLElement>(to);
+  return (
+    <>
+      <M3eIconButton
+        className="sm:hidden"
+        href={to}
+        aria-label={label}
+        onClickCapture={handleClick}
+      >
+        <Icon name={icon} />
+      </M3eIconButton>
+      <div className="hidden sm:flex">
+        <Go to={to} icon={icon} variant="text">
+          {label}
+        </Go>
+      </div>
+    </>
+  );
+}
+
+export function AppTopBar({
+  user,
+  titleRef,
+}: {
+  user: Account | null;
+  titleRef: Ref<HTMLDivElement>;
+}) {
+  return (
+    <header className="app-topbar">
+      <Link
+        className="topbar-home flex size-10 items-center justify-center lg:hidden"
+        to="/"
+        aria-label={t("App.brand")}
+      >
+        <Icon name="diversity_3" />
+      </Link>
+      <div className="topbar-page" ref={titleRef} />
+      <p className="topbar-fallback text-base font-semibold sm:text-xl">
+        {t("App.brand")}
+      </p>
+      <div className="topbar-account flex items-center gap-1 sm:gap-2">
+        {user?.role === "ADMIN" && (
+          <TopBarLink
+            to="/admin/dashboard"
+            icon="admin_panel_settings"
+            label={t("App.admin")}
+          />
+        )}
+        {!user && (
+          <TopBarLink to="/account/login" icon="login" label={t("App.login")} />
+        )}
+      </div>
+    </header>
+  );
+}

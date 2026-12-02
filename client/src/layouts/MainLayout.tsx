@@ -2,57 +2,22 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsFetching, useQuery } from "@tanstack/react-query";
-import {
-  Link,
-  Outlet,
-  useLinkClickHandler,
-  useLocation,
-} from "react-router-dom";
-import { M3eNavRail } from "@m3e/react/nav-rail";
-import { M3eNavBar, M3eNavItem } from "@m3e/react/nav-bar";
+import { Outlet, useLocation } from "react-router-dom";
 import { M3eContentPane } from "@m3e/react/content-pane";
 import type { M3eContentPaneElement } from "@m3e/web/content-pane";
 import { M3eLinearProgressIndicator } from "@m3e/react/progress-indicator";
 import { get } from "../lib/api";
 import { useAuth } from "../lib/store";
 import type { Account } from "../lib/types";
-import { Go, Icon, PageTitleTarget } from "../components/ui";
-import { UserAvatar } from "../components/UserAvatar";
+import { PageTitleTarget } from "../components/ui";
+import { AppTopBar } from "../components/AppTopBar";
+import { AppSidebar } from "../components/AppSidebar";
+import {
+  currentDestination,
+  PrimaryNavigation,
+} from "../components/PrimaryNavigation";
 import { CreateMenu } from "../components/CreateMenu";
 
-const destinations = [
-  { path: "/", label: "App.home", icon: "explore" },
-  { path: "/events", label: "App.events", icon: "emoji_events" },
-  { path: "/teams", label: "App.teams", icon: "groups" },
-  { path: "/messages", label: "App.messages", icon: "notifications" },
-  { path: "/account/profile", label: "App.mine", icon: "person" },
-];
-function NavigationItem({
-  destination,
-  selected,
-  unreadCount,
-}: {
-  destination: (typeof destinations)[number];
-  selected: boolean;
-  unreadCount: number;
-}) {
-  // Capture clicks before M3E schedules native link activation.
-  const handleClick = useLinkClickHandler<HTMLElement>(destination.path);
-  return (
-    <M3eNavItem
-      href={destination.path}
-      selected={selected}
-      aria-current={selected ? "page" : undefined}
-      onClickCapture={handleClick}
-    >
-      <Icon name={destination.icon} slot="icon" />
-      {t(destination.label)}
-      {destination.path === "/messages" && unreadCount > 0 && (
-        <span className="nav-unread ml-1">({unreadCount})</span>
-      )}
-    </M3eNavItem>
-  );
-}
 function MainContent() {
   const location = useLocation();
   const fetching = useIsFetching({
@@ -132,93 +97,19 @@ export function MainLayout() {
     });
     document.documentElement.lang = i18n.resolvedLanguage ?? "zh-CN";
     document.title = t("App.pageTitle", {
-      page: t(
-        destinations.find(
-          (item) =>
-            item.path !== "/" &&
-            location.pathname.startsWith(item.path.split("/profile")[0]),
-        )?.label ?? "App.home",
-      ),
+      page: t(currentDestination(location.pathname)?.label ?? "App.home"),
     });
   }, [location.pathname, i18n.resolvedLanguage]);
-  const selected = (path: string) =>
-    path === "/"
-      ? location.pathname === "/"
-      : path.startsWith("/account")
-        ? location.pathname.startsWith("/account")
-        : location.pathname.startsWith(path);
-  const navItems = destinations.map((destination) => (
-    <NavigationItem
-      key={destination.path}
-      destination={destination}
-      selected={selected(destination.path)}
-      unreadCount={unread.data?.count ?? 0}
-    />
-  ));
+  const unreadCount = unread.data?.count ?? 0;
+
   return (
     <div ref={shell} className="app-shell">
       <a href="#main-content" className="skip-link">
         {t("App.skipContent")}
       </a>
-      <aside className="sidebar">
-        <Link className="brand" to="/">
-          <span className="brand-mark">
-            <Icon name="diversity_3" />
-          </span>
-          <span>
-            {t("App.brand")}
-            <small>{t("ui.appShortName")}</small>
-          </span>
-        </Link>
-        <M3eNavRail mode="expanded" aria-label={t("App.mainNavigation")}>
-          {navItems}
-        </M3eNavRail>
-        <div className="mt-auto px-6 pb-7">
-          {user && (
-            <div className="mt-7 flex items-center gap-3">
-              <UserAvatar user={user} />
-              <div className="selectable-text min-w-0">
-                <p className="truncate text-sm font-medium">{user.name}</p>
-                <p className="muted mt-1 truncate text-xs">{user.college}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </aside>
+      <AppSidebar user={user} unreadCount={unreadCount} />
       <div className="app-body">
-        <header className="app-topbar">
-          <Link
-            className="topbar-home flex size-10 items-center justify-center lg:hidden"
-            to="/"
-            aria-label={t("App.brand")}
-          >
-            <Icon name="diversity_3" />
-          </Link>
-          <div className="topbar-page" ref={setPageTitleTarget} />
-          <p className="topbar-fallback text-base font-semibold sm:text-xl">
-            {t("App.brand")}
-          </p>
-          <div className="topbar-account flex items-center gap-1 sm:gap-2">
-            {user?.role === "ADMIN" && (
-              <Go
-                to="/admin/dashboard"
-                variant="text"
-                icon="admin_panel_settings"
-              >
-                <span className="max-sm:sr-only">{t("App.admin")}</span>
-              </Go>
-            )}
-            <Go
-              to={user ? "/account/settings" : "/account/login"}
-              variant="text"
-              icon={user ? "tune" : "login"}
-            >
-              <span className="max-sm:sr-only">
-                {user ? t("App.settings") : t("App.login")}
-              </span>
-            </Go>
-          </div>
-        </header>
+        <AppTopBar user={user} titleRef={setPageTitleTarget} />
         <M3eContentPane
           ref={pane}
           id="main-content"
@@ -232,9 +123,7 @@ export function MainLayout() {
         </M3eContentPane>
         <CreateMenu />
       </div>
-      <nav className="mobile-nav" aria-label={t("App.mainNavigation")}>
-        <M3eNavBar>{navItems}</M3eNavBar>
-      </nav>
+      <PrimaryNavigation unreadCount={unreadCount} />
     </div>
   );
 }

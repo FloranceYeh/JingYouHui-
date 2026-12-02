@@ -35,7 +35,7 @@
     user-select: none;
   }
   m3e-theme {
-    @apply block min-h-dvh bg-surface text-on-surface;
+    @apply block min-h-dvh bg-surface-container text-on-surface;
   }
   a {
     @apply rounded-sm;
@@ -92,8 +92,16 @@
   .brand-mark {
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary;
   }
-  .sidebar m3e-nav-rail {
-    --m3e-nav-rail-expanded-width: 240px;
+  .sidebar m3e-nav-menu {
+    @apply shrink-0 overscroll-none;
+    --m3e-nav-menu-padding-left: 12px;
+    --m3e-nav-menu-padding-right: 12px;
+    --m3e-nav-menu-item-padding: 16px;
+    --m3e-nav-menu-item-selected-container-color: var(--md-sys-color-primary-container);
+    --m3e-nav-menu-item-selected-label-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-menu-item-selected-container-focus-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-menu-item-selected-container-hover-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-menu-item-selected-container-pressed-color: var(--md-sys-color-on-primary-container);
   }
   .app-body {
     @apply relative flex min-h-0 min-w-0 flex-1 flex-col;
@@ -190,11 +198,18 @@
   }
   .mobile-nav m3e-nav-bar {
     @apply w-full overscroll-none;
+    container-type: inline-size;
     --m3e-nav-bar-vertical-item-width: 0px;
-    --m3e-vertical-nav-item-active-indicator-width: min(56px, 100%);
+    --m3e-nav-item-active-container-color: var(--md-sys-color-primary-container);
+    --m3e-nav-item-active-icon-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-item-active-label-text-color: var(--md-sys-color-primary);
+    --m3e-nav-item-active-focus-state-layer-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-item-active-hover-state-layer-color: var(--md-sys-color-on-primary-container);
+    --m3e-nav-item-active-pressed-state-layer-color: var(--md-sys-color-on-primary-container);
   }
   .mobile-nav m3e-nav-item {
     min-width: 0;
+    --m3e-vertical-nav-item-active-indicator-width: min(88px, calc(20cqi - 8px));
   }
   .mobile-nav .nav-unread {
     display: inline-block;
