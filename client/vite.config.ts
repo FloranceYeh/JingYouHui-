@@ -4,22 +4,36 @@ import tailwindcss from "@tailwindcss/vite";
 import process from "node:process";
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const mobile = mode === "mobile";
   const host = mobile ? process.env.TAURI_DEV_HOST || "127.0.0.1" : undefined;
-  const { DEV_ALLOWED_HOSTS = "" } = loadEnv(mode, process.cwd(), "DEV_");
+  const mobilePort = 1431;
+  const { DEV_ALLOWED_HOSTS = "", VITE_API_URL } = loadEnv(
+    mode,
+    process.cwd(),
+    ["DEV_", "VITE_"],
+  );
   const allowedHosts = DEV_ALLOWED_HOSTS.split(",")
     .map((hostname) => hostname.trim())
     .filter(Boolean);
 
   return {
     plugins: [react(), tailwindcss()],
+    // Android's WebView origin is tauri.localhost even when Vite serves the app.
+    define:
+      command === "serve" && mobile && !VITE_API_URL
+        ? {
+            "import.meta.env.VITE_API_URL": JSON.stringify(
+              `http://${host}:${mobilePort}/api`,
+            ),
+          }
+        : undefined,
     cacheDir:
       mode === "desktop" || mobile ? `node_modules/.vite-${mode}` : undefined,
 
     clearScreen: false,
     server: {
-      port: mobile ? 1431 : 1420,
+      port: mobile ? mobilePort : 1420,
       strictPort: true,
       allowedHosts,
       proxy: {
