@@ -19,11 +19,11 @@ export function SchoolMenu() {
     queryKey: ["schools"],
     queryFn: () => get<School[]>("/schools"),
   });
-  const busy = useIsMutating();
+  const hasPendingWrites = useIsMutating() > 0;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   function switchTo(next: School) {
-    if (school?.id === next.id) return;
+    if (school?.id === next.id || queryClient.isMutating() > 0) return;
     queryClient.removeQueries({
       predicate: (query) =>
         !["me", "unread", "schools"].includes(String(query.queryKey[0])),
@@ -49,7 +49,6 @@ export function SchoolMenu() {
     <>
       <M3eButton
         variant="text"
-        disabled={busy > 0}
         aria-label={t("School.switchCampus", { school: school?.name ?? "" })}
       >
         <Icon name="school" slot="icon" />
@@ -64,6 +63,7 @@ export function SchoolMenu() {
           <M3eMenuItemRadio
             key={item.id}
             checked={item.id === school?.id}
+            disabled={item.id !== school?.id && hasPendingWrites}
             onClick={() => switchTo(item)}
           >
             {item.name}
