@@ -35,6 +35,14 @@ export const accountSelect = {
   permissions: true,
   disabled: true,
 } satisfies Prisma.UserSelect;
+export const portfolioSelect = {
+  achievements: true,
+  experience: true,
+} satisfies Prisma.UserSelect;
+export const ownProfileSelect = {
+  ...accountSelect,
+  ...portfolioSelect,
+} satisfies Prisma.UserSelect;
 export type Account = Prisma.UserGetPayload<{ select: typeof accountSelect }>;
 export type AuthRequest = Request & {
   schoolId: number;
@@ -104,7 +112,7 @@ export class AuthService {
       await tx.$queryRaw`SELECT id FROM User WHERE id = ${user.id} FOR UPDATE`;
       const account = await tx.user.findUniqueOrThrow({
         where: { id: user.id },
-        select: accountSelect,
+        select: ownProfileSelect,
       });
       if (account.disabled)
         throw new ForbiddenException("errors.accountDisabled");

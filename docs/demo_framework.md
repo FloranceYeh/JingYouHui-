@@ -472,6 +472,8 @@ GET    /api/messages/unread-count 查询未读数
 
 头像上传需鉴权，并校验文件大小和图片类型。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。
 
+个人中心可选填个人成果（`achievements`）和个人履历（`experience`），在 `PATCH /api/users/profile` 中随基本资料提交。每项最多 5000 字，保留换行，省略字段保留原值，提交空白可清空。已登录本人和选择本校的公开主页访客可读取这两项，未填写时返回 `null`。入站申请的竞赛经历和组队问答仍仅用于审核。
+
 ### 学校范围与会话
 
 游客先从 `GET /api/schools` 取得学校 ID，访问公开赛事、招募或用户主页时发送 `X-School-Id: 2`。注册和登录在 JSON 请求体传数值型 `schoolId`。登录成功返回 `{ token, user, expiresAt }`，后续请求使用 `Authorization: Bearer <token>`。

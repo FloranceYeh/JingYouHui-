@@ -28,6 +28,8 @@ import {
   AuthRequest,
   AuthService,
   accountSelect,
+  ownProfileSelect,
+  portfolioSelect,
   Public,
   SchoolPublic,
   publicUserSelect,
@@ -48,6 +50,7 @@ import {
   decisionSchema,
   loginSchema,
   profileSchema,
+  basicProfileSchema,
   querySchema,
   registerSchema,
   teamEditSchema,
@@ -112,7 +115,10 @@ export class AuthController {
   @ApiBearerAuth()
   @Get("me")
   me(@Req() req: AuthRequest) {
-    return req.user;
+    return this.db.user.findUniqueOrThrow({
+      where: { id: req.user!.id },
+      select: ownProfileSelect,
+    });
   }
   @Post("logout")
   async logout(@Req() req: AuthRequest) {
@@ -132,7 +138,7 @@ export class UsersController {
     return this.db.user.update({
       where: { id: req.user!.id },
       data: parse(profileSchema, body),
-      select: accountSelect,
+      select: ownProfileSelect,
     });
   }
   @SchoolPublic()
@@ -140,7 +146,7 @@ export class UsersController {
   async detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const user = await this.db.user.findUnique({
       where: { id, schoolId: req.schoolId },
-      select: publicUserSelect,
+      select: { ...publicUserSelect, ...portfolioSelect },
     });
     if (!user) throw new NotFoundException("errors.userMissing");
     return user;
@@ -380,7 +386,7 @@ export class AdminController {
         role:
           req.user!.role === "SUPER_ADMIN" ? undefined : { not: "SUPER_ADMIN" },
       },
-      data: parse(profileSchema, body),
+      data: parse(basicProfileSchema, body),
       select: accountSelect,
     });
   }
