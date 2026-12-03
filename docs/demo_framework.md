@@ -436,6 +436,8 @@ POST   /api/auth/register     提交入站申请或驳回后重新申请
 POST   /api/auth/login        登录
 GET    /api/auth/me           当前用户
 POST   /api/auth/logout       撤销当前会话
+POST   /api/auth/logout-others 撤销本人其他会话，保留当前设备
+POST   /api/auth/password     提交 currentPassword、newPassword、confirmPassword；成功后所有设备需要重新登录
 
 # 用户
 GET    /api/users/:id        公开用户主页

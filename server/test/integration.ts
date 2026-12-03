@@ -981,7 +981,58 @@ async function run() {
     (record: { status: string }) => record.status === "ACCEPTED",
   );
   assert.equal(approvedApplication.endReason, null);
-  await ok("/auth/logout", rival.token, "POST");
+  const rivalCredentials = { schoolId: 1, studentId: suffix + "4", password };
+  const extraSession = await ok(
+    "/auth/login",
+    undefined,
+    "POST",
+    rivalCredentials,
+  );
+  await ok("/auth/logout-others", rival.token, "POST");
+  assert.equal((await request("/auth/me", extraSession.token)).status, 401);
+  await ok("/auth/me", rival.token);
+  const otherDevice = await ok(
+    "/auth/login",
+    undefined,
+    "POST",
+    rivalCredentials,
+  );
+  const newPassword = "Updated@123456";
+  const change = (values: Record<string, string>) =>
+    request("/auth/password", rival.token, "POST", {
+      currentPassword: password,
+      newPassword,
+      confirmPassword: newPassword,
+      ...values,
+    });
+  assert.equal(
+    (await change({ currentPassword: "IncorrectOldPassword" })).data.code,
+    "errors.currentPassword",
+  );
+  assert.equal(
+    (await change({ confirmPassword: "DifferentPassword" })).status,
+    400,
+  );
+  assert.equal(
+    (await change({ newPassword: password, confirmPassword: password })).status,
+    400,
+  );
+  const concurrent = await Promise.all([change({}), change({})]);
+  assert.equal(
+    concurrent.filter((response) => response.status < 300).length,
+    1,
+  );
+  assert.equal((await request("/auth/me", otherDevice.token)).status, 401);
+  assert.equal(
+    (await request("/auth/login", undefined, "POST", rivalCredentials)).status,
+    401,
+  );
+  const renewed = await ok("/auth/login", undefined, "POST", {
+    ...rivalCredentials,
+    password: newPassword,
+  });
+  await ok("/auth/logout", renewed.token, "POST");
+  assert.equal((await request("/auth/me", renewed.token)).status, 401);
   assert.equal((await request("/auth/me", rival.token)).status, 401);
   console.log(
     "PASS admission validation, rejection/resubmission, concurrent approval, auth, privacy, permissions, review, filters, duplicate requests, concurrent capacity, cross-team membership, messages, expiry, dissolution and logout",

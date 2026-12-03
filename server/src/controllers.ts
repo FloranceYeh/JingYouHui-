@@ -51,6 +51,7 @@ import {
   permissionSchema,
   decisionSchema,
   loginSchema,
+  changePasswordSchema,
   profileSchema,
   basicProfileSchema,
   querySchema,
@@ -126,6 +127,20 @@ export class AuthController {
   async logout(@Req() req: AuthRequest) {
     await this.db.session.deleteMany({
       where: { tokenHash: req.sessionHash! },
+    });
+    return { success: true };
+  }
+  @Post("password")
+  changePassword(@Req() req: AuthRequest, @Body() body: unknown) {
+    return this.auth.changePassword(
+      req.user!,
+      parse(changePasswordSchema, body),
+    );
+  }
+  @Post("logout-others")
+  async logoutOthers(@Req() req: AuthRequest) {
+    await this.db.session.deleteMany({
+      where: { userId: req.user!.id, tokenHash: { not: req.sessionHash! } },
     });
     return { success: true };
   }

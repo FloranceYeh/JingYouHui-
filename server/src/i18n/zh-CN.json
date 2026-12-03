@@ -1,5 +1,6 @@
 {
   "errors": {
+    "currentPassword": "当前密码不正确，请重新输入。",
     "accountDisabled": "账号已停用，请联系本校管理员",
     "adminAccountAccess": "管理员账号无法停用",
     "schoolRequired": "请选择有效的学校",
@@ -46,6 +47,8 @@
     "admissionProcessed": "入站申请状态已变化，请刷新后重试"
   },
   "validation": {
+    "passwordConfirmation": "两次输入的新密码不一致。",
+    "passwordUnchanged": "新密码须与当前密码不同。",
     "grade": "请输入四位入学年份",
     "studentId": "学号应为 6–20 位数字",
     "signEndOrder": "报名截止时间应早于或等于比赛开始时间",

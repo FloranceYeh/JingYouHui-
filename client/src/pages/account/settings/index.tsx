@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { AccountSecurity } from "./AccountSecurity";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { queryClient, useCommand } from "../../../lib/api";
@@ -31,6 +32,9 @@ export function SettingsPage() {
           ]}
         />
       </Panel>
+      <div className="mt-6">
+        <AccountSecurity />
+      </div>
       <div className="mt-8">
         <M3eButton
           variant="outlined"
