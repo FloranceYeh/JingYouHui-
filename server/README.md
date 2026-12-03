@@ -4,7 +4,7 @@ NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区�
 
 ## 启动
 
-在此目录运行以下命令。已有 MySQL 时，将连接信息填写到 `.env`。
+使用仓库自带的 MySQL 时，先启动 Docker（Windows 上打开 Docker Desktop），等 Docker 引擎就绪后，在本目录运行以下首次配置命令。如果使用已有的 MySQL 8，复制 `.env` 后将 `DATABASE_URL` 指向该数据库，跳过 `docker compose` 这一步。
 
 ```powershell
 Copy-Item .env.example .env
@@ -14,6 +14,8 @@ pnpm run db:migrate
 pnpm run db:seed
 pnpm run dev
 ```
+
+之后重启服务时，使用 Docker 的开发者先确认 Docker 正在运行，再执行 `docker compose -f ../compose.yaml up -d --wait`。数据库就绪后，执行 `pnpm run dev`。
 
 服务地址为 `http://127.0.0.1:3000/api`，Swagger 位于 `http://127.0.0.1:3000/api/docs`。默认仅监听本机。
 

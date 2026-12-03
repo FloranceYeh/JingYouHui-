@@ -26,7 +26,9 @@ AHNU-CCC/
 
 ## 本地开发
 
-需要 Node.js 22.12 或更新版本、pnpm 12.6.0 和 MySQL 8。可使用 Docker Compose 启动本地数据库。以下命令均在仓库根目录执行。
+需要 Node.js 22.12 或更新版本、pnpm 12.6.0 和 MySQL 8。以下命令均在仓库根目录执行。
+
+**使用仓库自带的 MySQL 时，先启动 Docker。** Windows 上打开 Docker Desktop，等 Docker 引擎就绪后再运行以下首次配置命令。`pnpm run db:up` 会启动 MySQL 容器并等待健康检查通过。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -36,7 +38,9 @@ pnpm run db:init
 pnpm run dev
 ```
 
-已有 MySQL 时，在 `server/.env` 填写连接地址，随后执行 `pnpm run db:init` 和 `pnpm run dev`。
+之后重启项目时，确认 Docker 正在运行，执行 `pnpm run db:up`，再执行 `pnpm run dev`（仅启动后端用 `pnpm run dev:server`）。
+
+如果使用已有的 MySQL 8，可跳过 Docker 和 `pnpm run db:up`。首次配置时，将 `server/.env` 中的 `DATABASE_URL` 指向该数据库，再执行 `pnpm run db:init`。以后确认数据库可连接即可启动后端。
 
 | 服务    | 地址                           |
 | ------- | ------------------------------ |
@@ -58,22 +62,6 @@ pnpm run start:server
 ```bash
 pnpm run dev:client --port 1422 --host 127.0.0.1
 ```
-
-## 旧数据库迁移记录
-
-若旧 Demo 已成功执行以下两个旧名称的迁移，备份数据库后运行下面的 SQL，再执行 `pnpm run db:migrate`。SQL 只更新已完成的迁移名称记录，原迁移文件的内容保持一致。
-
-```sql
-UPDATE `_prisma_migrations`
-SET `migration_name` = CASE `migration_name`
-    WHEN '20261202000000_admission_review' THEN '202612020003_admission_review'
-    WHEN '20261202000100_admission_audit_reason' THEN '202612020004_admission_audit_reason'
-END
-WHERE `migration_name` IN ('20261202000000_admission_review', '20261202000100_admission_audit_reason')
-  AND `finished_at` IS NOT NULL AND `rolled_back_at` IS NULL;
-```
-
-若首次初始化曾因 `AuditLog` 不存在而中断，可将 `DATABASE_URL` 指向一个新数据库后重新执行 `pnpm run db:init`。
 
 ## 桌面端开发与打包
 
