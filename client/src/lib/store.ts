@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Account } from "./types";
+import type { Account, School } from "./types";
 
 interface AuthState {
+  school: School | null;
+  selectSchool: (school: School) => void;
   token: string | null;
   user: Account | null;
   setSession: (token: string, user: Account) => void;
@@ -14,8 +16,10 @@ export const useAuth = create<AuthState>()(
     (set) => ({
       token: null,
       user: null,
-      setSession: (token, user) => set({ token, user }),
-      setUser: (user) => set({ user }),
+      school: null,
+      selectSchool: (school) => set({ school }),
+      setSession: (token, user) => set({ token, user, school: user.school }),
+      setUser: (user) => set({ user, school: user.school }),
       clear: () => set({ token: null, user: null }),
     }),
     { name: "ccc-demo-session" },

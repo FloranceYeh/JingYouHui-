@@ -1,8 +1,10 @@
 import { Navigate } from "react-router-dom";
+import { useState } from "react";
+import { SchoolField } from "../../../components/SchoolField";
 import { M3eButton } from "@m3e/react/button";
 import { M3eCheckbox } from "@m3e/react/checkbox";
 import { t } from "../../../i18n";
-import { useCommand } from "../../../lib/api";
+import { queryClient, useCommand } from "../../../lib/api";
 import { useAuth } from "../../../lib/store";
 import { splitTags } from "../../../lib/types";
 import {
@@ -15,6 +17,7 @@ import {
 
 export function AdmissionPage() {
   const token = useAuth((state) => state.token);
+  const [school, setSchool] = useState(useAuth.getState().school);
   const command = useCommand<{ id: number; status: "PENDING" }>();
   if (token) return <Navigate to="/account/profile" replace />;
   return (
@@ -38,28 +41,39 @@ export function AdmissionPage() {
             className="grid gap-6"
             onSubmit={(event) => {
               event.preventDefault();
+              if (!school) return;
               const form = new FormData(event.currentTarget);
-              command.mutate({
-                path: "/auth/register",
-                data: {
-                  studentId: form.get("studentId"),
-                  password: form.get("password"),
-                  name: form.get("name"),
-                  college: form.get("college"),
-                  grade: form.get("grade"),
-                  major: form.get("major"),
-                  skillTags: [
-                    ...new Set([
-                      ...form.getAll("skills").map(String),
-                      ...splitTags(form.get("otherSkills")),
-                    ]),
-                  ],
-                  competitionExperience: form.get("competitionExperience"),
-                  teamworkAnswer: form.get("teamworkAnswer"),
+              command.mutate(
+                {
+                  path: "/auth/register",
+                  data: {
+                    schoolId: school.id,
+                    studentId: form.get("studentId"),
+                    password: form.get("password"),
+                    name: form.get("name"),
+                    college: form.get("college"),
+                    grade: form.get("grade"),
+                    major: form.get("major"),
+                    skillTags: [
+                      ...new Set([
+                        ...form.getAll("skills").map(String),
+                        ...splitTags(form.get("otherSkills")),
+                      ]),
+                    ],
+                    competitionExperience: form.get("competitionExperience"),
+                    teamworkAnswer: form.get("teamworkAnswer"),
+                  },
                 },
-              });
+                {
+                  onSuccess: () => {
+                    queryClient.clear();
+                    useAuth.getState().selectSchool(school);
+                  },
+                },
+              );
             }}
           >
+            <SchoolField value={school} onChange={setSchool} />
             <Field
               label={t("Account.studentId")}
               name="studentId"
@@ -167,7 +181,7 @@ export function AdmissionPage() {
             <M3eButton
               variant="filled"
               type="submit"
-              disabled={command.isPending}
+              disabled={command.isPending || !school}
             >
               {command.isPending
                 ? t("Account.submitting")

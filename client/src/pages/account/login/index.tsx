@@ -1,4 +1,6 @@
 import { t } from "../../../i18n";
+import { useState } from "react";
+import { SchoolField } from "../../../components/SchoolField";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { queryClient, useCommand } from "../../../lib/api";
@@ -13,6 +15,7 @@ import {
 } from "../../../components/ui";
 
 export function LoginPage() {
+  const [school, setSchool] = useState(useAuth.getState().school);
   const navigate = useNavigate();
   const location = useLocation();
   const token = useAuth((state) => state.token);
@@ -29,8 +32,10 @@ export function LoginPage() {
           className="grid gap-5"
           onSubmit={(event) => {
             event.preventDefault();
+            if (!school) return;
             const form = new FormData(event.currentTarget);
             const data: Record<string, unknown> = {
+              schoolId: school.id,
               studentId: form.get("studentId"),
               password: form.get("password"),
             };
@@ -53,6 +58,7 @@ export function LoginPage() {
             );
           }}
         >
+          <SchoolField value={school} onChange={setSchool} />
           <Field
             label={t("Account.studentId")}
             name="studentId"
@@ -75,7 +81,7 @@ export function LoginPage() {
           <M3eButton
             variant="filled"
             type="submit"
-            disabled={command.isPending}
+            disabled={command.isPending || !school}
           >
             {command.isPending ? t("Account.submitting") : t("Account.login")}
           </M3eButton>
@@ -92,10 +98,14 @@ export function LoginPage() {
           {t("Account.demoAccounts")}
         </h2>
         <p className="muted text-sm leading-7">
-          {t("Account.demoStudent")}
-          <br />
-          {t("Account.demoLeader")}
-          <br />
+          {school?.id === 1 && (
+            <>
+              {t("Account.demoStudent")}
+              <br />
+              {t("Account.demoLeader")}
+              <br />
+            </>
+          )}
           {t("Account.demoAdmin")}
           <br />
           {t("Account.demoPassword")}

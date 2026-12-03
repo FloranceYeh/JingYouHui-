@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -9,6 +10,7 @@ import { Prisma } from "@prisma/client";
 import * as argon2 from "argon2";
 import type { z } from "zod";
 import { PrismaService } from "./prisma.service";
+import type { Account } from "./auth";
 import {
   admissionAuditSchema,
   admissionQuerySchema,
@@ -41,13 +43,20 @@ export class AdmissionService {
 
   async submit(data: z.infer<typeof registerSchema>) {
     const { password, ...profile } = data;
-    if (
-      await this.db.user.findUnique({ where: { studentId: data.studentId } })
-    ) {
+    if (!(await this.db.school.findUnique({ where: { id: data.schoolId } }))) {
+      throw new BadRequestException("errors.schoolRequired");
+    }
+    const where = {
+      schoolId_studentId: {
+        schoolId: data.schoolId,
+        studentId: data.studentId,
+      },
+    };
+    if (await this.db.user.findUnique({ where })) {
       throw new ConflictException("errors.studentIdExists");
     }
     const existing = await this.db.admissionApplication.findUnique({
-      where: { studentId: data.studentId },
+      where,
     });
     if (existing) {
       if (!(await argon2.verify(existing.passwordHash, password))) {
@@ -85,9 +94,9 @@ export class AdmissionService {
     });
   }
 
-  async list(query: z.infer<typeof admissionQuerySchema>) {
+  async list(schoolId: number, query: z.infer<typeof admissionQuerySchema>) {
     const { page, pageSize, status } = query;
-    const where = { status };
+    const where = { schoolId, status };
     const [items, total] = await this.db.$transaction([
       this.db.admissionApplication.findMany({
         where,
@@ -103,13 +112,13 @@ export class AdmissionService {
 
   async review(
     id: number,
-    actorId: number,
+    actor: Account,
     data: z.infer<typeof admissionAuditSchema>,
   ) {
     return this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM AdmissionApplication WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM AdmissionApplication WHERE id = ${id} AND schoolId = ${actor.schoolId} FOR UPDATE`;
       const application = await tx.admissionApplication.findUnique({
-        where: { id },
+        where: { id, schoolId: actor.schoolId },
       });
       if (!application) throw new NotFoundException("errors.admissionMissing");
       if (application.status !== "PENDING") {
@@ -118,6 +127,7 @@ export class AdmissionService {
       if (data.decision === "APPROVE") {
         await tx.user.create({
           data: {
+            schoolId: application.schoolId,
             studentId: application.studentId,
             passwordHash: application.passwordHash,
             name: application.name,
@@ -141,7 +151,7 @@ export class AdmissionService {
         data: {
           targetType: "ADMISSION",
           targetId: id,
-          actorId,
+          actorId: actor.id,
           decision: data.decision,
           reason: data.reason,
         },

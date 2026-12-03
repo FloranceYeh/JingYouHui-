@@ -82,9 +82,9 @@ export class CommunityService {
     return team.competitionId;
   }
 
-  private async getTeam(tx: Transaction, id: number) {
+  private async getTeam(tx: Transaction, id: number, schoolId: number) {
     const team = await tx.team.findUnique({
-      where: { id },
+      where: { id, competition: { schoolId } },
       include: teamInclude,
     });
     if (!team) throw new NotFoundException("errors.teamMissing");
@@ -148,8 +148,9 @@ export class CommunityService {
     });
   }
 
-  async competitions(query: ListQuery, admin = false) {
+  async competitions(schoolId: number, query: ListQuery, admin = false) {
     const where: Prisma.CompetitionWhereInput = {
+      schoolId,
       status: admin ? query.status : "APPROVED",
       name: query.keyword ? { contains: query.keyword } : undefined,
       level: query.level,
@@ -166,8 +167,10 @@ export class CommunityService {
     return { items, total, page: query.page, pageSize: query.pageSize };
   }
 
-  async competition(id: number, user?: Account) {
-    const competition = await this.db.competition.findUnique({ where: { id } });
+  async competition(id: number, schoolId: number, user?: Account) {
+    const competition = await this.db.competition.findUnique({
+      where: { id, schoolId },
+    });
     if (
       !competition ||
       (competition.status !== "APPROVED" &&
@@ -191,15 +194,20 @@ export class CommunityService {
         signEnd: new Date(data.signEnd),
         contestStart: new Date(data.contestStart),
         submitterId: user.id,
+        schoolId: user.schoolId,
       },
     });
   }
 
-  async teams(query: ListQuery) {
+  async teams(schoolId: number, query: ListQuery) {
     const where: Prisma.TeamWhereInput = {
       status: "OPEN",
       recruit: { reviewStatus: "APPROVED" },
-      competition: { status: "APPROVED", signEnd: { gt: new Date() } },
+      competition: {
+        schoolId,
+        status: "APPROVED",
+        signEnd: { gt: new Date() },
+      },
       competitionId: query.competitionId,
       name: query.keyword ? { contains: query.keyword } : undefined,
       needMajor: query.major ? { array_contains: query.major } : undefined,
@@ -225,8 +233,8 @@ export class CommunityService {
     });
   }
 
-  async team(id: number, user?: Account) {
-    const team = await this.getTeam(this.db, id);
+  async team(id: number, schoolId: number, user?: Account) {
+    const team = await this.getTeam(this.db, id, schoolId);
     const isMember = team.members.some((member) => member.userId === user?.id);
     if (
       !this.isPublicTeam(team) &&
@@ -242,7 +250,7 @@ export class CommunityService {
   createTeam(user: Account, data: TeamInput) {
     return this.inCompetition(data.competitionId, async (tx) => {
       const competition = await tx.competition.findUniqueOrThrow({
-        where: { id: data.competitionId },
+        where: { id: data.competitionId, schoolId: user.schoolId },
       });
       this.competitionOpen(competition);
       await this.assertNoTeam(tx, data.competitionId, user.id);
@@ -262,7 +270,7 @@ export class CommunityService {
   async updateTeam(id: number, user: Account, data: TeamEditInput) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id);
+      const team = await this.getTeam(tx, id, user.schoolId);
       this.leader(team, user.id);
       this.competitionOpen(team.competition);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
@@ -298,7 +306,7 @@ export class CommunityService {
   async resubmitRecruit(id: number, user: Account) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id);
+      const team = await this.getTeam(tx, id, user.schoolId);
       this.leader(team, user.id);
       this.competitionOpen(team.competition);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
@@ -318,7 +326,7 @@ export class CommunityService {
   async quit(id: number, user: Account) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id);
+      const team = await this.getTeam(tx, id, user.schoolId);
       if (team.leaderId === user.id)
         throw new ConflictException("errors.leaderMustDissolve");
       const membership = team.members.find(
@@ -355,7 +363,7 @@ export class CommunityService {
   async dissolve(id: number, user: Account) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id);
+      const team = await this.getTeam(tx, id, user.schoolId);
       this.leader(team, user.id);
       if (team.status === "DISSOLVED") return { success: true };
       await tx.team.update({ where: { id }, data: { status: "DISSOLVED" } });
@@ -378,7 +386,7 @@ export class CommunityService {
       throw new ForbiddenException("errors.studentOnly");
     const competitionId = await this.competitionForTeam(data.teamId);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, data.teamId);
+      const team = await this.getTeam(tx, data.teamId, user.schoolId);
       if (!this.isPublicTeam(team))
         throw new ConflictException("errors.recruitUnavailable");
       if (team.leaderId === user.id)
@@ -428,7 +436,7 @@ export class CommunityService {
   }
 
   async teamApplications(teamId: number, user: Account) {
-    this.leader(await this.getTeam(this.db, teamId), user.id);
+    this.leader(await this.getTeam(this.db, teamId, user.schoolId), user.id);
     return this.listApplications({ teamId });
   }
 
@@ -447,7 +455,7 @@ export class CommunityService {
       const application = await tx.application.findUniqueOrThrow({
         where: { id },
       });
-      const team = await this.getTeam(tx, application.teamId);
+      const team = await this.getTeam(tx, application.teamId, user.schoolId);
       this.leader(team, user.id);
       if (application.status !== "PENDING")
         throw new ConflictException("errors.applicationProcessed");
@@ -500,8 +508,11 @@ export class CommunityService {
     });
   }
 
-  async recruits(query: ListQuery) {
-    const where = { reviewStatus: query.reviewStatus };
+  async recruits(schoolId: number, query: ListQuery) {
+    const where = {
+      team: { competition: { schoolId } },
+      reviewStatus: query.reviewStatus,
+    };
     const [items, total] = await this.db.$transaction([
       this.db.recruit.findMany({
         where,
@@ -517,7 +528,7 @@ export class CommunityService {
   auditCompetition(id: number, user: Account, data: AuditInput) {
     return this.inCompetition(id, async (tx) => {
       const competition = await tx.competition.findUniqueOrThrow({
-        where: { id },
+        where: { id, schoolId: user.schoolId },
       });
       if (data.decision === "APPROVE")
         this.competitionOpen({ ...competition, status: "APPROVED" });
@@ -568,7 +579,7 @@ export class CommunityService {
     if (!recruit) throw new NotFoundException("errors.recruitMissing");
     const competitionId = await this.competitionForTeam(recruit.teamId);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, recruit.teamId);
+      const team = await this.getTeam(tx, recruit.teamId, user.schoolId);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
         throw new ConflictException("errors.teamEnded");
       if (data.decision === "APPROVE") this.competitionOpen(team.competition);

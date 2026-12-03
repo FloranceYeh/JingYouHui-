@@ -1,5 +1,7 @@
 {
   "errors": {
+    "schoolRequired": "请选择有效的学校",
+    "schoolMismatch": "登录后只能访问本校数据",
     "competitionMissing": "赛事不存在",
     "teamMissing": "队伍不存在",
     "leaderOnly": "仅队长可以操作该队伍",

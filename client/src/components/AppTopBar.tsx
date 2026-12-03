@@ -87,6 +87,9 @@ export function AppTopBar({
         {t("App.brand")}
       </p>
       <div className="topbar-account flex items-center gap-1 sm:gap-2">
+        {!user && (
+          <TopBarLink to="/schools" icon="school" label={t("School.change")} />
+        )}
         {user?.role === "ADMIN" && (
           <TopBarLink
             to="/admin/dashboard"

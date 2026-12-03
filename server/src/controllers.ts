@@ -26,6 +26,7 @@ import {
   AuthRequest,
   AuthService,
   Public,
+  SchoolPublic,
   publicUserSelect,
 } from "./auth";
 import { AdmissionService } from "./admission.service";
@@ -67,6 +68,16 @@ async function withUploadedImage<T>(
   } catch (error) {
     await unlink(destination);
     throw error;
+  }
+}
+
+@Controller("schools")
+export class SchoolsController {
+  constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
+  @Public()
+  @Get()
+  list() {
+    return this.db.school.findMany({ orderBy: { id: "asc" } });
   }
 }
 
@@ -114,11 +125,11 @@ export class UsersController {
       select: { ...publicUserSelect, studentId: true, role: true },
     });
   }
-  @Public()
+  @SchoolPublic()
   @Get(":id")
-  async detail(@Param("id", ParseIntPipe) id: number) {
+  async detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const user = await this.db.user.findUnique({
-      where: { id },
+      where: { id, schoolId: req.schoolId },
       select: publicUserSelect,
     });
     if (!user) throw new NotFoundException("errors.userMissing");
@@ -132,10 +143,10 @@ export class CompetitionsController {
   constructor(
     @Inject(CommunityService) private readonly community: CommunityService,
   ) {}
-  @Public()
+  @SchoolPublic()
   @Get()
-  list(@Query() query: unknown) {
-    return this.community.competitions(parse(querySchema, query));
+  list(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.community.competitions(req.schoolId, parse(querySchema, query));
   }
   @Post()
   @UseInterceptors(
@@ -155,18 +166,22 @@ export class CompetitionsController {
       ? withUploadedImage(poster, "errors.posterType", save)
       : save();
   }
-  @Public()
+  @SchoolPublic()
   @Get(":id/teams")
-  teams(@Param("id", ParseIntPipe) id: number, @Query() query: unknown) {
-    return this.community.teams({
+  teams(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Query() query: unknown,
+  ) {
+    return this.community.teams(req.schoolId, {
       ...parse(querySchema, query),
       competitionId: id,
     });
   }
-  @Public()
+  @SchoolPublic()
   @Get(":id")
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.competition(id, req.user);
+    return this.community.competition(id, req.schoolId, req.user);
   }
 }
 
@@ -176,10 +191,10 @@ export class TeamsController {
   constructor(
     @Inject(CommunityService) private readonly community: CommunityService,
   ) {}
-  @Public()
+  @SchoolPublic()
   @Get()
-  list(@Query() query: unknown) {
-    return this.community.teams(parse(querySchema, query));
+  list(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.community.teams(req.schoolId, parse(querySchema, query));
   }
   @Get("my")
   mine(@Req() req: AuthRequest) {
@@ -189,10 +204,10 @@ export class TeamsController {
   create(@Req() req: AuthRequest, @Body() body: unknown) {
     return this.community.createTeam(req.user!, parse(teamSchema, body));
   }
-  @Public()
+  @SchoolPublic()
   @Get(":id")
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.team(id, req.user);
+    return this.community.team(id, req.schoolId, req.user);
   }
   @Patch(":id")
   update(
@@ -300,8 +315,11 @@ export class AdminController {
     @Inject(AdmissionService) private readonly admissions: AdmissionService,
   ) {}
   @Get("admissions")
-  admissionsList(@Query() query: unknown) {
-    return this.admissions.list(parse(admissionQuerySchema, query));
+  admissionsList(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.admissions.list(
+      req.schoolId,
+      parse(admissionQuerySchema, query),
+    );
   }
   @Patch("admissions/:id/audit")
   admission(
@@ -311,13 +329,17 @@ export class AdminController {
   ) {
     return this.admissions.review(
       id,
-      req.user!.id,
+      req.user!,
       parse(admissionAuditSchema, body),
     );
   }
   @Get("competitions")
-  competitions(@Query() query: unknown) {
-    return this.community.competitions(parse(querySchema, query), true);
+  competitions(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.community.competitions(
+      req.schoolId,
+      parse(querySchema, query),
+      true,
+    );
   }
   @Patch("competitions/:id/audit")
   competition(
@@ -332,8 +354,8 @@ export class AdminController {
     );
   }
   @Get("recruits")
-  recruits(@Query() query: unknown) {
-    return this.community.recruits(parse(querySchema, query));
+  recruits(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.community.recruits(req.schoolId, parse(querySchema, query));
   }
   @Patch("recruits/:id/audit")
   recruit(

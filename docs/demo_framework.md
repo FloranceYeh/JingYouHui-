@@ -1,5 +1,7 @@
 # 校园比赛角 Demo（仅第一阶段）
 
+游客先选择学校再浏览公开数据。注册和登录使用学校与学号；登录后的浏览、组队和管理审核限于账号所属学校。学校目录由 `GET /api/schools` 提供。
+
 > 目标：用**最小可用产品（MVP）**跑通「赛事库 + 组队招募 + 申请审核」核心链路。
 > Demo 保留[总体设计](./framework_design.md)中的第一阶段核心页面和业务规则，采用本地账号密码登录与消息轮询。
 
@@ -136,9 +138,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model School {
+  id Int @id @default(autoincrement())
+  name String @unique
+  users User[]
+  admissions AdmissionApplication[]
+  competitions Competition[]
+}
+
 model User {
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
   id        Int      @id @default(autoincrement())
-  studentId String   @unique
+  studentId String
   passwordHash String // 注册时生成 Argon2id 哈希
   name      String
   college   String
@@ -156,6 +168,7 @@ model User {
   messages     Message[]
   auditActions AuditLog[]
   sessions Session[]
+  @@unique([schoolId, studentId])
 }
 
 model Session {
@@ -174,8 +187,10 @@ enum Role {
 }
 
 model AdmissionApplication {
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
   id                    Int             @id @default(autoincrement())
-  studentId             String          @unique
+  studentId             String
   passwordHash          String
   name                  String
   college               String
@@ -191,6 +206,7 @@ model AdmissionApplication {
   updatedAt             DateTime        @updatedAt
 
   @@index([status, createdAt])
+  @@unique([schoolId, studentId])
 }
 
 enum AdmissionStatus {
@@ -200,6 +216,8 @@ enum AdmissionStatus {
 }
 
 model Competition {
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
   id           Int      @id @default(autoincrement())
   name         String
   organizer    String

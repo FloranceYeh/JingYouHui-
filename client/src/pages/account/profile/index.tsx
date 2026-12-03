@@ -30,6 +30,7 @@ export function ProfilePage() {
         <UserAvatar user={user} size="large" />
         <div>
           <p className="selectable-text font-semibold">{user.name}</p>
+          <p className="muted text-sm">{user.school?.name}</p>
           <p className="muted selectable-text mb-2 mt-1 text-sm">
             {t("Account.studentIdValue", { studentId: user.studentId })}
           </p>

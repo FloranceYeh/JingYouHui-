@@ -1,5 +1,6 @@
 import {
   CanActivate,
+  BadRequestException,
   ExecutionContext,
   Inject,
   Injectable,
@@ -17,6 +18,8 @@ import { PrismaService } from "./prisma.service";
 import { loginSchema } from "./validation";
 
 export const publicUserSelect = {
+  schoolId: true,
+  school: { select: { id: true, name: true } },
   id: true,
   name: true,
   college: true,
@@ -31,8 +34,13 @@ const accountSelect = {
   role: true,
 } satisfies Prisma.UserSelect;
 export type Account = Prisma.UserGetPayload<{ select: typeof accountSelect }>;
-export type AuthRequest = Request & { user?: Account; sessionHash?: string };
+export type AuthRequest = Request & {
+  schoolId: number;
+  user?: Account;
+  sessionHash?: string;
+};
 export const Public = () => SetMetadata("public", true);
+export const SchoolPublic = () => SetMetadata("public", "school");
 export const Admin = () => SetMetadata("admin", true);
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -42,12 +50,18 @@ export class AuthService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
 
   async login(data: z.infer<typeof loginSchema>) {
+    const where = {
+      schoolId_studentId: {
+        schoolId: data.schoolId,
+        studentId: data.studentId,
+      },
+    };
     const user = await this.db.user.findUnique({
-      where: { studentId: data.studentId },
+      where,
     });
     if (!user) {
       const application = await this.db.admissionApplication.findUnique({
-        where: { studentId: data.studentId },
+        where,
       });
       if (
         !application ||
@@ -96,7 +110,7 @@ export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthRequest>();
     const targets = [context.getHandler(), context.getClass()];
-    const isPublic = this.reflector.getAllAndOverride<boolean>(
+    const isPublic = this.reflector.getAllAndOverride<true | "school">(
       "public",
       targets,
     );
@@ -113,6 +127,21 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException("errors.sessionExpired");
       request.user = session.user;
       request.sessionHash = hash;
+      request.schoolId = session.user.schoolId;
+      const selected = request.get("X-School-Id");
+      if (selected !== undefined && selected !== String(session.user.schoolId))
+        throw new ForbiddenException("errors.schoolMismatch");
+    } else if (isPublic === "school") {
+      const schoolId = Number(request.get("X-School-Id"));
+      if (
+        !Number.isSafeInteger(schoolId) ||
+        schoolId <= 0 ||
+        schoolId > 2147483647 ||
+        !(await this.db.school.findUnique({ where: { id: schoolId } }))
+      ) {
+        throw new BadRequestException("errors.schoolRequired");
+      }
+      request.schoolId = schoolId;
     }
     if (!request.user && !isPublic)
       throw new UnauthorizedException("errors.loginRequired");

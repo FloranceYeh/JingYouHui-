@@ -1,5 +1,7 @@
 # 校园比赛角
 
+游客先选择学校再浏览公开数据。注册和登录使用学校与学号；登录后的浏览、组队和管理审核限于账号所属学校。学校目录由 `GET /api/schools` 提供。
+
 > 竞赛社区平台（Campus Competition Community）
 > 面向解决「找不到靠谱队友、赛事信息分散、线上组队不信任」三大痛点。
 
@@ -127,8 +129,10 @@
 ```prisma
 // ===== 入站申请 =====
 model AdmissionApplication {
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
   id                    Int             @id @default(autoincrement())
-  studentId             String          @unique
+  studentId             String
   passwordHash          String
   name                  String
   college               String
@@ -144,6 +148,7 @@ model AdmissionApplication {
   updatedAt             DateTime        @updatedAt
 
   @@index([status, createdAt])
+  @@unique([schoolId, studentId])
 }
 
 enum AdmissionStatus {
@@ -153,9 +158,19 @@ enum AdmissionStatus {
 }
 
 // ===== 用户 =====
+model School {
+  id Int @id @default(autoincrement())
+  name String @unique
+  users User[]
+  admissions AdmissionApplication[]
+  competitions Competition[]
+}
+
 model User {
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
   id          Int      @id @default(autoincrement())
-  studentId   String   @unique  // 学号
+  studentId   String  // 学号
   name        String
   college     String
   major       String
@@ -178,6 +193,7 @@ model User {
   eventRegistrations EventRegistration[]
   reports     Report[]
   auditActions AuditLog[]
+  @@unique([schoolId, studentId])
 }
 
 enum Role {
@@ -192,6 +208,8 @@ enum Status {
 
 // ===== 赛事 =====
 model Competition {
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
   id           Int      @id @default(autoincrement())
   name         String
   organizer    String   // 主办方

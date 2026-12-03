@@ -18,6 +18,7 @@ const profile = z.object({
 
 export const registerSchema = profile
   .extend({
+    schoolId: z.number().int().positive(),
     studentId: z.string().regex(/^\d{6,20}$/, "validation.studentId"),
     password: z.string().min(8).max(128),
     skillTags: tags.refine((values) => values.length > 0, "validation.skills"),
@@ -26,6 +27,7 @@ export const registerSchema = profile
   })
   .strict();
 export const loginSchema = registerSchema.pick({
+  schoolId: true,
   studentId: true,
   password: true,
 });

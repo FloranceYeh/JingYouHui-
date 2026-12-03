@@ -1,5 +1,11 @@
 import i18n from "../i18n";
+export interface School {
+  id: number;
+  name: string;
+}
 export interface PublicUser {
+  school: School;
+  schoolId: number;
   id: number;
   name: string;
   college: string;

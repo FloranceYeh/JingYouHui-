@@ -26,6 +26,7 @@ import {
   AuthController,
   CompetitionsController,
   MessagesController,
+  SchoolsController,
   TeamsController,
   UploadController,
   UsersController,
@@ -90,6 +91,7 @@ class ErrorFilter implements ExceptionFilter {
 @Module({
   imports: [ScheduleModule.forRoot()],
   controllers: [
+    SchoolsController,
     AuthController,
     UsersController,
     CompetitionsController,

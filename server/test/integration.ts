@@ -19,10 +19,12 @@ async function request(
   token?: string,
   method = "GET",
   body?: unknown,
+  schoolId = token ? undefined : 1,
 ) {
   const response = await fetch(origin + path, {
     method,
     headers: {
+      ...(schoolId !== undefined ? { "X-School-Id": String(schoolId) } : {}),
       ...(token ? { Authorization: "Bearer " + token } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
@@ -43,6 +45,7 @@ async function ok(
 }
 async function register(index: number, adminToken: string) {
   const data = {
+    schoolId: 1,
     studentId: suffix + index,
     password,
     name: "Test " + index,
@@ -76,7 +79,11 @@ async function register(index: number, adminToken: string) {
     await db.user.count({ where: { studentId: data.studentId } }),
     0,
   );
-  const credentials = { studentId: data.studentId, password };
+  const credentials = {
+    schoolId: data.schoolId,
+    studentId: data.studentId,
+    password,
+  };
   const pending = await request("/auth/login", undefined, "POST", credentials);
   assert.equal(pending.status, 403);
   assert.equal(pending.data.code, "errors.admissionPending");
@@ -181,6 +188,7 @@ const teamData = (competitionId: number, name: string, maxMember = 2) => ({
 async function run() {
   const admin = await ok("/auth/login", undefined, "POST", {
     studentId: "20259999",
+    schoolId: 1,
     password: "Demo@12345",
   });
   const [leader, otherLeader, applicant, rival] = await Promise.all([
@@ -381,6 +389,108 @@ async function run() {
     "/teams?competitionId=" + event.id + "&skill=Python",
   );
   assert.equal(filtered.total, 2);
+  // Same student number, separate admission, account, session and admin scope.
+  const otherAdmin = await ok("/auth/login", undefined, "POST", {
+    schoolId: 2,
+    studentId: "20259999",
+    password: "Demo@12345",
+  });
+  const otherApplication = await ok("/auth/register", undefined, "POST", {
+    schoolId: 2,
+    studentId: suffix + "1",
+    password,
+    name: "Other campus",
+    college: "Test",
+    major: "Test",
+    grade: "2025",
+    skillTags: ["Python"],
+    competitionExperience: "Preparing",
+    teamworkAnswer: "Testing",
+  });
+  createdAdmissions.push(otherApplication.id);
+  const admissionPath = "/admin/admissions/" + otherApplication.id + "/audit";
+  assert.equal(
+    (
+      await request(admissionPath, admin.token, "PATCH", {
+        decision: "APPROVE",
+      })
+    ).status,
+    404,
+  );
+  await ok(admissionPath, otherAdmin.token, "PATCH", { decision: "APPROVE" });
+  const otherStudent = await ok("/auth/login", undefined, "POST", {
+    schoolId: 2,
+    studentId: suffix + "1",
+    password,
+  });
+  createdUsers.push(otherStudent.user.id);
+  assert.notEqual(otherStudent.user.id, leader.user.id);
+  assert.equal(otherStudent.user.schoolId, 2);
+  assert.equal((await fetch(origin + "/competitions")).status, 400);
+  assert.equal(
+    (await request("/competitions", otherStudent.token, "GET", undefined, 1))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(
+        "/competitions?keyword=" + suffix,
+        undefined,
+        "GET",
+        undefined,
+        2,
+      )
+    ).data.total,
+    0,
+  );
+  for (const path of [
+    "/competitions/" + event.id,
+    "/teams/" + team.id,
+    "/users/" + leader.user.id,
+  ]) {
+    assert.equal((await request(path, otherAdmin.token)).status, 404);
+  }
+  assert.equal(
+    (await ok("/teams?competitionId=" + event.id, otherStudent.token)).total,
+    0,
+  );
+  assert.equal(
+    (
+      await request(
+        "/teams",
+        otherStudent.token,
+        "POST",
+        teamData(event.id, "Cross-campus"),
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await request("/applications", otherStudent.token, "POST", {
+        teamId: team.id,
+        intro: "Hello",
+        contact: "Test",
+      })
+    ).status,
+    404,
+  );
+  for (const path of [
+    "/admin/competitions/" + event.id + "/audit",
+    "/admin/recruits/" + team.recruit.id + "/audit",
+  ]) {
+    assert.equal(
+      (await request(path, otherAdmin.token, "PATCH", { decision: "APPROVE" }))
+        .status,
+      404,
+    );
+  }
+  assert.equal(
+    (await ok("/admin/competitions?keyword=" + suffix, otherAdmin.token)).total,
+    0,
+  );
+  await ok("/auth/logout", otherAdmin.token, "POST");
   const application = await ok("/applications", applicant.token, "POST", {
     teamId: team.id,
     intro: "Hello",

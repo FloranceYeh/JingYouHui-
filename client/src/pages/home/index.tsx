@@ -15,6 +15,7 @@ import {
 
 export function HomePage() {
   const user = useAuth((state) => state.user);
+  const school = useAuth((state) => state.school);
   const events = useQuery({
     queryKey: ["events", "home"],
     queryFn: () => get<Page<Competition>>("/competitions", { pageSize: 3 }),
@@ -30,8 +31,11 @@ export function HomePage() {
         <div className="max-w-2xl">
           <p className="mb-5 text-sm font-medium">
             {user
-              ? t("Discover.welcome", { name: user.name })
-              : t("Discover.community")}
+              ? t("Discover.welcome", {
+                  name: user.name,
+                  school: school?.name ?? "",
+                })
+              : t("Discover.community", { school: school?.name ?? "" })}
           </p>
           <h2 className="text-3xl leading-snug font-semibold tracking-tight sm:text-5xl sm:leading-tight">
             {t("Discover.heroFirst")}

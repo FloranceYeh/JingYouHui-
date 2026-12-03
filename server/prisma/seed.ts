@@ -13,14 +13,18 @@ async function seed() {
     type: argon2.argon2id,
   });
   const accounts = seedData.accounts;
+  const schoolId = 1; // Original demo competitions and accounts belong to AHNU.
   const users = [];
   for (const account of accounts) {
     users.push(
       await db.user.upsert({
-        where: { studentId: account.studentId },
+        where: {
+          schoolId_studentId: { schoolId, studentId: account.studentId },
+        },
         update: {},
         create: {
           ...account,
+          schoolId,
           passwordHash,
           college:
             account.studentId === "20250003"
@@ -33,6 +37,26 @@ async function seed() {
     );
   }
   const competitions = seedData.competitions;
+  const admin = accounts.find((account) => account.studentId === "20259999")!;
+  for (const otherSchoolId of [2, 3]) {
+    await db.user.upsert({
+      where: {
+        schoolId_studentId: {
+          schoolId: otherSchoolId,
+          studentId: admin.studentId,
+        },
+      },
+      update: {},
+      create: {
+        ...admin,
+        schoolId: otherSchoolId,
+        passwordHash,
+        grade: "2025",
+        college: seedData.copy.computerCollege,
+        role: "ADMIN",
+      },
+    });
+  }
   for (const entry of competitions) {
     const existing = await db.competition.findFirst({
       where: { name: entry.name, submitterId: users[3].id },
@@ -58,6 +82,7 @@ async function seed() {
       (await db.competition.create({
         data: {
           ...data,
+          schoolId,
           level: data.level as "SCHOOL" | "PROVINCE" | "NATIONAL",
           signEnd: daysFromNow(days),
           contestStart: daysFromNow(days + 7),

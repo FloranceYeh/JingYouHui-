@@ -7,9 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model School {
+  id           Int @id @default(autoincrement())
+  name         String @unique
+  users        User[]
+  admissions   AdmissionApplication[]
+  competitions Competition[]
+}
+
 model User {
   id        Int      @id @default(autoincrement())
-  studentId String   @unique
+  schoolId  Int
+  school    School @relation(fields: [schoolId], references: [id])
+  studentId String
   passwordHash String // 注册时生成 Argon2id 哈希
   name      String
   college   String
@@ -27,6 +37,7 @@ model User {
   messages     Message[]
   auditActions AuditLog[]
   sessions Session[]
+  @@unique([schoolId, studentId])
 }
 
 enum Role {
@@ -36,7 +47,9 @@ enum Role {
 
 model AdmissionApplication {
   id                    Int             @id @default(autoincrement())
-  studentId             String          @unique
+  schoolId              Int
+  school                School @relation(fields: [schoolId], references: [id])
+  studentId             String
   passwordHash          String
   name                  String
   college               String
@@ -51,6 +64,7 @@ model AdmissionApplication {
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
 
+  @@unique([schoolId, studentId])
   @@index([status, createdAt])
 }
 
@@ -62,6 +76,8 @@ enum AdmissionStatus {
 
 model Competition {
   id           Int      @id @default(autoincrement())
+  schoolId     Int
+  school       School @relation(fields: [schoolId], references: [id])
   name         String
   organizer    String
   level        Level
@@ -77,6 +93,7 @@ model Competition {
   createdAt    DateTime @default(now())
 
   teams Team[]
+  @@index([schoolId, status, createdAt])
 }
 
 enum Level {

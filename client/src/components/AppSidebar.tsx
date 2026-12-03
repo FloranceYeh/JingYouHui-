@@ -5,6 +5,7 @@ import type { Account } from "../lib/types";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { UserAvatar } from "./UserAvatar";
 import { Icon } from "./ui";
+import { useAuth } from "../lib/store";
 
 export function AppSidebar({
   user,
@@ -14,6 +15,7 @@ export function AppSidebar({
   unreadCount: number;
 }) {
   const { pathname } = useLocation();
+  const school = useAuth((state) => state.school);
   return (
     <aside className="sidebar">
       <Link className="brand" to="/" replace={isPrimaryRoute(pathname)}>
@@ -22,7 +24,7 @@ export function AppSidebar({
         </span>
         <span>
           {t("App.brand")}
-          <small>{t("ui.appShortName")}</small>
+          <small>{school?.name}</small>
         </span>
       </Link>
       <PrimaryNavigation desktop unreadCount={unreadCount} />
