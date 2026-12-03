@@ -2,6 +2,8 @@ import seedData from "../src/i18n/seed.zh-CN.json";
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
+import { copyFile, mkdir } from "node:fs/promises";
+import { basename, join } from "node:path";
 
 const db = new PrismaClient();
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86400000);
@@ -36,6 +38,21 @@ async function seed() {
       where: { name: entry.name, submitterId: users[3].id },
     });
     const { days, ...data } = entry;
+    if (entry.poster) {
+      const directory = join(__dirname, "../uploads/demo");
+      await mkdir(directory, { recursive: true });
+      const filename = basename(entry.poster);
+      await copyFile(
+        join(__dirname, "posters", filename),
+        join(directory, filename),
+      );
+      if (existing && !existing.poster) {
+        await db.competition.updateMany({
+          where: { id: existing.id, poster: null },
+          data: { poster: entry.poster },
+        });
+      }
+    }
     const event =
       existing ??
       (await db.competition.create({

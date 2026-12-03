@@ -44,6 +44,7 @@
     },
     {
       "name": "校园数字文化创意设计赛",
+      "poster": "/uploads/demo/campus-design.webp",
       "type": "DESIGN",
       "level": "SCHOOL",
       "organizer": "校团委 · 美术学院",
@@ -52,6 +53,7 @@
     },
     {
       "name": "数学建模与数据应用挑战",
+      "poster": "/uploads/demo/math-modeling.webp",
       "type": "ACADEMIC",
       "level": "PROVINCE",
       "organizer": "数学与统计学院",
