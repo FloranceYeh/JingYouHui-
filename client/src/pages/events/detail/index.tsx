@@ -2,6 +2,7 @@ import { t } from "../../../i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
+import { EventPoster } from "../../../components/EventPoster";
 import { date, eventTypes, levels, type Competition } from "../../../lib/types";
 import {
   ErrorNotice,
@@ -29,6 +30,7 @@ export function EventDetailPage() {
         selectable
       />
       <Panel className="detail-card" variant="filled">
+        <EventPoster event={event} />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
             <div className="brand-mark">

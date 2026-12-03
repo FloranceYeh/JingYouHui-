@@ -29,6 +29,7 @@ export interface AdmissionApplication {
 }
 export interface Competition {
   id: number;
+  poster: string | null;
   name: string;
   organizer: string;
   level: "SCHOOL" | "PROVINCE" | "NATIONAL";

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { M3eButton } from "@m3e/react/button";
 import { get, useCommand } from "../../../lib/api";
+import { EventPoster } from "../../../components/EventPoster";
 import {
   date,
   type Competition,
@@ -75,6 +76,7 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
               const team = recruit?.team;
               return (
                 <Panel key={item.id}>
+                  {!recruit && <EventPoster event={event} />}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="selectable-text text-xl font-semibold">
                       {team?.name ?? event.name}

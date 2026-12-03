@@ -10,12 +10,14 @@ import {
 } from "../lib/types";
 import { Go, Icon, Status, Tags } from "./ui";
 import { UserAvatar } from "./UserAvatar";
+import { EventPoster } from "./EventPoster";
 
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
   return (
     <M3eCard variant="outlined" className="h-full min-w-0">
       <div slot="content" className="flex h-full flex-col gap-4">
+        <EventPoster event={event} thumbnail />
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">
             {t(levels[event.level])} ·{" "}

@@ -1,5 +1,5 @@
 import { t } from "../../../i18n";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { useCommand } from "../../../lib/api";
@@ -17,23 +17,28 @@ export function EventSubmitPage() {
   const navigate = useNavigate();
   const [level, setLevel] = useState("SCHOOL");
   const [type, setType] = useState("PROGRAMMING");
+  const posterInput = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState("");
+  const [posterError, setPosterError] = useState("");
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    form.set("level", level);
+    form.set("type", type);
+    for (const key of ["signEnd", "contestStart"]) {
+      form.set(key, new Date(String(form.get(key))).toISOString());
+    }
+    if (!posterInput.current?.files?.length) form.delete("poster");
     command.mutate(
       {
         path: "/competitions",
-        data: {
-          name: form.get("name"),
-          organizer: form.get("organizer"),
-          level,
-          type,
-          signEnd: new Date(String(form.get("signEnd"))).toISOString(),
-          contestStart: new Date(
-            String(form.get("contestStart")),
-          ).toISOString(),
-          description: form.get("description"),
-        },
+        data: form,
       },
       { onSuccess: (competition) => navigate("/events/" + competition.id) },
     );
@@ -93,6 +98,64 @@ export function EventSubmitPage() {
           required
           maxLength={10000}
         />
+        <div className="grid justify-items-start gap-2">
+          <label htmlFor="event-poster" className="font-medium">
+            {t("Teams.poster")}
+          </label>
+          <input
+            ref={posterInput}
+            id="event-poster"
+            className="w-full cursor-pointer text-sm file:me-3 file:cursor-pointer file:rounded-full file:bg-primary-container file:px-4 file:py-2 file:text-on-primary-container"
+            type="file"
+            name="poster"
+            accept="image/png,image/jpeg,image/webp"
+            aria-describedby="poster-hint"
+            onChange={({ currentTarget }) => {
+              const file = currentTarget.files?.[0];
+              const error =
+                file && file.size > 5 * 1024 * 1024
+                  ? t("errors.posterTooLarge")
+                  : "";
+              setPosterError(error);
+              currentTarget.setCustomValidity(error);
+              if (error) currentTarget.reportValidity();
+              setPreview(file && !error ? URL.createObjectURL(file) : "");
+            }}
+          />
+          <p id="poster-hint" className="muted text-sm">
+            {t("Teams.posterHint")}
+          </p>
+          {posterError && (
+            <p
+              className="text-sm text-[var(--md-sys-color-error)]"
+              role="alert"
+            >
+              {posterError}
+            </p>
+          )}
+          {preview && (
+            <img
+              className="max-h-64 max-w-full rounded-xl object-contain"
+              src={preview}
+              alt={t("Teams.posterPreview")}
+            />
+          )}
+          {(preview || posterError) && (
+            <M3eButton
+              type="button"
+              variant="text"
+              onClick={() => {
+                const input = posterInput.current!;
+                input.value = "";
+                input.setCustomValidity("");
+                setPosterError("");
+                setPreview("");
+              }}
+            >
+              {t("Teams.removePoster")}
+            </M3eButton>
+          )}
+        </div>
         <ErrorNotice error={command.error} />
         <div className="flex flex-wrap gap-3">
           <M3eButton
