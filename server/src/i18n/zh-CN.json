@@ -28,6 +28,8 @@
     "userMissing": "用户不存在",
     "messageMissing": "消息不存在",
     "avatarRequired": "请选择头像文件",
+    "posterType": "海报仅支持 PNG、JPEG 或 WebP",
+    "posterTooLarge": "海报大小不能超过 5 MB",
     "avatarType": "头像仅支持 PNG、JPEG 或 WebP",
     "avatarTooLarge": "头像大小不能超过 2 MB",
     "recordMissing": "记录不存在",

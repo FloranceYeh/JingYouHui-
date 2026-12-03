@@ -1,5 +1,7 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
+import { unlink } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 
@@ -7,6 +9,7 @@ const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
 const createdUsers: number[] = [];
 const createdEvents: number[] = [];
+const createdPosters: string[] = [];
 const createdAdmissions: number[] = [];
 const suffix = String(Date.now());
 const password = "Test@12345";
@@ -269,7 +272,7 @@ async function run() {
     400,
   );
 
-  const event = await ok("/competitions", leader.token, "POST", {
+  const eventData = {
     name: "Integration " + suffix,
     organizer: "Test",
     level: "SCHOOL",
@@ -277,8 +280,55 @@ async function run() {
     signEnd: new Date(Date.now() + 86400000).toISOString(),
     contestStart: new Date(Date.now() + 172800000).toISOString(),
     description: "Test",
-  });
+  };
+  const plainEvent = await ok("/competitions", leader.token, "POST", eventData);
+  createdEvents.push(plainEvent.id);
+  assert.equal(plainEvent.poster, null);
+  const submitPoster = (poster: Blob) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(eventData)) form.set(key, value);
+    form.set("poster", poster, "poster.png");
+    return fetch(origin + "/competitions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + leader.token },
+      body: form,
+    });
+  };
+  for (const [blob, status, code] of [
+    [new Blob(["text"], { type: "image/png" }), 400, "errors.posterType"],
+    [
+      new Blob([new Uint8Array(5 * 1024 * 1024 + 1)]),
+      413,
+      "errors.posterTooLarge",
+    ],
+  ] as const) {
+    const rejected = await submitPoster(blob);
+    const error = await rejected.json();
+    assert.equal(rejected.status, status, JSON.stringify(error));
+    assert.equal(error.code, code);
+  }
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Nt8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  const uploaded = await submitPoster(new Blob([png], { type: "image/png" }));
+  assert.equal(uploaded.status, 201);
+  const event = await uploaded.json();
   createdEvents.push(event.id);
+  assert.match(event.poster, /^\/uploads\/[\da-f-]+\.png$/);
+  createdPosters.push(basename(event.poster));
+  const reviewQueue = await ok(
+    "/admin/competitions?status=PENDING&keyword=" + suffix,
+    admin.token,
+  );
+  assert.equal(
+    reviewQueue.items.find((item: { id: number }) => item.id === event.id)
+      ?.poster,
+    event.poster,
+  );
+  const image = await fetch(new URL(event.poster, origin));
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
   assert.equal((await request("/competitions/" + event.id)).status, 404);
   assert.equal(
     (
@@ -294,7 +344,13 @@ async function run() {
   await ok("/admin/competitions/" + event.id + "/audit", admin.token, "PATCH", {
     decision: "APPROVE",
   });
-  await ok("/competitions/" + event.id);
+  assert.equal((await ok("/competitions/" + event.id)).poster, event.poster);
+  const published = await ok("/competitions?keyword=" + suffix);
+  assert.equal(
+    published.items.find((item: { id: number }) => item.id === event.id)
+      ?.poster,
+    event.poster,
+  );
 
   const [team, otherTeam] = await Promise.all([
     ok("/teams", leader.token, "POST", teamData(event.id, "One")),
@@ -551,6 +607,7 @@ async function cleanup() {
     db.competition.deleteMany({ where: { id: { in: createdEvents } } }),
     db.user.deleteMany({ where: { id: { in: createdUsers } } }),
   ]);
+  for (const poster of createdPosters) await unlink(join("uploads", poster));
 }
 run()
   .catch((error) => {

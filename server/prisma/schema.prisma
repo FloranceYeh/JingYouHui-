@@ -69,6 +69,7 @@ model Competition {
   signEnd      DateTime // 报名截止
   contestStart DateTime
   description  String   @db.Text
+  poster       String?
   status       AuditStatus @default(PENDING)
   rejectReason String?
   submitterId  Int

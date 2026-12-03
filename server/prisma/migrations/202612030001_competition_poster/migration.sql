@@ -1,0 +1,1 @@
+ALTER TABLE `Competition` ADD COLUMN `poster` VARCHAR(191) NULL;

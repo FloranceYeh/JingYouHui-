@@ -47,6 +47,29 @@ import {
   teamSchema,
 } from "./validation";
 
+async function withUploadedImage<T>(
+  file: Express.Multer.File,
+  typeError: string,
+  save: (path: string) => Promise<T>,
+): Promise<T> {
+  const { fileTypeFromBuffer } = await import("file-type");
+  const type = await fileTypeFromBuffer(file.buffer).catch(() => undefined);
+  if (!type || !["image/png", "image/jpeg", "image/webp"].includes(type.mime)) {
+    throw new BadRequestException(typeError);
+  }
+  const directory = join(process.cwd(), "uploads");
+  const filename = randomUUID() + "." + type.ext;
+  const destination = join(directory, filename);
+  await mkdir(directory, { recursive: true });
+  await writeFile(destination, file.buffer);
+  try {
+    return await save("/uploads/" + filename);
+  } catch (error) {
+    await unlink(destination);
+    throw error;
+  }
+}
+
 @ApiTags(t("docs.account"))
 @Controller("auth")
 export class AuthController {
@@ -115,11 +138,22 @@ export class CompetitionsController {
     return this.community.competitions(parse(querySchema, query));
   }
   @Post()
-  create(@Req() req: AuthRequest, @Body() body: unknown) {
-    return this.community.createCompetition(
-      req.user!,
-      parse(competitionSchema, body),
-    );
+  @UseInterceptors(
+    FileInterceptor("poster", {
+      limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 7 },
+    }),
+  )
+  create(
+    @Req() req: AuthRequest,
+    @Body() body: unknown,
+    @UploadedFile() poster?: Express.Multer.File,
+  ) {
+    const data = parse(competitionSchema, body);
+    const save = (path?: string) =>
+      this.community.createCompetition(req.user!, data, path);
+    return poster
+      ? withUploadedImage(poster, "errors.posterType", save)
+      : save();
   }
   @Public()
   @Get(":id/teams")
@@ -326,29 +360,12 @@ export class UploadController {
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException("errors.avatarRequired");
-    // Inspect file signatures as the client-provided MIME type is untrusted.
-    const { fileTypeFromBuffer } = await import("file-type");
-    const type = await fileTypeFromBuffer(file.buffer);
-    if (
-      !type ||
-      !["image/png", "image/jpeg", "image/webp"].includes(type.mime)
-    ) {
-      throw new BadRequestException("errors.avatarType");
-    }
-    const filename = randomUUID() + "." + type.ext;
-    const directory = join(process.cwd(), "uploads");
-    await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, filename), file.buffer);
-    const avatar = "/uploads/" + filename;
-    try {
+    return withUploadedImage(file, "errors.avatarType", async (avatar) => {
       await this.db.user.update({
         where: { id: req.user!.id },
         data: { avatar },
       });
-    } catch (error) {
-      await unlink(join(directory, filename));
-      throw error;
-    }
-    return { avatar };
+      return { avatar };
+    });
   }
 }

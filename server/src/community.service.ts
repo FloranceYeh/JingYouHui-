@@ -179,10 +179,15 @@ export class CommunityService {
     return competition;
   }
 
-  createCompetition(user: Account, data: z.infer<typeof competitionSchema>) {
+  createCompetition(
+    user: Account,
+    data: z.infer<typeof competitionSchema>,
+    poster?: string,
+  ) {
     return this.db.competition.create({
       data: {
         ...data,
+        poster,
         signEnd: new Date(data.signEnd),
         contestStart: new Date(data.contestStart),
         submitterId: user.id,

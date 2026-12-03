@@ -47,7 +47,11 @@ class ErrorFilter implements ExceptionFilter {
         401: "errors.loginRequired",
         403: "errors.adminRequired",
         404: "errors.recordMissing",
-        413: "errors.avatarTooLarge",
+        413:
+          host.switchToHttp().getRequest().route?.path?.replace(/\/$/, "") ===
+          "/api/competitions"
+            ? "errors.posterTooLarge"
+            : "errors.avatarTooLarge",
       };
       const code =
         typeof raw.code === "string"
@@ -55,16 +59,11 @@ class ErrorFilter implements ExceptionFilter {
           : raw.message?.startsWith("errors.")
             ? raw.message
             : (fallbackCodes[error.getStatus()] ?? "errors.unavailable");
-      response
-        .status(error.getStatus())
-        .json({
-          ...raw,
-          code,
-          message: t(
-            code,
-            (raw.params ?? {}) as Record<string, string | number>,
-          ),
-        });
+      response.status(error.getStatus()).json({
+        ...raw,
+        code,
+        message: t(code, (raw.params ?? {}) as Record<string, string | number>),
+      });
       return;
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
