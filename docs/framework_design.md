@@ -59,7 +59,7 @@
 | 审核入站申请/赛事/招募/成果/分享内容 | ❌                       | ❌                         | ✅     |
 | 用户封禁/标签管理                    | ❌                       | ❌                         | ✅     |
 
-> **队长不是全局角色**。队伍的 `leaderId` 是队长身份唯一来源，创建队伍时创建者同时写入成员关系。队长权限按当前队伍校验，一个用户可以同时是 A 队队长、B 队普通成员。管理员是全局角色。
+> **队长不是全局角色**。队伍的 `leaderId` 是队长身份唯一来源，创建队伍时创建者同时写入成员关系。队长权限按当前队伍校验，一个用户可以同时是 A 队队长、B 队普通成员。校内管理员按获授权的条目管理本校资源。超级管理员可在顶栏切换学校、管理各校资源及代审入队申请，并可为所选学校的用户分配或撤销管理员权限。
 
 ---
 
@@ -178,6 +178,7 @@ model User {
   avatar      String?
   skillTags   Json?    // 技能标签数组，筛选频繁时改为 UserSkill 关联表
   bio         String?  // 个人简介
+  permissions Json?  // 校内管理员获授权的操作条目
   role        Role     @default(STUDENT)
   status      Status   @default(ACTIVE)
   createdAt   DateTime @default(now())
@@ -199,6 +200,7 @@ model User {
 enum Role {
   STUDENT
   ADMIN
+  SUPER_ADMIN
 }
 
 enum Status {

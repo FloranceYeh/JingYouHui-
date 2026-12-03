@@ -14,7 +14,7 @@ export function AuthGuard({ admin = false }: { admin?: boolean }) {
         replace
       />
     );
-  if (admin && user.role !== "ADMIN")
+  if (admin && user.role === "STUDENT")
     return <Empty title={t("App.adminRequired")} />;
   return <Outlet />;
 }

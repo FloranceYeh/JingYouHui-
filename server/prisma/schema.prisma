@@ -27,6 +27,7 @@ model User {
   grade     String
   avatar    String?
   skillTags Json?    // 技能标签数组
+  permissions Json?
   role      Role     @default(STUDENT)
   disabled  Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -44,6 +45,7 @@ model User {
 enum Role {
   STUDENT
   ADMIN
+  SUPER_ADMIN
 }
 
 model AdmissionApplication {

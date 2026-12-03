@@ -47,6 +47,24 @@ export const admissionAuditSchema = z
     message: "validation.rejectReason",
     path: ["reason"],
   });
+export const adminPermissions = [
+  "ADMISSIONS",
+  "COMPETITION_REVIEW",
+  "COMPETITION_EDIT",
+  "RECRUITS",
+  "TEAMS",
+  "USER_PROFILE",
+  "USER_ACCESS",
+] as const;
+export type AdminPermission = (typeof adminPermissions)[number];
+export const permissionSchema = z
+  .object({
+    permissions: z
+      .array(z.enum(adminPermissions))
+      .max(adminPermissions.length)
+      .transform((values) => [...new Set(values)]),
+  })
+  .strict();
 export const accessSchema = z.object({ disabled: z.boolean() }).strict();
 export const competitionEditSchema = z
   .object({

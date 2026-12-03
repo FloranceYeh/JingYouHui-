@@ -1,3 +1,4 @@
+import { SchoolMenu } from "./SchoolMenu";
 import type { Ref } from "react";
 import {
   Link,
@@ -90,7 +91,8 @@ export function AppTopBar({
         {!user && (
           <TopBarLink to="/schools" icon="school" label={t("School.change")} />
         )}
-        {user?.role === "ADMIN" && (
+        {user?.role === "SUPER_ADMIN" && <SchoolMenu />}
+        {user && user.role !== "STUDENT" && (
           <TopBarLink
             to="/admin/dashboard"
             icon="admin_panel_settings"

@@ -8,7 +8,7 @@ import {
 import { Cron } from "@nestjs/schedule";
 import { Prisma, Role } from "@prisma/client";
 import type { z } from "zod";
-import { Account, publicUserSelect } from "./auth";
+import { Account, canManage, publicUserSelect } from "./auth";
 import { PrismaService } from "./prisma.service";
 import { t } from "./i18n";
 import {
@@ -175,7 +175,7 @@ export class CommunityService {
       !competition ||
       (competition.status !== "APPROVED" &&
         competition.submitterId !== user?.id &&
-        user?.role !== Role.ADMIN)
+        !canManage(user, "COMPETITION_EDIT", "COMPETITION_REVIEW"))
     ) {
       throw new NotFoundException("errors.competitionHidden");
     }
@@ -184,6 +184,7 @@ export class CommunityService {
 
   createCompetition(
     user: Account,
+    schoolId: number,
     data: z.infer<typeof competitionSchema>,
     poster?: string,
   ) {
@@ -194,7 +195,7 @@ export class CommunityService {
         signEnd: new Date(data.signEnd),
         contestStart: new Date(data.contestStart),
         submitterId: user.id,
-        schoolId: user.schoolId,
+        schoolId,
       },
     });
   }
@@ -264,17 +265,17 @@ export class CommunityService {
       !this.isPublicTeam(team) &&
       !isMember &&
       team.leaderId !== user?.id &&
-      user?.role !== Role.ADMIN
+      !canManage(user, "TEAMS", "RECRUITS")
     ) {
       throw new NotFoundException("errors.teamHidden");
     }
     return team;
   }
 
-  createTeam(user: Account, data: TeamInput) {
+  createTeam(user: Account, schoolId: number, data: TeamInput) {
     return this.inCompetition(data.competitionId, async (tx) => {
       const competition = await tx.competition.findUniqueOrThrow({
-        where: { id: data.competitionId, schoolId: user.schoolId },
+        where: { id: data.competitionId, schoolId },
       });
       this.competitionOpen(competition);
       await this.assertNoTeam(tx, data.competitionId, user.id);
@@ -291,11 +292,16 @@ export class CommunityService {
     });
   }
 
-  async updateTeam(id: number, user: Account, data: TeamEditInput) {
+  async updateTeam(
+    id: number,
+    user: Account,
+    schoolId: number,
+    data: TeamEditInput,
+  ) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id, user.schoolId);
-      const admin = user.role === Role.ADMIN;
+      const team = await this.getTeam(tx, id, schoolId);
+      const admin = canManage(user, "TEAMS");
       if (!admin) {
         this.leader(team, user.id);
         this.competitionOpen(team.competition);
@@ -332,10 +338,10 @@ export class CommunityService {
     });
   }
 
-  async resubmitRecruit(id: number, user: Account) {
+  async resubmitRecruit(id: number, user: Account, schoolId: number) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id, user.schoolId);
+      const team = await this.getTeam(tx, id, schoolId);
       this.leader(team, user.id);
       this.competitionOpen(team.competition);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
@@ -352,10 +358,10 @@ export class CommunityService {
     });
   }
 
-  async quit(id: number, user: Account) {
+  async quit(id: number, user: Account, schoolId: number) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id, user.schoolId);
+      const team = await this.getTeam(tx, id, schoolId);
       if (team.leaderId === user.id)
         throw new ConflictException("errors.leaderMustDissolve");
       const membership = team.members.find(
@@ -389,11 +395,11 @@ export class CommunityService {
     });
   }
 
-  async dissolve(id: number, user: Account) {
+  async dissolve(id: number, user: Account, schoolId: number) {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, id, user.schoolId);
-      if (user.role !== Role.ADMIN) this.leader(team, user.id);
+      const team = await this.getTeam(tx, id, schoolId);
+      if (!canManage(user, "TEAMS")) this.leader(team, user.id);
       if (team.status === "DISSOLVED") return { success: true };
       await tx.team.update({ where: { id }, data: { status: "DISSOLVED" } });
       await tx.teamMember.deleteMany({ where: { teamId: id } });
@@ -411,7 +417,7 @@ export class CommunityService {
   }
 
   async apply(user: Account, data: z.infer<typeof applicationSchema>) {
-    if (user.role === Role.ADMIN)
+    if (user.role !== Role.STUDENT)
       throw new ForbiddenException("errors.studentOnly");
     const competitionId = await this.competitionForTeam(data.teamId);
     return this.inCompetition(competitionId, async (tx) => {
@@ -464,14 +470,16 @@ export class CommunityService {
     return this.listApplications({ userId });
   }
 
-  async teamApplications(teamId: number, user: Account) {
-    this.leader(await this.getTeam(this.db, teamId, user.schoolId), user.id);
+  async teamApplications(teamId: number, user: Account, schoolId: number) {
+    const team = await this.getTeam(this.db, teamId, schoolId);
+    if (user.role !== Role.SUPER_ADMIN) this.leader(team, user.id);
     return this.listApplications({ teamId });
   }
 
   async decideApplication(
     id: number,
     user: Account,
+    schoolId: number,
     data: ApplicationDecision,
   ) {
     const record = await this.db.application.findUnique({
@@ -484,8 +492,8 @@ export class CommunityService {
       const application = await tx.application.findUniqueOrThrow({
         where: { id },
       });
-      const team = await this.getTeam(tx, application.teamId, user.schoolId);
-      this.leader(team, user.id);
+      const team = await this.getTeam(tx, application.teamId, schoolId);
+      if (user.role !== Role.SUPER_ADMIN) this.leader(team, user.id);
       if (application.status !== "PENDING")
         throw new ConflictException("errors.applicationProcessed");
       if (applicationEndReason(team, new Date()))
@@ -554,10 +562,15 @@ export class CommunityService {
     return { items, total, page: query.page, pageSize: query.pageSize };
   }
 
-  auditCompetition(id: number, user: Account, data: AuditInput) {
+  auditCompetition(
+    id: number,
+    user: Account,
+    schoolId: number,
+    data: AuditInput,
+  ) {
     return this.inCompetition(id, async (tx) => {
       const competition = await tx.competition.findUniqueOrThrow({
-        where: { id, schoolId: user.schoolId },
+        where: { id, schoolId },
       });
       if (data.decision === "APPROVE")
         this.competitionOpen({ ...competition, status: "APPROVED" });
@@ -600,7 +613,12 @@ export class CommunityService {
     });
   }
 
-  async auditRecruit(id: number, user: Account, data: AuditInput) {
+  async auditRecruit(
+    id: number,
+    user: Account,
+    schoolId: number,
+    data: AuditInput,
+  ) {
     const recruit = await this.db.recruit.findUnique({
       where: { id },
       select: { teamId: true },
@@ -608,7 +626,7 @@ export class CommunityService {
     if (!recruit) throw new NotFoundException("errors.recruitMissing");
     const competitionId = await this.competitionForTeam(recruit.teamId);
     return this.inCompetition(competitionId, async (tx) => {
-      const team = await this.getTeam(tx, recruit.teamId, user.schoolId);
+      const team = await this.getTeam(tx, recruit.teamId, schoolId);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
         throw new ConflictException("errors.teamEnded");
       if (data.decision === "APPROVE") this.competitionOpen(team.competition);

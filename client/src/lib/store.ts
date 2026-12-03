@@ -19,7 +19,14 @@ export const useAuth = create<AuthState>()(
       school: null,
       selectSchool: (school) => set({ school }),
       setSession: (token, user) => set({ token, user, school: user.school }),
-      setUser: (user) => set({ user, school: user.school }),
+      setUser: (user) =>
+        set((state) => ({
+          user,
+          school:
+            user.role === "SUPER_ADMIN"
+              ? (state.school ?? user.school)
+              : user.school,
+        })),
       clear: () => set({ token: null, user: null }),
     }),
     { name: "ccc-demo-session" },

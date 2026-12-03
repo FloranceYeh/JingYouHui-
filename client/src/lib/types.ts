@@ -14,9 +14,30 @@ export interface PublicUser {
   avatar: string | null;
   skillTags: string[] | null;
 }
+export const adminPermissions = [
+  "ADMISSIONS",
+  "COMPETITION_REVIEW",
+  "COMPETITION_EDIT",
+  "RECRUITS",
+  "TEAMS",
+  "USER_PROFILE",
+  "USER_ACCESS",
+] as const;
+export type AdminPermission = (typeof adminPermissions)[number];
+export function canManage(
+  user: Account | null,
+  ...permissions: AdminPermission[]
+) {
+  return (
+    user?.role === "SUPER_ADMIN" ||
+    (user?.role === "ADMIN" &&
+      permissions.some((permission) => user.permissions?.includes(permission)))
+  );
+}
 export interface Account extends PublicUser {
   studentId: string;
-  role: "STUDENT" | "ADMIN";
+  role: "STUDENT" | "ADMIN" | "SUPER_ADMIN";
+  permissions: AdminPermission[] | null;
 }
 export interface AdmissionApplication {
   id: number;

@@ -62,6 +62,8 @@
     }
   ],
   "copy": {
+    "superAdmin": "站点超级管理员",
+    "siteManagement": "站点管理",
     "computerCollege": "计算机与信息学院",
     "artCollege": "美术学院",
     "programmingTeam": "不止 AC",

@@ -113,12 +113,13 @@ export class AdmissionService {
   async review(
     id: number,
     actor: Account,
+    schoolId: number,
     data: z.infer<typeof admissionAuditSchema>,
   ) {
     return this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM AdmissionApplication WHERE id = ${id} AND schoolId = ${actor.schoolId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM AdmissionApplication WHERE id = ${id} AND schoolId = ${schoolId} FOR UPDATE`;
       const application = await tx.admissionApplication.findUnique({
-        where: { id, schoolId: actor.schoolId },
+        where: { id, schoolId },
       });
       if (!application) throw new NotFoundException("errors.admissionMissing");
       if (application.status !== "PENDING") {

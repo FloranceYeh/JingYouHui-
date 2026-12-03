@@ -491,6 +491,107 @@ async function run() {
     0,
   );
   const accountPath = "/admin/users/" + otherStudent.user.id;
+  const root = await db.user.create({
+    data: {
+      schoolId: 1,
+      studentId: suffix + "9",
+      name: "Test site administrator",
+      college: "Test",
+      major: "Test",
+      grade: "2025",
+      role: "SUPER_ADMIN",
+      passwordHash: await argon2.hash(password),
+    },
+  });
+  createdUsers.push(root.id);
+  const site = await ok("/auth/login", undefined, "POST", {
+    schoolId: 1,
+    studentId: root.studentId,
+    password,
+  });
+  const grants = accountPath + "/permissions";
+  const editOnly = { permissions: ["COMPETITION_EDIT"] };
+  assert.equal(
+    (await request(grants, otherAdmin.token, "PATCH", editOnly)).status,
+    403,
+  );
+  assert.equal(
+    (await request(grants, site.token, "PATCH", editOnly, 1)).status,
+    404,
+  );
+  assert.equal(
+    (
+      await request(
+        grants,
+        site.token,
+        "PATCH",
+        { permissions: ["SUPER_ADMIN"] },
+        2,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await request(grants, site.token, "PATCH", editOnly, 2)).data.role,
+    "ADMIN",
+  );
+  assert.equal(
+    (await request("/auth/me", site.token, "GET", undefined, 2)).data.schoolId,
+    1,
+  );
+  assert.equal(
+    (await request("/admin/users", site.token, "GET", undefined, 2147483647))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await request("/admin/competitions", otherStudent.token)).status,
+    200,
+  );
+  assert.equal(
+    (
+      await request(
+        "/admin/competitions/1/audit",
+        otherStudent.token,
+        "PATCH",
+        { decision: "APPROVE" },
+      )
+    ).status,
+    403,
+  );
+  assert.equal((await request("/admin/users", otherStudent.token)).status, 403);
+  assert.equal(
+    (
+      await request(
+        "/admin/competitions",
+        otherStudent.token,
+        "GET",
+        undefined,
+        1,
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(
+        "/admin/users/" + root.id + "/permissions",
+        site.token,
+        "PATCH",
+        { permissions: [] },
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await request(grants, site.token, "PATCH", { permissions: [] }, 2)).data
+      .role,
+    "STUDENT",
+  );
+  assert.equal(
+    (await request("/admin/competitions", otherStudent.token)).status,
+    403,
+  );
   const profileEdit = {
     name: "Campus directory test",
     college: "Design",

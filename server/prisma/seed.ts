@@ -5,6 +5,8 @@ import * as argon2 from "argon2";
 import { copyFile, mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 
+import { adminPermissions } from "../src/validation";
+
 const db = new PrismaClient();
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86400000);
 
@@ -14,6 +16,34 @@ async function seed() {
   });
   const accounts = seedData.accounts;
   const schoolId = 1; // Original demo competitions and accounts belong to AHNU.
+  if (process.env.SUPER_ADMIN_PASSWORD) {
+    const studentId = "20260000";
+    const where = { schoolId_studentId: { schoolId, studentId } };
+    const existing = await db.user.findUnique({ where });
+    if (existing && existing.role !== "SUPER_ADMIN")
+      throw new Error(
+        "Super administrator student ID already belongs to another account",
+      );
+    if (!existing) {
+      const password = process.env.SUPER_ADMIN_PASSWORD;
+      if (password.length < 12 || password.length > 128)
+        throw new Error(
+          "SUPER_ADMIN_PASSWORD must contain 12 to 128 characters",
+        );
+      await db.user.create({
+        data: {
+          studentId,
+          schoolId,
+          role: "SUPER_ADMIN",
+          name: seedData.copy.superAdmin,
+          passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+          college: seedData.copy.siteManagement,
+          major: seedData.copy.siteManagement,
+          grade: "2026",
+        },
+      });
+    }
+  }
   const users = [];
   for (const account of accounts) {
     users.push(
@@ -31,6 +61,8 @@ async function seed() {
               ? seedData.copy.artCollege
               : seedData.copy.computerCollege,
           grade: "2025",
+          permissions:
+            account.studentId === "20259999" ? [...adminPermissions] : [],
           role: account.studentId === "20259999" ? "ADMIN" : "STUDENT",
         },
       }),
@@ -53,6 +85,7 @@ async function seed() {
         passwordHash,
         grade: "2025",
         college: seedData.copy.computerCollege,
+        permissions: [...adminPermissions],
         role: "ADMIN",
       },
     });

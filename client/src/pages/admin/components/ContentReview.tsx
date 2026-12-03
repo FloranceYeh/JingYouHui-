@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { M3eButton } from "@m3e/react/button";
+import { useAuth } from "../../../lib/store";
+import { canManage } from "../../../lib/types";
 import { get, useCommand } from "../../../lib/api";
 import { EventPoster } from "../../../components/EventPoster";
 import {
@@ -33,6 +35,11 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
   const [page, setPage] = useState(1);
   const [reasons, setReasons] = useState<Record<number, string>>({});
   const command = useCommand();
+  const user = useAuth((state) => state.user);
+  const canReview = canManage(
+    user,
+    recruits ? "RECRUITS" : "COMPETITION_REVIEW",
+  );
   const kind = recruits ? "recruits" : "competitions";
   const result = useQuery({
     queryKey: ["admin", kind, status, page, keyword],
@@ -117,16 +124,18 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
                     </p>
                   </div>
                 )}
-                <Field
-                  label={t("Admin.reason")}
-                  value={reasons[item.id] ?? ""}
-                  maxLength={500}
-                  onChange={(input) =>
-                    setReasons({ ...reasons, [item.id]: input.target.value })
-                  }
-                />
+                {canReview && (
+                  <Field
+                    label={t("Admin.reason")}
+                    value={reasons[item.id] ?? ""}
+                    maxLength={500}
+                    onChange={(input) =>
+                      setReasons({ ...reasons, [item.id]: input.target.value })
+                    }
+                  />
+                )}
                 <div className="mt-4 flex flex-wrap gap-3">
-                  {!recruit && (
+                  {!recruit && canManage(user, "COMPETITION_EDIT") && (
                     <Go
                       to={"/admin/competitions/" + item.id + "/edit"}
                       variant="tonal"
@@ -134,53 +143,54 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
                       {t("Admin.editEvent")}
                     </Go>
                   )}
-                  {[
-                    {
-                      decision: "APPROVE",
-                      label: t("Admin.approve"),
-                      variant: "filled",
-                    },
-                    {
-                      decision: "REJECT",
-                      label: t("Admin.reject"),
-                      variant: "outlined",
-                    },
-                    {
-                      decision: "OFFLINE",
-                      label: t("Admin.takeOffline"),
-                      variant: "text",
-                    },
-                  ]
-                    .filter(
-                      (action) =>
-                        action.decision !== "APPROVE" ||
-                        reviewStatus !== "APPROVED",
-                    )
-                    .map((action) => (
-                      <M3eButton
-                        key={action.decision}
-                        variant={
-                          action.variant as "filled" | "outlined" | "text"
-                        }
-                        disabled={
-                          command.isPending ||
-                          (action.decision !== "APPROVE" &&
-                            !reasons[item.id]?.trim())
-                        }
-                        onClick={() =>
-                          command.mutate({
-                            path: "/admin/" + kind + "/" + item.id + "/audit",
-                            method: "PATCH",
-                            data: {
-                              decision: action.decision,
-                              reason: reasons[item.id] || undefined,
-                            },
-                          })
-                        }
-                      >
-                        {action.label}
-                      </M3eButton>
-                    ))}
+                  {canReview &&
+                    [
+                      {
+                        decision: "APPROVE",
+                        label: t("Admin.approve"),
+                        variant: "filled",
+                      },
+                      {
+                        decision: "REJECT",
+                        label: t("Admin.reject"),
+                        variant: "outlined",
+                      },
+                      {
+                        decision: "OFFLINE",
+                        label: t("Admin.takeOffline"),
+                        variant: "text",
+                      },
+                    ]
+                      .filter(
+                        (action) =>
+                          action.decision !== "APPROVE" ||
+                          reviewStatus !== "APPROVED",
+                      )
+                      .map((action) => (
+                        <M3eButton
+                          key={action.decision}
+                          variant={
+                            action.variant as "filled" | "outlined" | "text"
+                          }
+                          disabled={
+                            command.isPending ||
+                            (action.decision !== "APPROVE" &&
+                              !reasons[item.id]?.trim())
+                          }
+                          onClick={() =>
+                            command.mutate({
+                              path: "/admin/" + kind + "/" + item.id + "/audit",
+                              method: "PATCH",
+                              data: {
+                                decision: action.decision,
+                                reason: reasons[item.id] || undefined,
+                              },
+                            })
+                          }
+                        >
+                          {action.label}
+                        </M3eButton>
+                      ))}
                 </div>
               </Panel>
             );

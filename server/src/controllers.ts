@@ -44,6 +44,7 @@ import {
   competitionSchema,
   adminCompetitionEditSchema,
   accessSchema,
+  permissionSchema,
   decisionSchema,
   loginSchema,
   profileSchema,
@@ -166,7 +167,7 @@ export class CompetitionsController {
   ) {
     const data = parse(competitionSchema, body);
     const save = (path?: string) =>
-      this.community.createCompetition(req.user!, data, path);
+      this.community.createCompetition(req.user!, req.schoolId, data, path);
     return poster
       ? withUploadedImage(poster, "errors.posterType", save)
       : save();
@@ -207,7 +208,11 @@ export class TeamsController {
   }
   @Post()
   create(@Req() req: AuthRequest, @Body() body: unknown) {
-    return this.community.createTeam(req.user!, parse(teamSchema, body));
+    return this.community.createTeam(
+      req.user!,
+      req.schoolId,
+      parse(teamSchema, body),
+    );
   }
   @SchoolPublic()
   @Get(":id")
@@ -223,20 +228,21 @@ export class TeamsController {
     return this.community.updateTeam(
       id,
       req.user!,
+      req.schoolId,
       parse(teamEditSchema, body),
     );
   }
   @Post(":id/recruit")
   recruit(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.resubmitRecruit(id, req.user!);
+    return this.community.resubmitRecruit(id, req.user!, req.schoolId);
   }
   @Post(":id/quit")
   quit(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.quit(id, req.user!);
+    return this.community.quit(id, req.user!, req.schoolId);
   }
   @Post(":id/dissolve")
   dissolve(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.dissolve(id, req.user!);
+    return this.community.dissolve(id, req.user!, req.schoolId);
   }
 }
 
@@ -256,7 +262,7 @@ export class ApplicationsController {
   }
   @Get("team/:id")
   team(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.teamApplications(id, req.user!);
+    return this.community.teamApplications(id, req.user!, req.schoolId);
   }
   @Patch(":id")
   decide(
@@ -267,6 +273,7 @@ export class ApplicationsController {
     return this.community.decideApplication(
       id,
       req.user!,
+      req.schoolId,
       parse(decisionSchema, body),
     );
   }
@@ -320,6 +327,7 @@ export class AdminController {
     @Inject(CommunityService) private readonly community: CommunityService,
     @Inject(AdmissionService) private readonly admissions: AdmissionService,
   ) {}
+  @Admin("USER_PROFILE", "USER_ACCESS")
   @Get("users")
   async users(@Req() req: AuthRequest, @Query() query: unknown) {
     const { keyword, page, pageSize } = parse(querySchema, query);
@@ -344,6 +352,21 @@ export class AdminController {
     ]);
     return { items, total, page, pageSize };
   }
+  // The class-level @Admin() with no delegated permissions requires SUPER_ADMIN.
+  @Patch("users/:id/permissions")
+  setPermissions(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    const { permissions } = parse(permissionSchema, body);
+    return this.db.user.update({
+      where: { id, schoolId: req.schoolId, role: { not: "SUPER_ADMIN" } },
+      data: { role: permissions.length ? "ADMIN" : "STUDENT", permissions },
+      select: accountSelect,
+    });
+  }
+  @Admin("USER_PROFILE")
   @Patch("users/:id")
   editUser(
     @Req() req: AuthRequest,
@@ -351,11 +374,17 @@ export class AdminController {
     @Body() body: unknown,
   ) {
     return this.db.user.update({
-      where: { id, schoolId: req.schoolId },
+      where: {
+        id,
+        schoolId: req.schoolId,
+        role:
+          req.user!.role === "SUPER_ADMIN" ? undefined : { not: "SUPER_ADMIN" },
+      },
       data: parse(profileSchema, body),
       select: accountSelect,
     });
   }
+  @Admin("USER_ACCESS")
   @Patch("users/:id/access")
   setAccess(
     @Req() req: AuthRequest,
@@ -364,11 +393,15 @@ export class AdminController {
   ) {
     const { disabled } = parse(accessSchema, body);
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM User WHERE id = ${id} AND schoolId = ${req.schoolId} FOR UPDATE`;
       const target = await tx.user.findUniqueOrThrow({
         where: { id, schoolId: req.schoolId },
         select: { role: true },
       });
-      if (target.role === "ADMIN")
+      if (
+        target.role === "SUPER_ADMIN" ||
+        (target.role === "ADMIN" && req.user!.role !== "SUPER_ADMIN")
+      )
         throw new ForbiddenException("errors.adminAccountAccess");
       const user = await tx.user.update({
         where: { id, schoolId: req.schoolId },
@@ -379,10 +412,12 @@ export class AdminController {
       return user;
     });
   }
+  @Admin("TEAMS")
   @Get("teams")
   teams(@Req() req: AuthRequest, @Query() query: unknown) {
     return this.community.teams(req.schoolId, parse(querySchema, query), true);
   }
+  @Admin("COMPETITION_EDIT")
   @Patch("competitions/:id")
   @UseInterceptors(competitionPosterUpload)
   async editCompetition(
@@ -413,6 +448,7 @@ export class AdminController {
     }
     return event;
   }
+  @Admin("ADMISSIONS")
   @Get("admissions")
   admissionsList(@Req() req: AuthRequest, @Query() query: unknown) {
     return this.admissions.list(
@@ -420,6 +456,7 @@ export class AdminController {
       parse(admissionQuerySchema, query),
     );
   }
+  @Admin("ADMISSIONS")
   @Patch("admissions/:id/audit")
   admission(
     @Req() req: AuthRequest,
@@ -429,9 +466,11 @@ export class AdminController {
     return this.admissions.review(
       id,
       req.user!,
+      req.schoolId,
       parse(admissionAuditSchema, body),
     );
   }
+  @Admin("COMPETITION_EDIT", "COMPETITION_REVIEW")
   @Get("competitions")
   competitions(@Req() req: AuthRequest, @Query() query: unknown) {
     return this.community.competitions(
@@ -440,6 +479,7 @@ export class AdminController {
       true,
     );
   }
+  @Admin("COMPETITION_REVIEW")
   @Patch("competitions/:id/audit")
   competition(
     @Req() req: AuthRequest,
@@ -449,20 +489,28 @@ export class AdminController {
     return this.community.auditCompetition(
       id,
       req.user!,
+      req.schoolId,
       parse(auditSchema, body),
     );
   }
+  @Admin("RECRUITS")
   @Get("recruits")
   recruits(@Req() req: AuthRequest, @Query() query: unknown) {
     return this.community.recruits(req.schoolId, parse(querySchema, query));
   }
+  @Admin("RECRUITS")
   @Patch("recruits/:id/audit")
   recruit(
     @Req() req: AuthRequest,
     @Param("id", ParseIntPipe) id: number,
     @Body() body: unknown,
   ) {
-    return this.community.auditRecruit(id, req.user!, parse(auditSchema, body));
+    return this.community.auditRecruit(
+      id,
+      req.user!,
+      req.schoolId,
+      parse(auditSchema, body),
+    );
   }
 }
 

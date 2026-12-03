@@ -15,7 +15,7 @@ import * as argon2 from "argon2";
 import type { Request } from "express";
 import type { z } from "zod";
 import { PrismaService } from "./prisma.service";
-import { loginSchema } from "./validation";
+import { type AdminPermission, loginSchema } from "./validation";
 
 export const publicUserSelect = {
   schoolId: true,
@@ -32,6 +32,7 @@ export const accountSelect = {
   ...publicUserSelect,
   studentId: true,
   role: true,
+  permissions: true,
   disabled: true,
 } satisfies Prisma.UserSelect;
 export type Account = Prisma.UserGetPayload<{ select: typeof accountSelect }>;
@@ -42,7 +43,20 @@ export type AuthRequest = Request & {
 };
 export const Public = () => SetMetadata("public", true);
 export const SchoolPublic = () => SetMetadata("public", "school");
-export const Admin = () => SetMetadata("admin", true);
+export const Admin = (...permissions: AdminPermission[]) =>
+  SetMetadata("admin", permissions);
+export function canManage(
+  user: Account | undefined,
+  ...permissions: AdminPermission[]
+) {
+  if (user?.role === Role.SUPER_ADMIN) return true;
+  const grants = user?.permissions;
+  return (
+    user?.role === Role.ADMIN &&
+    Array.isArray(grants) &&
+    permissions.some((permission) => grants.includes(permission))
+  );
+}
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
@@ -117,6 +131,7 @@ export class AuthGuard implements CanActivate {
       targets,
     );
     const authorization = request.headers.authorization;
+    const selected = request.get("X-School-Id");
     if (authorization) {
       const match = /^Bearer ([a-f0-9]{64})$/.exec(authorization);
       if (!match) throw new UnauthorizedException("errors.invalidToken");
@@ -130,11 +145,20 @@ export class AuthGuard implements CanActivate {
       request.user = session.user;
       request.sessionHash = hash;
       request.schoolId = session.user.schoolId;
-      const selected = request.get("X-School-Id");
-      if (selected !== undefined && selected !== String(session.user.schoolId))
+      if (
+        session.user.role !== Role.SUPER_ADMIN &&
+        selected !== undefined &&
+        selected !== String(session.user.schoolId)
+      )
         throw new ForbiddenException("errors.schoolMismatch");
-    } else if (isPublic === "school") {
-      const schoolId = Number(request.get("X-School-Id"));
+    }
+    if (
+      (!request.user && isPublic === "school") ||
+      (request.user?.role === Role.SUPER_ADMIN &&
+        selected !== undefined &&
+        selected !== String(request.schoolId))
+    ) {
+      const schoolId = Number(selected);
       if (
         !Number.isSafeInteger(schoolId) ||
         schoolId <= 0 ||
@@ -147,12 +171,12 @@ export class AuthGuard implements CanActivate {
     }
     if (!request.user && !isPublic)
       throw new UnauthorizedException("errors.loginRequired");
-    if (
-      this.reflector.getAllAndOverride<boolean>("admin", targets) &&
-      request.user?.role !== Role.ADMIN
-    ) {
+    const required = this.reflector.getAllAndOverride<AdminPermission[]>(
+      "admin",
+      targets,
+    );
+    if (required && !canManage(request.user, ...required))
       throw new ForbiddenException("errors.adminRequired");
-    }
     return true;
   }
 }

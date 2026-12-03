@@ -49,6 +49,7 @@ export function MainLayout() {
   const { i18n } = useTranslation();
   const location = useLocation();
   const user = useAuth((state) => state.user);
+  const schoolId = useAuth((state) => state.school?.id);
   const token = useAuth((state) => state.token);
   const setUser = useAuth((state) => state.setUser);
   const unread = useQuery({
@@ -60,6 +61,7 @@ export function MainLayout() {
   const account = useQuery({
     queryKey: ["me", token],
     queryFn: () => get<Account>("/auth/me"),
+    refetchInterval: 15000,
     enabled: !!token,
   });
   useEffect(() => {
@@ -118,10 +120,10 @@ export function MainLayout() {
           tabIndex={-1}
         >
           <PageTitleTarget.Provider value={pageTitleTarget}>
-            <MainContent />
+            <MainContent key={schoolId} />
           </PageTitleTarget.Provider>
         </M3eContentPane>
-        <CreateMenu />
+        <CreateMenu key={schoolId} />
       </div>
       <PrimaryNavigation unreadCount={unreadCount} />
     </div>

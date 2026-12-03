@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { get, useCommand } from "../../../lib/api";
+import { canManage as hasPermission } from "../../../lib/types";
 import { useAuth } from "../../../lib/store";
 import { UserAvatar } from "../../../components/UserAvatar";
 import { type Application, type Team } from "../../../lib/types";
@@ -25,11 +26,12 @@ export function TeamManagePage() {
     queryFn: () => get<Team>("/teams/" + id),
   });
   const isLeader = !!user && teamQuery.data?.leaderId === user.id;
-  const admin = user?.role === "ADMIN";
+  const admin = hasPermission(user, "TEAMS");
+  const canReviewApplications = isLeader || user?.role === "SUPER_ADMIN";
   const applications = useQuery({
     queryKey: ["team-applications", id, user?.id],
     queryFn: () => get<Application[]>("/applications/team/" + id),
-    enabled: isLeader,
+    enabled: canReviewApplications,
   });
   const command = useCommand();
   const [reason, setReason] = useState<Record<number, string>>({});
@@ -44,7 +46,7 @@ export function TeamManagePage() {
     <>
       <PageTitle title={t("Teams.manageTitle", { name: team.name })} />
       <ErrorNotice error={command.error} />
-      {isLeader && (
+      {canReviewApplications && (
         <section className="mb-8">
           <h2 className="mb-4 text-xl font-medium">
             {t("Teams.applications")}

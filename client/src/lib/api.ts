@@ -21,9 +21,10 @@ export const api = axios.create({
   timeout: 15000,
 });
 api.interceptors.request.use((config) => {
-  const { token, school } = useAuth.getState();
+  const { token, school, user } = useAuth.getState();
   if (token) config.headers.Authorization = "Bearer " + token;
-  else if (school) config.headers["X-School-Id"] = String(school.id);
+  if (school && (!token || user?.role === "SUPER_ADMIN"))
+    config.headers["X-School-Id"] = String(school.id);
   return config;
 });
 api.interceptors.response.use(

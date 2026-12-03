@@ -27,6 +27,8 @@
     "pageTitle": "{{page}} · 校园比赛角"
   },
   "School": {
+    "switchCampus": "切换校区，当前为{{school}}",
+    "retry": "重新加载学校列表",
     "label": "学校",
     "choose": "选择学校",
     "change": "切换学校",
@@ -131,7 +133,19 @@
     "rejectionValue": "拒绝原因 · {{reason}}",
     "memberProfile": "{{major}} · {{grade}} 级"
   },
+  "Permissions": {
+    "ADMISSIONS": "审核入站申请",
+    "COMPETITION_REVIEW": "审核与下架赛事",
+    "COMPETITION_EDIT": "编辑赛事资料与海报",
+    "RECRUITS": "审核与下架招募",
+    "TEAMS": "编辑与解散队伍",
+    "USER_PROFILE": "编辑用户基本资料",
+    "USER_ACCESS": "停用与恢复学生账号"
+  },
   "Admin": {
+    "superRole": "超级管理员",
+    "permissions": "管理权限",
+    "permissionHint": "勾选该用户可在本校执行的操作。全部取消并保存后，账号将恢复为学生。",
     "teams": "队伍管理",
     "users": "用户管理",
     "searchUsers": "搜索姓名或学号",

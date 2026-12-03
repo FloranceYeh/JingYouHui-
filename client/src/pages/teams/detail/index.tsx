@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { get, useCommand } from "../../../lib/api";
+import { canManage as hasPermission } from "../../../lib/types";
 import { useAuth } from "../../../lib/store";
 import { UserAvatar } from "../../../components/UserAvatar";
 import { date, type Team } from "../../../lib/types";
@@ -33,8 +34,9 @@ export function TeamDetailPage() {
   const team = result.data;
   const isMember = team.members.some((member) => member.userId === user?.id);
   const isLeader = team.leaderId === user?.id;
-  const canManage = isLeader || user?.role === "ADMIN";
+  const canManage = isLeader || hasPermission(user, "TEAMS");
   const canApply =
+    (!user || user.role === "STUDENT") &&
     team.status === "OPEN" &&
     team.recruit?.reviewStatus === "APPROVED" &&
     new Date(team.competition.signEnd) > new Date() &&
