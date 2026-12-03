@@ -299,6 +299,22 @@ export class CommunityService {
   }
 
   async teams(schoolId: number, query: ListQuery, admin = false) {
+    const needle = {
+      contains: (query.keyword ?? "").replace(/[\\%_]/g, "\\$&"),
+    };
+    const fields = {
+      team: { name: needle },
+      leader: { leader: { name: needle } },
+      member: { members: { some: { user: { name: needle } } } },
+      competition: { competition: { name: needle } },
+      school: { competition: { school: { name: needle } } },
+    } satisfies Record<string, Prisma.TeamWhereInput>;
+    const categories = Object.keys(fields) as (keyof typeof fields)[];
+    const active = admin
+      ? ["team" as const]
+      : query.matchField
+        ? [query.matchField]
+        : categories;
     const where: Prisma.TeamWhereInput = {
       status: admin ? undefined : "OPEN",
       recruit: admin ? undefined : { reviewStatus: "APPROVED" },
@@ -308,20 +324,47 @@ export class CommunityService {
         signEnd: admin ? undefined : { gt: new Date() },
       },
       competitionId: query.competitionId,
-      name: query.keyword ? { contains: query.keyword } : undefined,
+      OR: query.keyword ? active.map((key) => fields[key]) : undefined,
       needMajor: query.major ? { array_contains: query.major } : undefined,
       needSkills: query.skill ? { array_contains: query.skill } : undefined,
     };
-    const [items, total] = await this.db.$transaction([
-      this.db.team.findMany({
+    return this.db.$transaction(async (tx) => {
+      const items = await tx.team.findMany({
         where,
         include: teamInclude,
         ...pageOptions(query),
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      }),
-      this.db.team.count({ where }),
-    ]);
-    return { items, total, page: query.page, pageSize: query.pageSize };
+      });
+      const total = await tx.team.count({ where });
+      const page = { items, total, page: query.page, pageSize: query.pageSize };
+      if (!query.keyword || admin || !items.length) return page;
+      if (active.length === 1)
+        return {
+          ...page,
+          items: items.map((team) => ({ ...team, matchedFields: active })),
+        };
+      // Use the database collation for match labels as well as pagination.
+      const ids = items.map((team) => team.id);
+      const matches = new Map<number, string[]>();
+      for (const field of active) {
+        const hits = await tx.team.findMany({
+          where: { id: { in: ids }, ...fields[field] },
+          select: { id: true },
+        });
+        for (const { id } of hits) {
+          const labels = matches.get(id) ?? [];
+          labels.push(field);
+          matches.set(id, labels);
+        }
+      }
+      return {
+        ...page,
+        items: items.map((team) => ({
+          ...team,
+          matchedFields: matches.get(team.id) ?? [],
+        })),
+      };
+    });
   }
 
   myTeams(userId: number) {
