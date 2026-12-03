@@ -91,13 +91,31 @@ export function Field({
   hint?: string;
 }) {
   const id = useId();
+  const [showError, setShowError] = useState(false);
   return (
     <M3eFormField
       variant="outlined"
       className="w-full min-w-0"
-      hideSubscript={
-        hint ? "never" : props.type === "search" ? "always" : "auto"
-      }
+      hideSubscript={hint || showError ? "never" : "always"}
+      onInvalidCapture={() => setShowError(true)}
+      onInputCapture={(event) => {
+        const control = event.target;
+        if (
+          control instanceof HTMLInputElement ||
+          control instanceof HTMLTextAreaElement
+        ) {
+          if (control.validity.valid) setShowError(false);
+        }
+      }}
+      onBlurCapture={(event) => {
+        const control = event.target;
+        if (
+          control instanceof HTMLInputElement ||
+          control instanceof HTMLTextAreaElement
+        ) {
+          setShowError(!control.validity.valid);
+        }
+      }}
     >
       <label slot="label" htmlFor={id}>
         {label}
