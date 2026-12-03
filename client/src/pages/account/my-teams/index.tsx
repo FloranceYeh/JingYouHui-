@@ -25,7 +25,7 @@ export function MyTeamsPage() {
       {result.isPending ? (
         <Loading />
       ) : result.data?.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
           {result.data.map((team) => (
             <TeamCard key={team.id} team={team} mine />
           ))}

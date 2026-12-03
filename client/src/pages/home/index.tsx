@@ -75,7 +75,7 @@ export function HomePage() {
         {events.isPending ? (
           <Loading />
         ) : events.data?.items.length ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
             {events.data.items.map((event) => (
               <EventCard key={event.id} event={event} />
             ))}
@@ -96,7 +96,7 @@ export function HomePage() {
         {teams.isPending ? (
           <Loading />
         ) : teams.data?.items.length ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
             {teams.data.items.map((team) => (
               <TeamCard key={team.id} team={team} />
             ))}

@@ -43,7 +43,7 @@ export function FollowingPage() {
         data &&
         (data.total ? (
           <>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
               {data.items.map((event) =>
                 event.name !== null ? (
                   <EventCard key={event.id} event={event} />
