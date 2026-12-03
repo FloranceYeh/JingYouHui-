@@ -41,6 +41,8 @@
     "description": "按学校浏览竞赛信息，寻找本校队友。"
   },
   "cards": {
+    "followEvent": "关注「{{event}}」",
+    "unfollowEvent": "取消关注「{{event}}」",
     "closed": "报名已截止",
     "open": "报名进行中",
     "viewEvent": "查看赛事",
@@ -290,6 +292,14 @@
     "memberProfile": "{{major}} · {{grade}} 级"
   },
   "notifications": {
+    "followRecruit": {
+      "title": "关注的赛事有队伍招募",
+      "content": "「{{competition}}」的「{{team}}」正在招募队员。"
+    },
+    "followDeadline": {
+      "title": "关注的赛事即将截止报名",
+      "content": "「{{competition}}」将在 24 小时内截止报名。"
+    },
     "memberLeft": {
       "title": "成员退出",
       "content": "{{name}} 退出了「{{team}}」"

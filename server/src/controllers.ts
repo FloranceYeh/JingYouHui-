@@ -5,6 +5,7 @@ import {
   Logger,
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   NotFoundException,
@@ -12,6 +13,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UploadedFile,
@@ -156,7 +158,20 @@ export class CompetitionsController {
   @SchoolPublic()
   @Get()
   list(@Req() req: AuthRequest, @Query() query: unknown) {
-    return this.community.competitions(req.schoolId, parse(querySchema, query));
+    return this.community.competitions(
+      req.schoolId,
+      parse(querySchema, query),
+      false,
+      req.user?.id,
+    );
+  }
+  @Put(":id/follow")
+  follow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.community.setFollow(id, req.schoolId, req.user!.id, true);
+  }
+  @Delete(":id/follow")
+  unfollow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.community.setFollow(id, req.schoolId, req.user!.id, false);
   }
   @Post()
   @UseInterceptors(competitionPosterUpload)
@@ -283,10 +298,16 @@ export class ApplicationsController {
 @Controller("messages")
 export class MessagesController {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
+  private inbox(req: AuthRequest) {
+    return {
+      userId: req.user!.id,
+      OR: [{ followSchoolId: null }, { followSchoolId: req.schoolId }],
+    };
+  }
   @Get()
   async list(@Req() req: AuthRequest, @Query() query: unknown) {
     const { page, pageSize } = parse(querySchema, query);
-    const where = { userId: req.user!.id };
+    const where = this.inbox(req);
     const [items, total] = await this.db.$transaction([
       this.db.message.findMany({
         where,
@@ -302,14 +323,14 @@ export class MessagesController {
   async unread(@Req() req: AuthRequest) {
     return {
       count: await this.db.message.count({
-        where: { userId: req.user!.id, isRead: false },
+        where: { ...this.inbox(req), isRead: false },
       }),
     };
   }
   @Patch(":id/read")
   async read(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const result = await this.db.message.updateMany({
-      where: { id, userId: req.user!.id },
+      where: { id, ...this.inbox(req) },
       data: { isRead: true },
     });
     if (!result.count) throw new NotFoundException("errors.messageMissing");
@@ -477,6 +498,7 @@ export class AdminController {
       req.schoolId,
       parse(querySchema, query),
       true,
+      req.user!.id,
     );
   }
   @Admin("COMPETITION_REVIEW")

@@ -1,0 +1,55 @@
+import { M3eIconButton } from "@m3e/react/icon-button";
+import { useLocation, useNavigate } from "react-router-dom";
+import { t } from "../i18n";
+import { useCommand } from "../lib/api";
+import { useAuth } from "../lib/store";
+import type { Competition } from "../lib/types";
+import { ErrorNotice, Icon } from "./ui";
+
+export function EventFollowButton({ event }: { event: Competition }) {
+  const user = useAuth((state) => state.user);
+  const command = useCommand();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const label = t(
+    event.isFollowing ? "cards.unfollowEvent" : "cards.followEvent",
+    { event: event.name },
+  );
+  if (event.status !== "APPROVED" && !event.isFollowing) return null;
+  function toggle() {
+    if (!user) {
+      void navigate("/account/login", {
+        state: { from: location.pathname + location.search },
+      });
+      return;
+    }
+    command.mutate({
+      path: "/competitions/" + event.id + "/follow",
+      method: event.isFollowing ? "DELETE" : "PUT",
+    });
+  }
+  return (
+    <>
+      <M3eIconButton
+        aria-label={label}
+        title={label}
+        toggle
+        selected={!!event.isFollowing}
+        variant={event.isFollowing ? "tonal" : "standard"}
+        disabled={command.isPending}
+        onClickCapture={(click) => {
+          // Keep M3E's selected state synchronized with the saved follow.
+          click.preventDefault();
+          if (!command.isPending) toggle();
+        }}
+      >
+        <Icon
+          name={
+            event.isFollowing ? "notifications_active" : "notifications_none"
+          }
+        />
+      </M3eIconButton>
+      <ErrorNotice error={command.error} />
+    </>
+  );
+}

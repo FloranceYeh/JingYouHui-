@@ -16,12 +16,30 @@ import {
   Panel,
 } from "../../components/ui";
 
+function relatedPath(message: Message) {
+  if (message.type === "COMPETITION_FOLLOW" && message.relatedId)
+    return (
+      (message.targetType === "team" ? "/teams/" : "/events/") +
+      message.relatedId
+    );
+  if (
+    message.type === "APPLY" ||
+    message.targetType === "team" ||
+    message.targetType === "recruit"
+  )
+    return "/account/my-teams";
+  return message.targetType === "competition"
+    ? "/events"
+    : "/account/applications";
+}
+
 export function MessagesPage() {
   const user = useAuth((state) => state.user)!;
+  const schoolId = useAuth((state) => state.school?.id);
   const [page, setPage] = useState(1);
   const command = useCommand();
   const result = useQuery({
-    queryKey: ["messages", user.id, page],
+    queryKey: ["messages", user.id, schoolId, page],
     queryFn: () => get<Page<Message>>("/messages", { page }),
     refetchInterval: 15000,
   });
@@ -40,11 +58,13 @@ export function MessagesPage() {
                   <span className="message-icon">
                     <Icon
                       name={
-                        message.type === "APPLY"
-                          ? "person_add"
-                          : message.type === "AUDIT_RESULT"
-                            ? "fact_check"
-                            : "groups"
+                        message.type === "COMPETITION_FOLLOW"
+                          ? "notifications_active"
+                          : message.type === "APPLY"
+                            ? "person_add"
+                            : message.type === "AUDIT_RESULT"
+                              ? "fact_check"
+                              : "groups"
                       }
                     />
                   </span>
@@ -92,18 +112,7 @@ export function MessagesPage() {
                           {t("Account.markRead")}
                         </M3eButton>
                       )}
-                      <Go
-                        to={
-                          message.type === "APPLY" ||
-                          message.targetType === "team" ||
-                          message.targetType === "recruit"
-                            ? "/account/my-teams"
-                            : message.targetType === "competition"
-                              ? "/events"
-                              : "/account/applications"
-                        }
-                        variant="text"
-                      >
+                      <Go to={relatedPath(message)} variant="text">
                         {t("Account.viewRelated")}
                       </Go>
                     </div>

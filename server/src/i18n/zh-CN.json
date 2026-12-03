@@ -68,6 +68,14 @@
     "upload": "上传"
   },
   "notifications": {
+    "followRecruit": {
+      "title": "关注的赛事有队伍招募",
+      "content": "「{{competition}}」的「{{team}}」正在招募队员。"
+    },
+    "followDeadline": {
+      "title": "关注的赛事即将截止报名",
+      "content": "「{{competition}}」将在 24 小时内截止报名。"
+    },
     "memberLeft": {
       "title": "成员退出",
       "content": "{{name}} 退出了「{{team}}」"

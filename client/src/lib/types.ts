@@ -55,6 +55,7 @@ export interface AdmissionApplication {
   reviewedAt: string | null;
 }
 export interface Competition {
+  isFollowing?: boolean;
   id: number;
   poster: string | null;
   name: string;
@@ -104,6 +105,7 @@ export interface Application {
   rejectReason: string | null;
 }
 export interface Message {
+  relatedId: number | null;
   id: number;
   type: string;
   title: string;
