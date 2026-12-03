@@ -28,6 +28,7 @@ model User {
   avatar    String?
   skillTags Json?    // 技能标签数组
   role      Role     @default(STUDENT)
+  disabled  Boolean  @default(false)
   createdAt DateTime @default(now())
 
   submittedCompetitions Competition[]

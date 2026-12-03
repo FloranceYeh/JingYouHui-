@@ -47,7 +47,8 @@ export const admissionAuditSchema = z
     message: "validation.rejectReason",
     path: ["reason"],
   });
-export const competitionSchema = z
+export const accessSchema = z.object({ disabled: z.boolean() }).strict();
+export const competitionEditSchema = z
   .object({
     name: text,
     organizer: text,
@@ -61,11 +62,17 @@ export const competitionSchema = z
   .refine((data) => new Date(data.signEnd) <= new Date(data.contestStart), {
     message: "validation.signEndOrder",
     path: ["signEnd"],
-  })
-  .refine((data) => new Date(data.signEnd) > new Date(), {
+  });
+export const adminCompetitionEditSchema = competitionEditSchema.safeExtend({
+  removePoster: z.literal("true").optional(),
+});
+export const competitionSchema = competitionEditSchema.refine(
+  (data) => new Date(data.signEnd) > new Date(),
+  {
     message: "validation.signEndFuture",
     path: ["signEnd"],
-  });
+  },
+);
 export const teamFields = z.object({
   name: text,
   description: longText,

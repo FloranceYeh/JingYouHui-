@@ -2,7 +2,7 @@ import { t } from "../../../i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
-import { useCommand } from "../../../lib/api";
+import { assetUrl, useCommand } from "../../../lib/api";
 import { eventTypes, levels, type Competition } from "../../../lib/types";
 import {
   ErrorNotice,
@@ -12,14 +12,37 @@ import {
   SelectField,
 } from "../../../components/ui";
 
-export function EventSubmitPage() {
+function localDateTime(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, -1);
+}
+export function EventSubmitPage({
+  competition,
+}: {
+  competition?: Competition;
+}) {
   const command = useCommand<Competition>();
   const navigate = useNavigate();
-  const [level, setLevel] = useState("SCHOOL");
-  const [type, setType] = useState("PROGRAMMING");
+  const [level, setLevel] = useState<string>(competition?.level ?? "SCHOOL");
+  const [type, setType] = useState(competition?.type ?? "PROGRAMMING");
   const posterInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState("");
   const [posterError, setPosterError] = useState("");
+  const [removePoster, setRemovePoster] = useState(false);
+  const posterSrc =
+    preview ||
+    (!removePoster && assetUrl(competition?.poster ?? null)) ||
+    undefined;
+  function resetSelection() {
+    const input = posterInput.current!;
+    input.value = "";
+    input.setCustomValidity("");
+    setPosterError("");
+    setPreview("");
+  }
   useEffect(
     () => () => {
       if (preview) URL.revokeObjectURL(preview);
@@ -35,9 +58,13 @@ export function EventSubmitPage() {
       form.set(key, new Date(String(form.get(key))).toISOString());
     }
     if (!posterInput.current?.files?.length) form.delete("poster");
+    if (removePoster) form.set("removePoster", "true");
     command.mutate(
       {
-        path: "/competitions",
+        path: competition
+          ? "/admin/competitions/" + competition.id
+          : "/competitions",
+        method: competition ? "PATCH" : "POST",
         data: form,
       },
       { onSuccess: (competition) => navigate("/events/" + competition.id) },
@@ -45,17 +72,21 @@ export function EventSubmitPage() {
   }
   return (
     <div className="max-w-2xl">
-      <PageTitle title={t("Teams.eventSubmitTitle")} />
+      <PageTitle
+        title={competition ? t("Admin.editEvent") : t("Teams.eventSubmitTitle")}
+      />
       <form onSubmit={submit} className="grid gap-5">
         <Field
           label={t("Teams.eventName")}
           name="name"
+          defaultValue={competition?.name}
           required
           maxLength={120}
         />
         <Field
           label={t("Teams.organizer")}
           name="organizer"
+          defaultValue={competition?.organizer}
           required
           maxLength={120}
         />
@@ -81,12 +112,16 @@ export function EventSubmitPage() {
           <Field
             label={t("Teams.signEnd")}
             name="signEnd"
+            step="any"
+            defaultValue={localDateTime(competition?.signEnd)}
             type="datetime-local"
             required
           />
           <Field
             label={t("Teams.contestStart")}
             name="contestStart"
+            step="any"
+            defaultValue={localDateTime(competition?.contestStart)}
             type="datetime-local"
             required
           />
@@ -94,6 +129,7 @@ export function EventSubmitPage() {
         <Field
           label={t("Teams.eventDescription")}
           name="description"
+          defaultValue={competition?.description}
           multiline
           required
           maxLength={10000}
@@ -112,6 +148,7 @@ export function EventSubmitPage() {
             aria-describedby="poster-hint"
             onChange={({ currentTarget }) => {
               const file = currentTarget.files?.[0];
+              if (file) setRemovePoster(false);
               const error =
                 file && file.size > 5 * 1024 * 1024
                   ? t("errors.posterTooLarge")
@@ -133,26 +170,35 @@ export function EventSubmitPage() {
               {posterError}
             </p>
           )}
-          {preview && (
+          {posterSrc && (
             <img
               className="max-h-64 max-w-full rounded-xl object-contain"
-              src={preview}
+              src={posterSrc}
               alt={t("Teams.posterPreview")}
             />
           )}
-          {(preview || posterError) && (
+          {(posterSrc || posterError) && (
             <M3eButton
               type="button"
               variant="text"
               onClick={() => {
-                const input = posterInput.current!;
-                input.value = "";
-                input.setCustomValidity("");
-                setPosterError("");
-                setPreview("");
+                resetSelection();
+                setRemovePoster(!!competition?.poster);
               }}
             >
               {t("Teams.removePoster")}
+            </M3eButton>
+          )}
+          {competition?.poster && (removePoster || preview || posterError) && (
+            <M3eButton
+              type="button"
+              variant="text"
+              onClick={() => {
+                resetSelection();
+                setRemovePoster(false);
+              }}
+            >
+              {t("Teams.restorePoster")}
             </M3eButton>
           )}
         </div>
@@ -163,9 +209,12 @@ export function EventSubmitPage() {
             variant="filled"
             disabled={command.isPending}
           >
-            {t("Teams.submitReview")}
+            {competition ? t("Admin.save") : t("Teams.submitReview")}
           </M3eButton>
-          <Go to="/events" variant="text">
+          <Go
+            to={competition ? "/admin/competitions" : "/events"}
+            variant="text"
+          >
             {t("Teams.cancel")}
           </Go>
         </div>

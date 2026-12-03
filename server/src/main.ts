@@ -50,9 +50,9 @@ class ErrorFilter implements ExceptionFilter {
         404: "errors.recordMissing",
         413:
           host.switchToHttp().getRequest().route?.path?.replace(/\/$/, "") ===
-          "/api/competitions"
-            ? "errors.posterTooLarge"
-            : "errors.avatarTooLarge",
+          "/api/uploads/avatar"
+            ? "errors.avatarTooLarge"
+            : "errors.posterTooLarge",
       };
       const code =
         typeof raw.code === "string"

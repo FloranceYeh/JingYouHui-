@@ -28,11 +28,13 @@ export function backFallback(pathname: string, search: string) {
     return "/account/profile";
   }
   if (
-    ["admissions", "competitions", "recruits"].some((page) =>
+    ["admissions", "competitions", "recruits", "teams", "users"].some((page) =>
       matchPath(`/admin/${page}`, pathname),
     )
   ) {
     return "/admin/dashboard";
   }
+  if (matchPath("/admin/competitions/:id/edit", pathname))
+    return "/admin/competitions";
   return "/";
 }

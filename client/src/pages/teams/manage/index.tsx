@@ -25,6 +25,7 @@ export function TeamManagePage() {
     queryFn: () => get<Team>("/teams/" + id),
   });
   const isLeader = !!user && teamQuery.data?.leaderId === user.id;
+  const admin = user?.role === "ADMIN";
   const applications = useQuery({
     queryKey: ["team-applications", id, user?.id],
     queryFn: () => get<Application[]>("/applications/team/" + id),
@@ -37,134 +38,144 @@ export function TeamManagePage() {
   const navigate = useNavigate();
   if (teamQuery.isPending) return <Loading />;
   if (!teamQuery.data) return <ErrorNotice error={teamQuery.error} />;
-  if (!isLeader) return <Empty title={t("Teams.leaderRequired")} />;
+  if (!isLeader && !admin) return <Empty title={t("Teams.leaderRequired")} />;
   const team = teamQuery.data;
   return (
     <>
       <PageTitle title={t("Teams.manageTitle", { name: team.name })} />
       <ErrorNotice error={command.error} />
-      <section className="mb-8">
-        <h2 className="mb-4 text-xl font-medium">{t("Teams.applications")}</h2>
-        <ErrorNotice error={applications.error} />
-        {applications.isPending ? (
-          <Loading />
-        ) : applications.data?.length ? (
-          <div className="grid gap-4">
-            {applications.data.map((application) => (
-              <Panel key={application.id}>
-                <div className="flex items-center justify-between gap-3">
-                  <Link
-                    className="flex items-center gap-3 font-semibold"
-                    to={"/users/" + application.userId}
-                  >
-                    <UserAvatar user={application.user} />
-                    <span className="selectable-text">
-                      {application.user.name}
-                    </span>
-                  </Link>
-                  <Status value={application.endReason ?? application.status} />
-                </div>
-                <p className="muted mt-2 text-sm">
-                  {t("Teams.memberProfile", {
-                    major: application.user.major,
-                    grade: application.user.grade,
-                  })}
-                </p>
-                <p className="selectable-text mt-4 whitespace-pre-wrap">
-                  {application.intro}
-                </p>
-                {application.advantage && (
-                  <p className="muted selectable-text mt-3 whitespace-pre-wrap">
-                    {application.advantage}
-                  </p>
-                )}
-                <p className="selectable-text mt-3 text-sm">
-                  {t("Teams.contactValue", {
-                    contact: application.contact ?? "",
-                  })}
-                </p>
-                {application.status === "PENDING" && !application.endReason && (
-                  <div className="mt-4 grid gap-3">
-                    <Field
-                      label={t("Teams.rejectReason")}
-                      value={reason[application.id] || ""}
-                      onChange={(event) =>
-                        setReason({
-                          ...reason,
-                          [application.id]: event.target.value,
-                        })
-                      }
-                      maxLength={500}
+      {isLeader && (
+        <section className="mb-8">
+          <h2 className="mb-4 text-xl font-medium">
+            {t("Teams.applications")}
+          </h2>
+          <ErrorNotice error={applications.error} />
+          {applications.isPending ? (
+            <Loading />
+          ) : applications.data?.length ? (
+            <div className="grid gap-4">
+              {applications.data.map((application) => (
+                <Panel key={application.id}>
+                  <div className="flex items-center justify-between gap-3">
+                    <Link
+                      className="flex items-center gap-3 font-semibold"
+                      to={"/users/" + application.userId}
+                    >
+                      <UserAvatar user={application.user} />
+                      <span className="selectable-text">
+                        {application.user.name}
+                      </span>
+                    </Link>
+                    <Status
+                      value={application.endReason ?? application.status}
                     />
-                    <div className="flex flex-wrap gap-3">
-                      <M3eButton
-                        variant="filled"
-                        disabled={command.isPending}
-                        onClick={() =>
-                          command.mutate({
-                            path: "/applications/" + application.id,
-                            method: "PATCH",
-                            data: { status: "ACCEPTED" },
-                          })
-                        }
-                      >
-                        {t("Teams.accept")}
-                      </M3eButton>
-                      <M3eButton
-                        variant="outlined"
-                        disabled={
-                          command.isPending || !reason[application.id]?.trim()
-                        }
-                        onClick={() =>
-                          command.mutate({
-                            path: "/applications/" + application.id,
-                            method: "PATCH",
-                            data: {
-                              status: "REJECTED",
-                              rejectReason: reason[application.id],
-                            },
-                          })
-                        }
-                      >
-                        {t("Teams.reject")}
-                      </M3eButton>
-                    </div>
                   </div>
-                )}
-                {application.rejectReason && (
-                  <p className="muted mt-3">
-                    {t("Teams.rejectionValue", {
-                      reason: application.rejectReason,
+                  <p className="muted mt-2 text-sm">
+                    {t("Teams.memberProfile", {
+                      major: application.user.major,
+                      grade: application.user.grade,
                     })}
                   </p>
-                )}
-              </Panel>
-            ))}
-          </div>
-        ) : (
-          <Empty title={t("Teams.noApplications")} />
-        )}
-      </section>
+                  <p className="selectable-text mt-4 whitespace-pre-wrap">
+                    {application.intro}
+                  </p>
+                  {application.advantage && (
+                    <p className="muted selectable-text mt-3 whitespace-pre-wrap">
+                      {application.advantage}
+                    </p>
+                  )}
+                  <p className="selectable-text mt-3 text-sm">
+                    {t("Teams.contactValue", {
+                      contact: application.contact ?? "",
+                    })}
+                  </p>
+                  {application.status === "PENDING" &&
+                    !application.endReason && (
+                      <div className="mt-4 grid gap-3">
+                        <Field
+                          label={t("Teams.rejectReason")}
+                          value={reason[application.id] || ""}
+                          onChange={(event) =>
+                            setReason({
+                              ...reason,
+                              [application.id]: event.target.value,
+                            })
+                          }
+                          maxLength={500}
+                        />
+                        <div className="flex flex-wrap gap-3">
+                          <M3eButton
+                            variant="filled"
+                            disabled={command.isPending}
+                            onClick={() =>
+                              command.mutate({
+                                path: "/applications/" + application.id,
+                                method: "PATCH",
+                                data: { status: "ACCEPTED" },
+                              })
+                            }
+                          >
+                            {t("Teams.accept")}
+                          </M3eButton>
+                          <M3eButton
+                            variant="outlined"
+                            disabled={
+                              command.isPending ||
+                              !reason[application.id]?.trim()
+                            }
+                            onClick={() =>
+                              command.mutate({
+                                path: "/applications/" + application.id,
+                                method: "PATCH",
+                                data: {
+                                  status: "REJECTED",
+                                  rejectReason: reason[application.id],
+                                },
+                              })
+                            }
+                          >
+                            {t("Teams.reject")}
+                          </M3eButton>
+                        </div>
+                      </div>
+                    )}
+                  {application.rejectReason && (
+                    <p className="muted mt-3">
+                      {t("Teams.rejectionValue", {
+                        reason: application.rejectReason,
+                      })}
+                    </p>
+                  )}
+                </Panel>
+              ))}
+            </div>
+          ) : (
+            <Empty title={t("Teams.noApplications")} />
+          )}
+        </section>
+      )}
       <section className="max-w-2xl">
         <h2 className="mb-4 text-xl font-medium">{t("Teams.recruitInfo")}</h2>
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <Status value={team.recruit?.reviewStatus || "PENDING"} />
           <Status value={team.status} />
-          <M3eButton
-            variant="text"
-            disabled={
-              command.isPending ||
-              ["DISSOLVED", "EXPIRED"].includes(team.status)
-            }
-            onClick={() =>
-              command.mutate(
-                { path: "/teams/" + id + "/recruit" },
-                { onSuccess: () => setSaved(true) },
-              )
-            }
-          >
-            {t("Teams.resubmit")}
-          </M3eButton>
+          {isLeader && (
+            <M3eButton
+              variant="text"
+              disabled={
+                command.isPending ||
+                ["DISSOLVED", "EXPIRED"].includes(team.status)
+              }
+              onClick={() =>
+                command.mutate(
+                  { path: "/teams/" + id + "/recruit" },
+                  { onSuccess: () => setSaved(true) },
+                )
+              }
+            >
+              {t("Teams.resubmit")}
+            </M3eButton>
+          )}
         </div>
         <form
           className="grid gap-5"
@@ -182,10 +193,12 @@ export function TeamManagePage() {
           }}
         >
           <TeamFields team={team} />
-          <p className="muted text-sm">{t("Teams.editReviewHint")}</p>
+          {!admin && (
+            <p className="muted text-sm">{t("Teams.editReviewHint")}</p>
+          )}
           {saved && (
             <p role="status" className="text-primary">
-              {t("Teams.submitted")}
+              {admin ? t("Admin.saved") : t("Teams.submitted")}
             </p>
           )}
           <M3eButton
@@ -197,7 +210,7 @@ export function TeamManagePage() {
               ["DISSOLVED", "EXPIRED"].includes(team.status)
             }
           >
-            {t("Teams.saveAndReview")}
+            {admin ? t("Admin.save") : t("Teams.saveAndReview")}
           </M3eButton>
         </form>
         <div className="mt-10 border-t border-outline-variant pt-6">
@@ -218,7 +231,12 @@ export function TeamManagePage() {
                   onClick={() =>
                     command.mutate(
                       { path: "/teams/" + id + "/dissolve" },
-                      { onSuccess: () => navigate("/account/my-teams") },
+                      {
+                        onSuccess: () =>
+                          navigate(
+                            admin ? "/admin/teams" : "/account/my-teams",
+                          ),
+                      },
                     )
                   }
                 >

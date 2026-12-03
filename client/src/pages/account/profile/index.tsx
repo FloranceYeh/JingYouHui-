@@ -7,14 +7,9 @@ import { version } from "../../../../package.json";
 import { useCommand } from "../../../lib/api";
 import { UserAvatar } from "../../../components/UserAvatar";
 import { useAuth } from "../../../lib/store";
-import { splitTags, type Account } from "../../../lib/types";
-import {
-  ErrorNotice,
-  Field,
-  Go,
-  Icon,
-  PageTitle,
-} from "../../../components/ui";
+import { ProfileFields, readProfile } from "../../../components/ProfileFields";
+import type { Account } from "../../../lib/types";
+import { ErrorNotice, Go, Icon, PageTitle } from "../../../components/ui";
 
 export function ProfilePage() {
   const user = useAuth((state) => state.user)!;
@@ -73,13 +68,7 @@ export function ProfilePage() {
             {
               path: "/users/profile",
               method: "PATCH",
-              data: {
-                name: form.get("name"),
-                college: form.get("college"),
-                major: form.get("major"),
-                grade: form.get("grade"),
-                skillTags: splitTags(form.get("skillTags")),
-              },
+              data: readProfile(form),
             },
             {
               onSuccess: (account) => {
@@ -90,42 +79,7 @@ export function ProfilePage() {
           );
         }}
       >
-        <Field
-          label={t("Account.name")}
-          name="name"
-          defaultValue={user.name}
-          required
-          maxLength={120}
-        />
-        <Field
-          label={t("Account.college")}
-          name="college"
-          defaultValue={user.college}
-          required
-          maxLength={120}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={t("Account.major")}
-            name="major"
-            defaultValue={user.major}
-            required
-            maxLength={120}
-          />
-          <Field
-            label={t("Account.grade")}
-            name="grade"
-            defaultValue={user.grade}
-            required
-            pattern="20[0-9]{2}"
-          />
-        </div>
-        <Field
-          label={t("Account.skillTags")}
-          name="skillTags"
-          defaultValue={user.skillTags?.join("，")}
-          hint={t("Account.skillTagsHint")}
-        />
+        <ProfileFields user={user} />
         <ErrorNotice error={command.error} />
         {saved && (
           <p role="status" className="text-primary">

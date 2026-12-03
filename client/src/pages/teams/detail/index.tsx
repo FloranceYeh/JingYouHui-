@@ -33,6 +33,7 @@ export function TeamDetailPage() {
   const team = result.data;
   const isMember = team.members.some((member) => member.userId === user?.id);
   const isLeader = team.leaderId === user?.id;
+  const canManage = isLeader || user?.role === "ADMIN";
   const canApply =
     team.status === "OPEN" &&
     team.recruit?.reviewStatus === "APPROVED" &&
@@ -62,14 +63,14 @@ export function TeamDetailPage() {
               </div>
             </div>
           </div>
-          {(canApply || isMember || isLeader) && (
+          {(canApply || isMember || canManage) && (
             <div className="flex flex-wrap gap-3">
               {canApply && (
                 <Go to={"/teams/" + id + "/apply"} icon="group_add">
                   {t("Teams.apply")}
                 </Go>
               )}
-              {isLeader && (
+              {canManage && (
                 <Go to={"/teams/" + id + "/manage"} icon="settings">
                   {t("Teams.manage")}
                 </Go>

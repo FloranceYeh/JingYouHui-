@@ -1,6 +1,8 @@
 import { t } from "./i18n";
 import {
   BadRequestException,
+  ForbiddenException,
+  Logger,
   Body,
   Controller,
   Get,
@@ -25,6 +27,7 @@ import {
   Admin,
   AuthRequest,
   AuthService,
+  accountSelect,
   Public,
   SchoolPublic,
   publicUserSelect,
@@ -39,6 +42,8 @@ import {
   admissionAuditSchema,
   auditSchema,
   competitionSchema,
+  adminCompetitionEditSchema,
+  accessSchema,
   decisionSchema,
   loginSchema,
   profileSchema,
@@ -47,6 +52,10 @@ import {
   teamEditSchema,
   teamSchema,
 } from "./validation";
+
+const competitionPosterUpload = FileInterceptor("poster", {
+  limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 8 },
+});
 
 async function withUploadedImage<T>(
   file: Express.Multer.File,
@@ -122,7 +131,7 @@ export class UsersController {
     return this.db.user.update({
       where: { id: req.user!.id },
       data: parse(profileSchema, body),
-      select: { ...publicUserSelect, studentId: true, role: true },
+      select: accountSelect,
     });
   }
   @SchoolPublic()
@@ -149,11 +158,7 @@ export class CompetitionsController {
     return this.community.competitions(req.schoolId, parse(querySchema, query));
   }
   @Post()
-  @UseInterceptors(
-    FileInterceptor("poster", {
-      limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 7 },
-    }),
-  )
+  @UseInterceptors(competitionPosterUpload)
   create(
     @Req() req: AuthRequest,
     @Body() body: unknown,
@@ -311,9 +316,103 @@ export class MessagesController {
 @Controller("admin")
 export class AdminController {
   constructor(
+    @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(CommunityService) private readonly community: CommunityService,
     @Inject(AdmissionService) private readonly admissions: AdmissionService,
   ) {}
+  @Get("users")
+  async users(@Req() req: AuthRequest, @Query() query: unknown) {
+    const { keyword, page, pageSize } = parse(querySchema, query);
+    const where = {
+      schoolId: req.schoolId,
+      OR: keyword
+        ? [
+            { name: { contains: keyword } },
+            { studentId: { contains: keyword } },
+          ]
+        : undefined,
+    };
+    const [items, total] = await this.db.$transaction([
+      this.db.user.findMany({
+        where,
+        select: accountSelect,
+        orderBy: { id: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.db.user.count({ where }),
+    ]);
+    return { items, total, page, pageSize };
+  }
+  @Patch("users/:id")
+  editUser(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    return this.db.user.update({
+      where: { id, schoolId: req.schoolId },
+      data: parse(profileSchema, body),
+      select: accountSelect,
+    });
+  }
+  @Patch("users/:id/access")
+  setAccess(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    const { disabled } = parse(accessSchema, body);
+    return this.db.$transaction(async (tx) => {
+      const target = await tx.user.findUniqueOrThrow({
+        where: { id, schoolId: req.schoolId },
+        select: { role: true },
+      });
+      if (target.role === "ADMIN")
+        throw new ForbiddenException("errors.adminAccountAccess");
+      const user = await tx.user.update({
+        where: { id, schoolId: req.schoolId },
+        data: { disabled },
+        select: accountSelect,
+      });
+      if (disabled) await tx.session.deleteMany({ where: { userId: id } });
+      return user;
+    });
+  }
+  @Get("teams")
+  teams(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.community.teams(req.schoolId, parse(querySchema, query), true);
+  }
+  @Patch("competitions/:id")
+  @UseInterceptors(competitionPosterUpload)
+  async editCompetition(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    const { removePoster, ...data } = parse(adminCompetitionEditSchema, body);
+    if (file && removePoster)
+      throw new BadRequestException("validation.invalid");
+    const save = (poster?: string | null) =>
+      this.community.editCompetition(id, req.schoolId, data, poster);
+    const { event, replacedPoster } = file
+      ? await withUploadedImage(file, "errors.posterType", save)
+      : await save(removePoster ? null : undefined);
+    // Demo images are shared seed assets; only remove files allocated by this uploader.
+    if (
+      replacedPoster &&
+      /^\/uploads\/[\da-f-]{36}\.(png|jpg|webp)$/.test(replacedPoster)
+    ) {
+      await unlink(join(process.cwd(), replacedPoster)).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT")
+            Logger.warn(error.message, "Competition poster cleanup");
+        },
+      );
+    }
+    return event;
+  }
   @Get("admissions")
   admissionsList(@Req() req: AuthRequest, @Query() query: unknown) {
     return this.admissions.list(

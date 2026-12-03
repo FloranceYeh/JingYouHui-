@@ -1,6 +1,6 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
-import { unlink } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
@@ -490,6 +490,183 @@ async function run() {
     (await ok("/admin/competitions?keyword=" + suffix, otherAdmin.token)).total,
     0,
   );
+  const accountPath = "/admin/users/" + otherStudent.user.id;
+  const profileEdit = {
+    name: "Campus directory test",
+    college: "Design",
+    major: "Art",
+    grade: "2025",
+    skillTags: ["UI"],
+  };
+  const directory = await ok(
+    "/admin/users?keyword=" + suffix + "1",
+    otherAdmin.token,
+  );
+  assert.deepEqual(
+    directory.items.map((row: { id: number }) => row.id),
+    [otherStudent.user.id],
+  );
+  assert.equal(directory.items[0].passwordHash, undefined);
+  assert.equal((await request("/admin/users", applicant.token)).status, 403);
+  assert.equal(
+    (await request(accountPath, admin.token, "PATCH", profileEdit)).status,
+    404,
+  );
+  assert.equal(
+    (
+      await request(accountPath, otherAdmin.token, "PATCH", {
+        ...profileEdit,
+        role: "ADMIN",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await ok(accountPath, otherAdmin.token, "PATCH", profileEdit)).name,
+    profileEdit.name,
+  );
+  assert.equal(
+    (
+      await request(accountPath + "/access", admin.token, "PATCH", {
+        disabled: true,
+      })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await request(
+        "/admin/users/" + otherAdmin.user.id + "/access",
+        otherAdmin.token,
+        "PATCH",
+        { disabled: true },
+      )
+    ).status,
+    403,
+  );
+  await ok(accountPath + "/access", otherAdmin.token, "PATCH", {
+    disabled: true,
+  });
+  assert.equal((await request("/auth/me", otherStudent.token)).status, 401);
+  const credentials = { schoolId: 2, studentId: suffix + "1", password };
+  assert.equal(
+    (await request("/auth/login", undefined, "POST", credentials)).data.code,
+    "errors.accountDisabled",
+  );
+  await ok(accountPath + "/access", otherAdmin.token, "PATCH", {
+    disabled: false,
+  });
+  await ok("/auth/login", undefined, "POST", credentials);
+  assert.equal((await request("/auth/me", otherStudent.token)).status, 401);
+  const eventPath = "/admin/competitions/" + event.id;
+  const eventEdit = { ...eventData, organizer: "Revised organizer" };
+  assert.equal(
+    (await request(eventPath, otherAdmin.token, "PATCH", eventEdit)).status,
+    404,
+  );
+  assert.equal(
+    (await request(eventPath, applicant.token, "PATCH", eventEdit)).status,
+    403,
+  );
+  assert.equal(
+    (await ok(eventPath, admin.token, "PATCH", eventEdit)).poster,
+    event.poster,
+  );
+  assert.equal(
+    (await ok("/competitions/" + event.id)).organizer,
+    eventEdit.organizer,
+  );
+  const editPoster = (
+    token: string,
+    file?: Blob,
+    remove = false,
+    id = event.id,
+  ) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(eventEdit)) form.set(key, value);
+    if (file) form.set("poster", file, "poster.png");
+    if (remove) form.set("removePoster", "true");
+    return fetch(origin + "/admin/competitions/" + id, {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + token },
+      body: form,
+    });
+  };
+  const validPoster = new Blob([png], { type: "image/png" });
+  assert.equal((await editPoster(applicant.token, validPoster)).status, 403);
+  assert.equal((await editPoster(otherAdmin.token, validPoster)).status, 404);
+  assert.equal(
+    (await editPoster(otherAdmin.token, undefined, true)).status,
+    404,
+  );
+  assert.equal((await editPoster(admin.token, validPoster, true)).status, 400);
+  assert.equal(
+    (await editPoster(admin.token, new Blob(["invalid"]))).status,
+    400,
+  );
+  const oversizedEdit = await editPoster(
+    admin.token,
+    new Blob([new Uint8Array(5 * 1024 * 1024 + 1)]),
+  );
+  assert.equal(oversizedEdit.status, 413);
+  assert.equal((await oversizedEdit.json()).code, "errors.posterTooLarge");
+  assert.equal((await ok("/competitions/" + event.id)).poster, event.poster);
+  const replaced = await editPoster(admin.token, validPoster);
+  assert.equal(replaced.status, 200);
+  const replacement = (await replaced.json()).poster;
+  assert.notEqual(replacement, event.poster);
+  createdPosters.push(basename(replacement));
+  assert.equal((await fetch(new URL(event.poster, origin))).status, 404);
+  assert.equal((await fetch(new URL(replacement, origin))).status, 200);
+  assert.equal((await ok("/competitions/" + event.id)).poster, replacement);
+  assert.equal(
+    (await ok("/competitions?keyword=" + suffix)).items.find(
+      (item: { id: number }) => item.id === event.id,
+    )?.poster,
+    replacement,
+  );
+  const removed = await editPoster(admin.token, undefined, true);
+  assert.equal(removed.status, 200);
+  assert.equal((await removed.json()).poster, null);
+  assert.equal((await fetch(new URL(replacement, origin))).status, 404);
+  const added = await editPoster(
+    admin.token,
+    validPoster,
+    false,
+    plainEvent.id,
+  );
+  assert.equal(added.status, 200);
+  createdPosters.push(basename((await added.json()).poster));
+  const { competitionId: _competitionId, ...teamEdit } = teamData(
+    event.id,
+    "Updated by admin",
+  );
+  assert.equal(
+    (await request("/teams/" + team.id, otherAdmin.token, "PATCH", teamEdit))
+      .status,
+    404,
+  );
+  assert.equal(
+    (await request("/teams/" + team.id, applicant.token, "PATCH", teamEdit))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await ok("/teams/" + team.id, admin.token, "PATCH", teamEdit)).recruit
+      .reviewStatus,
+    "APPROVED",
+  );
+  assert.equal(
+    (
+      await ok("/admin/teams?keyword=Updated%20by%20admin", admin.token)
+    ).items.some((item: { id: number }) => item.id === team.id),
+    true,
+  );
+  assert.equal(
+    (await request("/teams/" + team.id + "/dissolve", otherAdmin.token, "POST"))
+      .status,
+    404,
+  );
   await ok("/auth/logout", otherAdmin.token, "POST");
   const application = await ok("/applications", applicant.token, "POST", {
     teamId: team.id,
@@ -659,7 +836,13 @@ async function run() {
     409,
   );
 
-  await ok("/teams/" + team.id + "/dissolve", leader.token, "POST");
+  await ok("/teams/" + team.id + "/dissolve", admin.token, "POST");
+  assert.equal(
+    (
+      await ok("/admin/teams?keyword=Updated%20by%20admin", admin.token)
+    ).items.find((item: { id: number }) => item.id === team.id)?.status,
+    "DISSOLVED",
+  );
   assert.equal(await db.teamMember.count({ where: { teamId: team.id } }), 0);
   for (const [path, token] of [
     ["/applications/my", losingApplicant.token],
@@ -717,7 +900,8 @@ async function cleanup() {
     db.competition.deleteMany({ where: { id: { in: createdEvents } } }),
     db.user.deleteMany({ where: { id: { in: createdUsers } } }),
   ]);
-  for (const poster of createdPosters) await unlink(join("uploads", poster));
+  for (const poster of createdPosters)
+    await rm(join("uploads", poster), { force: true });
 }
 run()
   .catch((error) => {

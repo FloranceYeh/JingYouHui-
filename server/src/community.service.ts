@@ -199,14 +199,38 @@ export class CommunityService {
     });
   }
 
-  async teams(schoolId: number, query: ListQuery) {
+  editCompetition(
+    id: number,
+    schoolId: number,
+    data: z.infer<typeof competitionSchema>,
+    poster?: string | null,
+  ) {
+    return this.inCompetition(id, async (tx) => {
+      const where = { id, schoolId };
+      const previous = await tx.competition.findUniqueOrThrow({
+        where,
+        select: { poster: true },
+      });
+      const event = await tx.competition.update({
+        where,
+        data: { ...data, poster },
+      });
+      return {
+        event,
+        replacedPoster:
+          previous.poster !== event.poster ? previous.poster : null,
+      };
+    });
+  }
+
+  async teams(schoolId: number, query: ListQuery, admin = false) {
     const where: Prisma.TeamWhereInput = {
-      status: "OPEN",
-      recruit: { reviewStatus: "APPROVED" },
+      status: admin ? undefined : "OPEN",
+      recruit: admin ? undefined : { reviewStatus: "APPROVED" },
       competition: {
         schoolId,
-        status: "APPROVED",
-        signEnd: { gt: new Date() },
+        status: admin ? undefined : "APPROVED",
+        signEnd: admin ? undefined : { gt: new Date() },
       },
       competitionId: query.competitionId,
       name: query.keyword ? { contains: query.keyword } : undefined,
@@ -271,8 +295,11 @@ export class CommunityService {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
       const team = await this.getTeam(tx, id, user.schoolId);
-      this.leader(team, user.id);
-      this.competitionOpen(team.competition);
+      const admin = user.role === Role.ADMIN;
+      if (!admin) {
+        this.leader(team, user.id);
+        this.competitionOpen(team.competition);
+      }
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
         throw new ConflictException("errors.teamEnded");
       if (data.maxMember < team.members.length)
@@ -287,16 +314,18 @@ export class CommunityService {
               : team.members.length >= data.maxMember
                 ? "FULL"
                 : "OPEN",
-          recruit: {
-            upsert: {
-              create: {},
-              update: {
-                reviewStatus: "PENDING",
-                rejectReason: null,
-                reviewedAt: null,
+          recruit: admin
+            ? undefined
+            : {
+                upsert: {
+                  create: {},
+                  update: {
+                    reviewStatus: "PENDING",
+                    rejectReason: null,
+                    reviewedAt: null,
+                  },
+                },
               },
-            },
-          },
         },
         include: teamInclude,
       });
@@ -364,7 +393,7 @@ export class CommunityService {
     const competitionId = await this.competitionForTeam(id);
     return this.inCompetition(competitionId, async (tx) => {
       const team = await this.getTeam(tx, id, user.schoolId);
-      this.leader(team, user.id);
+      if (user.role !== Role.ADMIN) this.leader(team, user.id);
       if (team.status === "DISSOLVED") return { success: true };
       await tx.team.update({ where: { id }, data: { status: "DISSOLVED" } });
       await tx.teamMember.deleteMany({ where: { teamId: id } });

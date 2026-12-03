@@ -5,6 +5,9 @@ import { AdminDashboard } from "./dashboard";
 import { AdmissionReviewPage } from "./admissions";
 import { CompetitionReviewPage } from "./competitions";
 import { RecruitReviewPage } from "./recruits";
+import { AdminTeamsPage } from "./teams";
+import { AdminUsersPage } from "./users";
+import { EditEventPage } from "./competitions/edit";
 
 export const adminRoute: RouteObject = {
   path: "admin",
@@ -17,6 +20,9 @@ export const adminRoute: RouteObject = {
         { path: "dashboard", element: <AdminDashboard /> },
         { path: "admissions", element: <AdmissionReviewPage /> },
         { path: "competitions", element: <CompetitionReviewPage /> },
+        { path: "competitions/:id/edit", element: <EditEventPage /> },
+        { path: "teams", element: <AdminTeamsPage /> },
+        { path: "users", element: <AdminUsersPage /> },
         { path: "recruits", element: <RecruitReviewPage /> },
       ],
     },

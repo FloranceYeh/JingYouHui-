@@ -70,12 +70,6 @@ async function seed() {
         join(__dirname, "posters", filename),
         join(directory, filename),
       );
-      if (existing && !existing.poster) {
-        await db.competition.updateMany({
-          where: { id: existing.id, poster: null },
-          data: { poster: entry.poster },
-        });
-      }
     }
     const event =
       existing ??

@@ -28,10 +28,11 @@ export const publicUserSelect = {
   avatar: true,
   skillTags: true,
 } satisfies Prisma.UserSelect;
-const accountSelect = {
+export const accountSelect = {
   ...publicUserSelect,
   studentId: true,
   role: true,
+  disabled: true,
 } satisfies Prisma.UserSelect;
 export type Account = Prisma.UserGetPayload<{ select: typeof accountSelect }>;
 export type AuthRequest = Request & {
@@ -83,20 +84,21 @@ export class AuthService {
     if (!(await argon2.verify(user.passwordHash, data.password))) {
       throw new UnauthorizedException("errors.invalidCredentials");
     }
-    const account = await this.db.user.findUniqueOrThrow({
-      where: { id: user.id },
-      select: accountSelect,
-    });
-    return this.createSession(account);
-  }
-
-  private async createSession(user: Account) {
     const token = randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + 7 * 86400000);
-    await this.db.session.create({
-      data: { tokenHash: tokenHash(token), userId: user.id, expiresAt },
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM User WHERE id = ${user.id} FOR UPDATE`;
+      const account = await tx.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: accountSelect,
+      });
+      if (account.disabled)
+        throw new ForbiddenException("errors.accountDisabled");
+      await tx.session.create({
+        data: { tokenHash: tokenHash(token), userId: user.id, expiresAt },
+      });
+      return { token, user: account, expiresAt };
     });
-    return { token, user, expiresAt };
   }
 }
 
@@ -123,7 +125,7 @@ export class AuthGuard implements CanActivate {
         where: { tokenHash: hash },
         include: { user: { select: accountSelect } },
       });
-      if (!session || session.expiresAt <= new Date())
+      if (!session || session.user.disabled || session.expiresAt <= new Date())
         throw new UnauthorizedException("errors.sessionExpired");
       request.user = session.user;
       request.sessionHash = hash;

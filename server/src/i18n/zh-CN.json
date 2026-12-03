@@ -1,5 +1,7 @@
 {
   "errors": {
+    "accountDisabled": "账号已停用，请联系本校管理员",
+    "adminAccountAccess": "管理员账号无法停用",
     "schoolRequired": "请选择有效的学校",
     "schoolMismatch": "登录后只能访问本校数据",
     "competitionMissing": "赛事不存在",

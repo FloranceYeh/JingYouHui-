@@ -12,6 +12,8 @@ export function AdminLayout() {
           { to: "/admin/competitions", label: t("App.reviewEvents") },
           { to: "/admin/admissions", label: t("Admission.reviewTitle") },
           { to: "/admin/recruits", label: t("App.reviewRecruits") },
+          { to: "/admin/teams", label: t("Admin.teams") },
+          { to: "/admin/users", label: t("Admin.users") },
         ]}
       />
       <Outlet />

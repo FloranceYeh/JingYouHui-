@@ -1,10 +1,12 @@
 import { t } from "../../../i18n";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../../../lib/api";
+import { useAuth } from "../../../lib/store";
 import { type Competition, type Page, type Recruit } from "../../../lib/types";
 import { ErrorNotice, Go, PageTitle, Panel } from "../../../components/ui";
 
 export function AdminDashboard() {
+  const school = useAuth((state) => state.user?.school?.name);
   const admissions = useQuery({
     queryKey: ["admin", "pending-admissions"],
     queryFn: () =>
@@ -32,6 +34,7 @@ export function AdminDashboard() {
   return (
     <>
       <PageTitle title={t("Admin.title")} />
+      {school && <p className="mb-4 font-medium">{school}</p>}
       <ErrorNotice
         error={admissions.error || competitions.error || recruits.error}
       />
@@ -50,7 +53,7 @@ export function AdminDashboard() {
           <p className="my-6 text-5xl font-semibold">
             {competitions.data?.total ?? "—"}
           </p>
-          <Go to="/admin/competitions" variant="tonal">
+          <Go to="/admin/competitions?status=PENDING" variant="tonal">
             {t("Admin.reviewEvents")}
           </Go>
         </Panel>
