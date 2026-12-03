@@ -1,5 +1,5 @@
 import { t } from "../../../i18n";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import { assetUrl, useCommand } from "../../../lib/api";
@@ -9,6 +9,7 @@ import {
   Field,
   Go,
   PageTitle,
+  Panel,
   SelectField,
 } from "../../../components/ui";
 
@@ -32,6 +33,7 @@ export function EventSubmitPage({
   const [preview, setPreview] = useState("");
   const [posterError, setPosterError] = useState("");
   const [removePoster, setRemovePoster] = useState(false);
+  const PosterContainer = competition ? Panel : Fragment;
   const posterSrc =
     preview ||
     (!removePoster && assetUrl(competition?.poster ?? null)) ||
@@ -134,74 +136,81 @@ export function EventSubmitPage({
           required
           maxLength={10000}
         />
-        <div className="grid justify-items-start gap-2">
-          <label htmlFor="event-poster" className="font-medium">
-            {t("Teams.poster")}
-          </label>
-          <input
-            ref={posterInput}
-            id="event-poster"
-            className="w-full cursor-pointer text-sm file:me-3 file:cursor-pointer file:rounded-full file:bg-primary-container file:px-4 file:py-2 file:text-on-primary-container"
-            type="file"
-            name="poster"
-            accept="image/png,image/jpeg,image/webp"
-            aria-describedby="poster-hint"
-            onChange={({ currentTarget }) => {
-              const file = currentTarget.files?.[0];
-              if (file) setRemovePoster(false);
-              const error =
-                file && file.size > 5 * 1024 * 1024
-                  ? t("errors.posterTooLarge")
-                  : "";
-              setPosterError(error);
-              currentTarget.setCustomValidity(error);
-              if (error) currentTarget.reportValidity();
-              setPreview(file && !error ? URL.createObjectURL(file) : "");
-            }}
-          />
-          <p id="poster-hint" className="muted text-sm">
-            {t("Teams.posterHint")}
-          </p>
-          {posterError && (
-            <p
-              className="text-sm text-[var(--md-sys-color-error)]"
-              role="alert"
-            >
-              {posterError}
-            </p>
-          )}
-          {posterSrc && (
-            <img
-              className="max-h-64 max-w-full rounded-xl object-contain"
-              src={posterSrc}
-              alt={t("Teams.posterPreview")}
+        <PosterContainer>
+          <div className="grid min-w-0 gap-3">
+            <label htmlFor="event-poster" className="font-medium">
+              {t("Teams.poster")}
+            </label>
+            <input
+              ref={posterInput}
+              id="event-poster"
+              className="w-full cursor-pointer text-sm file:me-3 file:cursor-pointer file:rounded-full file:bg-primary-container file:px-4 file:py-2 file:text-on-primary-container"
+              type="file"
+              name="poster"
+              accept="image/png,image/jpeg,image/webp"
+              aria-describedby="poster-hint"
+              onChange={({ currentTarget }) => {
+                const file = currentTarget.files?.[0];
+                if (file) setRemovePoster(false);
+                const error =
+                  file && file.size > 5 * 1024 * 1024
+                    ? t("errors.posterTooLarge")
+                    : "";
+                setPosterError(error);
+                currentTarget.setCustomValidity(error);
+                if (error) currentTarget.reportValidity();
+                setPreview(file && !error ? URL.createObjectURL(file) : "");
+              }}
             />
-          )}
-          {(posterSrc || posterError) && (
-            <M3eButton
-              type="button"
-              variant="text"
-              onClick={() => {
-                resetSelection();
-                setRemovePoster(!!competition?.poster);
-              }}
-            >
-              {t("Teams.removePoster")}
-            </M3eButton>
-          )}
-          {competition?.poster && (removePoster || preview || posterError) && (
-            <M3eButton
-              type="button"
-              variant="text"
-              onClick={() => {
-                resetSelection();
-                setRemovePoster(false);
-              }}
-            >
-              {t("Teams.restorePoster")}
-            </M3eButton>
-          )}
-        </div>
+            <p id="poster-hint" className="muted text-sm">
+              {t("Teams.posterHint")}
+            </p>
+            {posterError && (
+              <p
+                className="text-sm text-[var(--md-sys-color-error)]"
+                role="alert"
+              >
+                {posterError}
+              </p>
+            )}
+            {posterSrc && (
+              <img
+                className="max-h-64 w-full rounded-xl bg-surface-container-low object-contain"
+                src={posterSrc}
+                alt={t("Teams.posterPreview")}
+              />
+            )}
+            {(posterSrc || posterError || removePoster) && (
+              <div className="flex flex-wrap gap-2">
+                {(posterSrc || posterError) && (
+                  <M3eButton
+                    type="button"
+                    variant="text"
+                    onClick={() => {
+                      resetSelection();
+                      setRemovePoster(!!competition?.poster);
+                    }}
+                  >
+                    {t("Teams.removePoster")}
+                  </M3eButton>
+                )}
+                {competition?.poster &&
+                  (removePoster || preview || posterError) && (
+                    <M3eButton
+                      type="button"
+                      variant="text"
+                      onClick={() => {
+                        resetSelection();
+                        setRemovePoster(false);
+                      }}
+                    >
+                      {t("Teams.restorePoster")}
+                    </M3eButton>
+                  )}
+              </div>
+            )}
+          </div>
+        </PosterContainer>
         <ErrorNotice error={command.error} />
         <div className="flex flex-wrap gap-3">
           <M3eButton
