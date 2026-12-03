@@ -4,14 +4,7 @@ import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { EventPoster } from "../../../components/EventPoster";
 import { date, eventTypes, levels, type Competition } from "../../../lib/types";
-import {
-  ErrorNotice,
-  Go,
-  Icon,
-  Loading,
-  PageTitle,
-  Panel,
-} from "../../../components/ui";
+import { ErrorNotice, Go, Icon, Loading, Panel } from "../../../components/ui";
 
 export function EventDetailPage() {
   const { id } = useParams();
@@ -25,11 +18,10 @@ export function EventDetailPage() {
   const closed = new Date(event.signEnd) <= new Date();
   return (
     <div className="detail-page max-w-4xl">
-      <PageTitle
-        title={t("Discover.eventDetailTitle", { name: event.name })}
-        selectable
-      />
       <Panel className="detail-card" variant="filled">
+        <h1 className="selectable-text mb-4 text-2xl leading-snug font-semibold wrap-anywhere sm:text-3xl">
+          {event.name}
+        </h1>
         <EventPoster event={event} />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
