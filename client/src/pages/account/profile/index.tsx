@@ -9,7 +9,13 @@ import { UserAvatar } from "../../../components/UserAvatar";
 import { useAuth } from "../../../lib/store";
 import { ProfileFields, readProfile } from "../../../components/ProfileFields";
 import type { Account } from "../../../lib/types";
-import { ErrorNotice, Go, Icon, PageTitle } from "../../../components/ui";
+import {
+  ErrorNotice,
+  Field,
+  Go,
+  Icon,
+  PageTitle,
+} from "../../../components/ui";
 
 export function ProfilePage() {
   const user = useAuth((state) => state.user)!;
@@ -17,6 +23,8 @@ export function ProfilePage() {
   const command = useCommand<Account>();
   const upload = useCommand<{ avatar: string }>();
   const [saved, setSaved] = useState(false);
+  const portfolioLoaded =
+    user.achievements !== undefined && user.experience !== undefined;
   const openAppInfo = useLinkClickHandler<HTMLElement>("/account/about");
   return (
     <div className="max-w-2xl">
@@ -68,7 +76,13 @@ export function ProfilePage() {
             {
               path: "/users/profile",
               method: "PATCH",
-              data: readProfile(form),
+              data: {
+                ...readProfile(form),
+                ...(portfolioLoaded && {
+                  achievements: form.get("achievements"),
+                  experience: form.get("experience"),
+                }),
+              },
             },
             {
               onSuccess: (account) => {
@@ -80,6 +94,34 @@ export function ProfilePage() {
         }}
       >
         <ProfileFields user={user} />
+        {portfolioLoaded && (
+          <fieldset className="min-w-0 border-outline-variant border-t pt-4">
+            <legend className="pr-3 font-semibold">
+              {t("Account.portfolioTitle")}
+            </legend>
+            <p className="muted mb-4 text-sm">
+              {t("Account.portfolioVisibility")}
+            </p>
+            <div className="grid gap-5">
+              <Field
+                multiline
+                name="achievements"
+                label={t("Account.achievements")}
+                hint={t("Account.achievementsHint")}
+                defaultValue={user.achievements ?? ""}
+                maxLength={5000}
+              />
+              <Field
+                multiline
+                name="experience"
+                label={t("Account.experience")}
+                hint={t("Account.experienceHint")}
+                defaultValue={user.experience ?? ""}
+                maxLength={5000}
+              />
+            </div>
+          </fieldset>
+        )}
         <ErrorNotice error={command.error} />
         {saved && (
           <p role="status" className="text-primary">

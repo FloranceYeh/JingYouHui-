@@ -14,6 +14,10 @@ export interface PublicUser {
   avatar: string | null;
   skillTags: string[] | null;
 }
+export interface ProfilePortfolio {
+  achievements: string | null;
+  experience: string | null;
+}
 export const adminPermissions = [
   "ADMISSIONS",
   "COMPETITION_REVIEW",
@@ -34,7 +38,7 @@ export function canManage(
       permissions.some((permission) => user.permissions?.includes(permission)))
   );
 }
-export interface Account extends PublicUser {
+export interface Account extends PublicUser, Partial<ProfilePortfolio> {
   studentId: string;
   role: "STUDENT" | "ADMIN" | "SUPER_ADMIN";
   permissions: AdminPermission[] | null;

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { UserAvatar } from "../../../components/UserAvatar";
-import { type PublicUser } from "../../../lib/types";
+import type { ProfilePortfolio, PublicUser } from "../../../lib/types";
 import {
   ErrorNotice,
   Icon,
@@ -17,7 +17,7 @@ export function PublicUserPage() {
   const { userId } = useParams();
   const result = useQuery({
     queryKey: ["user", userId],
-    queryFn: () => get<PublicUser>("/users/" + userId),
+    queryFn: () => get<PublicUser & ProfilePortfolio>("/users/" + userId),
   });
   if (result.isPending) return <Loading />;
   if (!result.data) return <ErrorNotice error={result.error} />;
@@ -65,6 +65,30 @@ export function PublicUserPage() {
           )}
         </section>
       </Panel>
+      {(
+        [
+          ["achievements", "emoji_events"],
+          ["experience", "work_history"],
+        ] as const
+      ).map(([field, icon]) => (
+        <Panel key={field} className="detail-card">
+          <section>
+            <h2 className="detail-heading mb-3 flex items-center gap-2">
+              <span className="text-primary flex">
+                <Icon name={icon} />
+              </span>
+              {t(`Account.${field}`)}
+            </h2>
+            {user[field] ? (
+              <p className="selectable-text whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {user[field]}
+              </p>
+            ) : (
+              <p className="muted text-sm">{t("Account.portfolioEmpty")}</p>
+            )}
+          </section>
+        </Panel>
+      ))}
     </div>
   );
 }

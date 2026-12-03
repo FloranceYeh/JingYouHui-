@@ -31,7 +31,17 @@ export const loginSchema = registerSchema.pick({
   studentId: true,
   password: true,
 });
-export const profileSchema = profile.strict();
+export const basicProfileSchema = profile.strict();
+const portfolioText = z
+  .string()
+  .trim()
+  .max(5000)
+  .transform((value) => value || null)
+  .optional();
+export const profileSchema = basicProfileSchema.extend({
+  achievements: portfolioText,
+  experience: portfolioText,
+});
 export const admissionQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
