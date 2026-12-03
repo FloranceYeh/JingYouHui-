@@ -80,9 +80,16 @@ export function PublicUserPage() {
               {t(`Account.${field}`)}
             </h2>
             {user[field] ? (
-              <p className="selectable-text whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {user[field]}
-              </p>
+              <>
+                {field === "achievements" && (
+                  <p className="muted mb-2 text-sm">
+                    {t("Account.unverifiedPortfolio")}
+                  </p>
+                )}
+                <p className="selectable-text whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {user[field]}
+                </p>
+              </>
             ) : (
               <p className="muted text-sm">{t("Account.portfolioEmpty")}</p>
             )}
