@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AuthGuard } from "../../components/guards/AuthGuard";
 import { AccountLayout } from "../../layouts/AccountLayout";
+import { PageOutlet } from "../../layouts/PageOutlet";
 import { LoginPage } from "./login";
 import { AdmissionPage } from "./register";
 import { ProfilePage } from "./profile";
@@ -13,12 +14,20 @@ import { AppInfoPage } from "./about";
 export const accountRoute: RouteObject = {
   path: "account",
   children: [
-    { path: "login", element: <LoginPage /> },
-    { path: "register", element: <AdmissionPage /> },
+    {
+      element: <PageOutlet />,
+      children: [
+        { path: "login", element: <LoginPage /> },
+        { path: "register", element: <AdmissionPage /> },
+        {
+          element: <AuthGuard />,
+          children: [{ path: "about", element: <AppInfoPage /> }],
+        },
+      ],
+    },
     {
       element: <AuthGuard />,
       children: [
-        { path: "about", element: <AppInfoPage /> },
         {
           element: <AccountLayout />,
           children: [

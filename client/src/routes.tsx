@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation, useRoutes } from "react-router-dom";
 import { useAuth } from "./lib/store";
 import { SchoolPage } from "./pages/schools";
 import { MainLayout } from "./layouts/MainLayout";
+import { PageOutlet } from "./layouts/PageOutlet";
 import { HomePage } from "./pages/home";
 import { accountRoute } from "./pages/account/routes";
 import { adminRoute } from "./pages/admin/routes";
@@ -38,14 +39,19 @@ export function AppRoutes() {
         {
           element: <MainLayout />,
           children: [
-            { index: true, element: <HomePage /> },
             accountRoute,
-            eventsRoute,
-            teamsRoute,
-            usersRoute,
-            messagesRoute,
             adminRoute,
-            { path: "*", element: <NotFoundPage /> },
+            {
+              element: <PageOutlet />,
+              children: [
+                { index: true, element: <HomePage /> },
+                eventsRoute,
+                teamsRoute,
+                usersRoute,
+                messagesRoute,
+                { path: "*", element: <NotFoundPage /> },
+              ],
+            },
           ],
         },
       ],

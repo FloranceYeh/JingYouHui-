@@ -2,7 +2,8 @@ import { t } from "../i18n";
 import { useAuth } from "../lib/store";
 import { canManage, type AdminPermission } from "../lib/types";
 import { Empty } from "../components/ui";
-import { Outlet, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
+import { PageOutlet } from "./PageOutlet";
 import { SectionNavigation } from "../components/SectionNavigation";
 
 export function AdminLayout() {
@@ -48,7 +49,7 @@ export function AdminLayout() {
   return (
     <>
       <SectionNavigation label={t("App.adminNavigation")} items={items} />
-      {allowed ? <Outlet /> : <Empty title={t("App.adminRequired")} />}
+      {allowed ? <PageOutlet /> : <Empty title={t("App.adminRequired")} />}
     </>
   );
 }

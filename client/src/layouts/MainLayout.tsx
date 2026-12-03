@@ -19,7 +19,6 @@ import {
 import { CreateMenu } from "../components/CreateMenu";
 
 function MainContent() {
-  const location = useLocation();
   const fetching = useIsFetching({
     predicate: (query) =>
       query.getObserversCount() > 0 &&
@@ -34,7 +33,7 @@ function MainContent() {
           aria-label={t("ui.loading")}
         />
       )}
-      <div key={location.pathname} className="page-enter">
+      <div className="page-container">
         <Outlet />
       </div>
     </div>

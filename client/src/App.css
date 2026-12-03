@@ -118,7 +118,7 @@
   .create-menu {
     @apply absolute inset-e-4 bottom-4 z-20 sm:inset-e-6 sm:bottom-6;
   }
-  .app-body:has(.create-menu) .page-enter {
+  .app-body:has(.create-menu) .page-container {
     padding-bottom: 6rem;
   }
   .app-topbar {
@@ -169,9 +169,11 @@
     --m3e-linear-progress-indicator-thickness: 3px;
     animation: loading-reveal 120ms ease-out 120ms both;
   }
-  .page-enter {
+  .page-container {
     @apply mx-auto w-full max-w-7xl px-3 py-5 sm:px-8 sm:py-8 xl:px-10;
     overflow-wrap: anywhere;
+  }
+  .page-enter {
     animation: page-enter var(--md-sys-motion-duration-short4, 200ms)
       var(--md-sys-motion-easing-standard, ease-out);
   }

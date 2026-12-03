@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { Outlet } from "react-router-dom";
+import { PageOutlet } from "./PageOutlet";
 import { SectionNavigation } from "../components/SectionNavigation";
 
 export function AccountLayout() {
@@ -15,7 +15,7 @@ export function AccountLayout() {
           { to: "/account/settings", label: t("App.accountSettings") },
         ]}
       />
-      <Outlet />
+      <PageOutlet />
     </>
   );
 }
