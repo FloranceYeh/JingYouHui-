@@ -1,6 +1,6 @@
 # 校园比赛角
 
-游客先选择学校再浏览公开数据。注册和登录使用学校与学号；登录后的浏览、组队和管理审核限于账号所属学校。学校目录由 `GET /api/schools` 提供。
+游客先选择学校再浏览公开数据。注册和登录使用学校与学号。学生与校内管理员使用本校数据，超级管理员通过请求头 `X-School-Id` 选择要管理的学校。学校目录由 `GET /api/schools` 提供。
 
 > 竞赛社区平台（Campus Competition Community）
 > 面向解决「找不到靠谱队友、赛事信息分散、线上组队不信任」三大痛点。
@@ -542,25 +542,27 @@ server/src/
 
 ### 赛事模块
 
-| 方法  | 路径                          | 说明                  |
-| ----- | ----------------------------- | --------------------- |
-| GET   | `/api/competitions`           | 赛事列表（筛选+搜索） |
-| POST  | `/api/competitions`           | 提交新赛事            |
-| GET   | `/api/competitions/:id`       | 赛事详情              |
-| PATCH | `/api/competitions/:id`       | 更新赛事              |
-| GET   | `/api/competitions/:id/teams` | 该赛事下所有招募      |
+| 方法  | 路径                          | 说明                     |
+| ----- | ----------------------------- | ------------------------ |
+| GET   | `/api/competitions`           | 赛事列表（筛选+搜索）    |
+| POST  | `/api/competitions`           | 提交新赛事               |
+| GET   | `/api/competitions/:id`       | 赛事详情                 |
+| PATCH | `/api/admin/competitions/:id` | 管理员更新赛事资料与海报 |
+| GET   | `/api/competitions/:id/teams` | 该赛事下所有招募         |
 
 ### 队伍模块
 
-| 方法  | 路径                          | 说明          |
-| ----- | ----------------------------- | ------------- |
-| GET   | `/api/teams`                  | 招募广场列表  |
-| POST  | `/api/teams`                  | 创建队伍      |
-| GET   | `/api/teams/:id`              | 队伍详情      |
-| PATCH | `/api/teams/:id`              | 更新队伍信息  |
-| POST  | `/api/teams/:id/recruit`      | 发布/更新招募 |
-| POST  | `/api/teams/:id/quit`         | 退出队伍      |
-| PATCH | `/api/teams/:id/members/:uid` | 队长移除成员  |
+| 方法  | 路径                          | 说明                                   |
+| ----- | ----------------------------- | -------------------------------------- |
+| GET   | `/api/teams`                  | 招募广场列表                           |
+| POST  | `/api/teams`                  | 创建队伍                               |
+| GET   | `/api/teams/:id`              | 队伍详情                               |
+| PATCH | `/api/teams/:id`              | 更新队伍信息                           |
+| POST  | `/api/teams/:id/recruit`      | 发布/更新招募                          |
+| GET   | `/api/teams/my`               | 当前用户所在队伍                       |
+| POST  | `/api/teams/:id/dissolve`     | 队长或具有队伍管理权限的管理员解散队伍 |
+| POST  | `/api/teams/:id/quit`         | 退出队伍                               |
+| PATCH | `/api/teams/:id/members/:uid` | 队长移除成员                           |
 
 ### 申请模块
 
@@ -603,15 +605,23 @@ server/src/
 
 ### 管理后台
 
+当前 Demo 的请求头、权限标识、筛选字段及请求体示例见 [Demo 管理接口](demo_framework.md#管理接口)。
+
 | 方法  | 路径                                | 说明                               |
 | ----- | ----------------------------------- | ---------------------------------- |
 | GET   | `/api/admin/admissions`             | 入站申请列表，仅管理员可见         |
 | PATCH | `/api/admin/admissions/:id/audit`   | 通过或驳回入站申请，并记录审核日志 |
 | PATCH | `/api/admin/competitions/:id/audit` | 审核赛事                           |
 | PATCH | `/api/admin/recruits/:id/audit`     | 审核招募                           |
-| PATCH | `/api/admin/achievements/:id/audit` | 核验成果                           |
-| GET   | `/api/admin/reports`                | 举报列表                           |
-| PATCH | `/api/admin/users/:id/ban`          | 封禁用户                           |
+| PATCH | `/api/admin/achievements/:id/audit` | 核验成果（规划）                   |
+| GET   | `/api/admin/reports`                | 举报列表（规划）                   |
+| GET   | `/api/admin/users`                  | 按姓名或学号搜索用户               |
+| PATCH | `/api/admin/users/:id`              | 编辑用户基本资料                   |
+| PATCH | `/api/admin/users/:id/access`       | 停用或恢复账号                     |
+| PATCH | `/api/admin/users/:id/permissions`  | 超级管理员分配或撤销权限           |
+| GET   | `/api/admin/teams`                  | 队伍管理列表                       |
+| GET   | `/api/admin/competitions`           | 赛事管理列表                       |
+| GET   | `/api/admin/recruits`               | 招募审核列表                       |
 
 赛事、招募、成果、帖子和活动的审核接口应在 `AuditLog` 记录审核人、审核时间、决定及驳回原因，并同步更新目标内容状态。公开查询只返回审核通过且未下线的内容。
 

@@ -1,6 +1,6 @@
 # 校园比赛角 Demo（仅第一阶段）
 
-游客先选择学校再浏览公开数据。注册和登录使用学校与学号；登录后的浏览、组队和管理审核限于账号所属学校。学校目录由 `GET /api/schools` 提供。
+游客先选择学校再浏览公开数据。注册和登录使用学校与学号。学生与校内管理员使用本校数据，超级管理员通过请求头 `X-School-Id` 选择要管理的学校。学校目录由 `GET /api/schools` 提供。
 
 > 目标：用**最小可用产品（MVP）**跑通「赛事库 + 组队招募 + 申请审核」核心链路。
 > Demo 保留[总体设计](./framework_design.md)中的第一阶段核心页面和业务规则，采用本地账号密码登录与消息轮询。
@@ -396,7 +396,7 @@ enum AuditDecision {
 - 退出后，若队伍原为 `FULL` 且赛事已通过审核、报名未截止，可恢复为 `OPEN`。队长通过解散操作将队伍设为 `DISSOLVED` 并释放成员资格，队伍和申请记录保留。报名截止时间应早于或等于比赛开始时间，统一按 UTC 存储。定时任务将已截止赛事下的 `OPEN` 和 `FULL` 队伍改为 `EXPIRED`。公开查询、申请和入队操作直接校验截止时间。
 - 队伍解散或赛事报名截止时，申请列表为尚未处理的记录返回 `endReason`，界面显示「已解散」或「报名截止」。原申请状态和已审核结果保留。报名截止即时生效，队长无法继续接受或拒绝这些申请。
 - 管理员审核赛事和招募时，在同一事务更新状态并写入 `AuditLog`。招募下架时将队伍改为 `CLOSED`。赛事已通过审核且报名未截止时，队长可重新提交被下架的招募，审核通过后按实际人数恢复为 `OPEN` 或 `FULL`。`DISSOLVED` 和 `EXPIRED` 的队伍禁止重新发布招募。
-- 公开主页只返回用户 ID、姓名、学院、专业、年级、头像与技能标签。申请内容和联系方式仅通过申请接口向申请人及该队队长返回。申请、审核结果和队伍变动产生的消息与对应业务变更一并提交。消息按收件人查询和标记，客户端通过轮询获取。
+- 公开主页只返回用户 ID、姓名、学院、专业、年级、头像与技能标签。申请人可查看自己的申请，队长和超级管理员可通过队伍申请接口查看该队的申请内容和联系方式。申请、审核结果和队伍变动产生的消息与对应业务变更一并提交。消息按收件人查询和标记，客户端通过轮询获取。
 
 ---
 
@@ -427,6 +427,9 @@ server/
 ### 核心接口清单（Demo）
 
 ```
+# 学校
+GET    /api/schools           学校目录，按 ID 升序返回 [{id, name}]
+
 # 认证
 POST   /api/auth/register     提交入站申请或驳回后重新申请
 POST   /api/auth/login        登录
@@ -449,30 +452,76 @@ GET    /api/teams            招募广场 ?competitionId=&major=&skill=
 POST   /api/teams            创建队伍并提交招募审核
 GET    /api/teams/my         当前用户所在的队伍
 GET    /api/teams/:id        队伍详情
-PATCH  /api/teams/:id        更新队伍信息，公开字段变更后重新审核
+PATCH  /api/teams/:id        队长编辑后重新审核，具有 TEAMS 权限的管理员编辑时保留审核状态
 POST   /api/teams/:id/recruit  提交更新或重新提交招募审核
 POST   /api/teams/:id/quit     普通成员退出队伍
-POST   /api/teams/:id/dissolve 队长解散队伍
+POST   /api/teams/:id/dissolve 队长或具有 TEAMS 权限的管理员解散队伍
 
 # 申请
 POST   /api/applications              提交或重新提交入队申请
 GET    /api/applications/my           我的申请
-GET    /api/applications/team/:teamId 队长查看本队申请
-PATCH  /api/applications/:id          队长接受或拒绝申请
+GET    /api/applications/team/:id     队长或超级管理员查看指定队伍的申请
+PATCH  /api/applications/:id          队长或超级管理员接受或拒绝申请
 
 # 消息
 GET    /api/messages              轮询消息列表
 PATCH  /api/messages/:id/read     标记已读
 GET    /api/messages/unread-count 查询未读数
 
-# 管理后台
-PATCH  /api/admin/users/:id/permissions  超级管理员分配或撤销本校管理权限
-GET    /api/admin/admissions             入站申请列表 ?status=
-PATCH  /api/admin/admissions/:id/audit   通过或驳回入站申请
-GET    /api/admin/competitions           赛事审核列表 ?status=
-PATCH  /api/admin/competitions/:id/audit 审核赛事
-GET    /api/admin/recruits               招募审核列表 ?reviewStatus=
-PATCH  /api/admin/recruits/:id/audit     审核或下架招募
 ```
 
 头像上传需鉴权，并校验文件大小和图片类型。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。
+
+### 学校范围与会话
+
+游客先从 `GET /api/schools` 取得学校 ID，访问公开赛事、招募或用户主页时发送 `X-School-Id: 2`。注册和登录在 JSON 请求体传数值型 `schoolId`。登录成功返回 `{ token, user, expiresAt }`，后续请求使用 `Authorization: Bearer <token>`。
+
+学生和校内管理员的请求默认使用账号所属学校，指定其他学校返回 `403 errors.schoolMismatch`。超级管理员可对每次资源请求发送目标学校的 `X-School-Id`，省略时使用账号所属学校。顶栏切换后沿用原会话，`GET /api/auth/me` 仍返回账号本身的 `schoolId`、`role` 和 `permissions`。游客缺少学校或指定无效学校、超级管理员选择不存在的学校时，返回 `400 errors.schoolRequired`。
+
+### 管理接口
+
+下表中的权限适用于校内管理员。超级管理员可在所选学校调用全部管理接口。列表支持 `page`（从 1 开始）和 `pageSize`（默认 12，最大 50），返回 `{ items, total, page, pageSize }`。
+
+| 方法  | 路径                                | 所需权限                                   | 参数与行为                                                                                                     |
+| ----- | ----------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| GET   | `/api/admin/admissions`             | `ADMISSIONS`                               | 按 `status` 筛选入站申请，可选 `PENDING`、`APPROVED`、`REJECTED`                                               |
+| PATCH | `/api/admin/admissions/:id/audit`   | `ADMISSIONS`                               | 对待审申请提交 `decision`，可选 `APPROVE`、`REJECT`。重复审核返回 409                                          |
+| GET   | `/api/admin/competitions`           | `COMPETITION_REVIEW` 或 `COMPETITION_EDIT` | 按赛事名称 `keyword`、`level`、`type`、`status` 筛选，状态还包括 `OFFLINE`                                     |
+| PATCH | `/api/admin/competitions/:id`       | `COMPETITION_EDIT`                         | 更新赛事资料和封面，返回更新后的赛事                                                                           |
+| PATCH | `/api/admin/competitions/:id/audit` | `COMPETITION_REVIEW`                       | 提交 `decision`，可选 `APPROVE`、`REJECT`、`OFFLINE`                                                           |
+| GET   | `/api/admin/recruits`               | `RECRUITS`                                 | 按 `reviewStatus` 筛选招募，可选 `PENDING`、`APPROVED`、`REJECTED`                                             |
+| PATCH | `/api/admin/recruits/:id/audit`     | `RECRUITS`                                 | 使用招募 ID 提交 `APPROVE`、`REJECT` 或 `OFFLINE`，决定放在 `decision` 字段                                    |
+| GET   | `/api/admin/teams`                  | `TEAMS`                                    | 包含各状态队伍。支持队名 `keyword`、`competitionId`、`major`、`skill`                                          |
+| GET   | `/api/admin/users`                  | `USER_PROFILE` 或 `USER_ACCESS`            | `keyword` 按姓名或学号搜索，结果含 `role`、`permissions`、`disabled`                                           |
+| PATCH | `/api/admin/users/:id`              | `USER_PROFILE`                             | 提交 `name`、`college`、`major`、`grade` 和可选的 `skillTags`。年级格式为 `20xx`，省略技能会清空标签，学号只读 |
+| PATCH | `/api/admin/users/:id/access`       | `USER_ACCESS`                              | 发送 `{"disabled":true}` 停用并撤销目标用户全部会话，发送 `{"disabled":false}` 恢复登录                        |
+| PATCH | `/api/admin/users/:id/permissions`  | 仅 `SUPER_ADMIN`                           | 用 `permissions` 数组完整替换目标账号的授权，返回更新后的账号                                                  |
+
+审核接口在驳回或下架时要求提供 `reason`（最多 500 字）。队伍管理沿用 `PATCH /api/teams/:id` 和 `POST /api/teams/:id/dissolve`。编辑时传 `name`、`description`、`maxMember`，以及需保留的 `needMajor`、`needSkills`、`requireText`。后面三项省略时分别写入空数组、空数组、空字符串。解散无需请求体。查看或代审入队申请限该队队长及超级管理员。
+
+#### 为所选学校的用户分配权限
+
+以下请求将学校 2 中 ID 为 42 的用户授权为赛事编辑和队伍管理员。保存后该用户的下一次 API 请求即按新权限校验。
+
+```http
+PATCH /api/admin/users/42/permissions HTTP/1.1
+Authorization: Bearer <token>
+X-School-Id: 2
+Content-Type: application/json
+
+{"permissions":["COMPETITION_EDIT","TEAMS"]}
+```
+
+数组接受表中的七个校内权限标识，非空时目标角色为 `ADMIN`，传入 `{"permissions":[]}` 则恢复为 `STUDENT`。目标必须是所选学校的学生或校内管理员。权限不足返回 403，目标属于其他学校或为超级管理员时，该分配接口返回 404。校内管理员只能停用或恢复学生账号，超级管理员还可停用或恢复校内管理员，超级管理员账号自身受保护。
+
+#### 提交赛事与编辑海报
+
+`POST /api/competitions` 和 `PATCH /api/admin/competitions/:id` 均要求完整的七项赛事资料：`name`、`organizer`、`level`（`SCHOOL`、`PROVINCE` 或 `NATIONAL`）、`type`、`signEnd`、`contestStart`、`description`。两个时间字段使用带时区的 ISO 8601 字符串，报名截止时间须早于或等于比赛开始时间。新建时，截止时间还须晚于当前时间。
+
+| 操作                           | 请求格式                      | 海报字段                                            |
+| ------------------------------ | ----------------------------- | --------------------------------------------------- |
+| 新建无海报赛事或编辑时保留原图 | JSON 或 `multipart/form-data` | 省略 `poster` 和 `removePoster`                     |
+| 新增或替换海报                 | `multipart/form-data`         | `poster` 为一个 PNG、JPEG 或 WebP 文件，最大 5 MiB  |
+| 编辑时移除海报                 | JSON 或 `multipart/form-data` | `removePoster` 传字符串 `"true"`，同时省略 `poster` |
+
+响应的 `poster` 为图片路径（例如 `/uploads/…`）或 `null`。同时上传文件并要求移除将返回 400；文件过大返回 `413 errors.posterTooLarge`，图片类型错误返回 `400 errors.posterType`。
