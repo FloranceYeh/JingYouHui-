@@ -446,6 +446,8 @@ GET    /api/competitions      已通过审核的赛事 ?keyword=&level=&type=
 POST   /api/competitions     提交赛事
 GET    /api/competitions/:id 赛事详情
 GET    /api/competitions/:id/teams 该赛事招募
+PUT    /api/competitions/:id/follow 关注当前学校已公开的赛事
+DELETE /api/competitions/:id/follow 取消关注
 
 # 队伍
 GET    /api/teams            招募广场 ?competitionId=&major=&skill=
@@ -515,6 +517,12 @@ Content-Type: application/json
 ```
 
 数组接受表中的七个校内权限标识，非空时目标角色为 `ADMIN`，传入 `{"permissions":[]}` 则恢复为 `STUDENT`。目标必须是所选学校的学生或校内管理员。权限不足返回 403，目标属于其他学校或为超级管理员时，该分配接口返回 404。校内管理员只能停用或恢复学生账号，超级管理员还可停用或恢复校内管理员，超级管理员账号自身受保护。
+
+#### 赛事关注
+
+赛事列表和详情的 `isFollowing` 表示当前账号是否关注。点击赛事卡片上的铃铛后，每支正在公开招募的队伍会产生一条站内消息。之后，招募首次公开、重新上架或满员队伍重新开放时，也会通知关注者。关注、审核与名额变更在同一赛事行上串行执行；重复关注或重新提交相同审核不会为同一轮公开招募重复发信。
+
+进入报名前最后 24 小时后，服务端每分钟检查一次，每名关注者对该赛事最多收到一次截止提醒。此期间新关注会立即收到提醒。取消关注保留已有消息，并停止后续提醒。超级管理员在对应学校的收件箱查看该校的关注消息。
 
 #### 提交赛事与编辑海报
 

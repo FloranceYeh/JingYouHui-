@@ -35,6 +35,7 @@ model User {
   createdAt DateTime @default(now())
 
   submittedCompetitions Competition[]
+  competitionFollows CompetitionFollow[]
   ledTeams     Team[]
   applications Application[]
   teamMembers  TeamMember[]
@@ -98,7 +99,19 @@ model Competition {
   createdAt    DateTime @default(now())
 
   teams Team[]
+  follows CompetitionFollow[]
   @@index([schoolId, status, createdAt])
+}
+
+model CompetitionFollow {
+  competitionId Int
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  userId        Int
+  user          User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deadlineNotified Boolean @default(false)
+
+  @@id([competitionId, userId])
+  @@index([userId])
 }
 
 enum Level {
@@ -126,6 +139,7 @@ model Team {
   needSkills   Json?    // 技能要求数组
   requireText  String?  @db.Text
   maxMember    Int      @default(5)
+  recruitmentVersion Int @default(0)
   status       TeamStatus @default(OPEN)
   createdAt    DateTime @default(now())
 
@@ -201,12 +215,15 @@ model Message {
   content String @db.Text
   relatedId Int?
   templateKey String?
+  followEventKey String? @db.VarChar(80)
+  followSchoolId Int?
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
+  @@unique([userId, followEventKey])
 }
 
 enum MsgType {
@@ -214,6 +231,7 @@ enum MsgType {
   AUDIT_RESULT
   TEAM_UPDATE
   SYSTEM
+  COMPETITION_FOLLOW
 }
 
 model AuditLog {

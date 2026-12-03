@@ -10,6 +10,13 @@ import { Prisma, Role } from "@prisma/client";
 import type { z } from "zod";
 import { Account, canManage, publicUserSelect } from "./auth";
 import { PrismaService } from "./prisma.service";
+import {
+  deadlineWindow,
+  notifyCurrentRecruitments,
+  notifyDeadline,
+  notifyReopenedCompetition,
+  publishRecruitment,
+} from "./competition-follow";
 import { t } from "./i18n";
 import {
   ApplicationDecision,
@@ -148,7 +155,12 @@ export class CommunityService {
     });
   }
 
-  async competitions(schoolId: number, query: ListQuery, admin = false) {
+  async competitions(
+    schoolId: number,
+    query: ListQuery,
+    admin = false,
+    userId?: number,
+  ) {
     const where: Prisma.CompetitionWhereInput = {
       schoolId,
       status: admin ? query.status : "APPROVED",
@@ -159,17 +171,31 @@ export class CommunityService {
     const [items, total] = await this.db.$transaction([
       this.db.competition.findMany({
         where,
+        include: {
+          _count: { select: { follows: { where: { userId: userId ?? 0 } } } },
+        },
         ...pageOptions(query),
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       }),
       this.db.competition.count({ where }),
     ]);
-    return { items, total, page: query.page, pageSize: query.pageSize };
+    return {
+      items: items.map(({ _count, ...event }) => ({
+        ...event,
+        isFollowing: _count.follows > 0,
+      })),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
   }
 
   async competition(id: number, schoolId: number, user?: Account) {
     const competition = await this.db.competition.findUnique({
       where: { id, schoolId },
+      include: {
+        _count: { select: { follows: { where: { userId: user?.id ?? 0 } } } },
+      },
     });
     if (
       !competition ||
@@ -179,7 +205,32 @@ export class CommunityService {
     ) {
       throw new NotFoundException("errors.competitionHidden");
     }
-    return competition;
+    const { _count, ...event } = competition;
+    return { ...event, isFollowing: _count.follows > 0 };
+  }
+
+  setFollow(id: number, schoolId: number, userId: number, following: boolean) {
+    return this.inCompetition(id, async (tx) => {
+      const event = await tx.competition.findUnique({
+        where: { id, schoolId },
+      });
+      if (!event || (following && event.status !== "APPROVED"))
+        throw new NotFoundException("errors.competitionHidden");
+      const where = { competitionId: id, userId };
+      if (following) {
+        const added = await tx.competitionFollow.createMany({
+          data: [where],
+          skipDuplicates: true,
+        });
+        if (added.count) {
+          await notifyCurrentRecruitments(tx, event, userId);
+          await notifyDeadline(tx, event, userId);
+        }
+      } else {
+        await tx.competitionFollow.deleteMany({ where });
+      }
+      return { isFollowing: following };
+    });
   }
 
   createCompetition(
@@ -210,12 +261,13 @@ export class CommunityService {
       const where = { id, schoolId };
       const previous = await tx.competition.findUniqueOrThrow({
         where,
-        select: { poster: true },
+        select: { poster: true, status: true, signEnd: true },
       });
       const event = await tx.competition.update({
         where,
         data: { ...data, poster },
       });
+      await notifyReopenedCompetition(tx, previous, event);
       return {
         event,
         replacedPoster:
@@ -310,7 +362,7 @@ export class CommunityService {
         throw new ConflictException("errors.teamEnded");
       if (data.maxMember < team.members.length)
         throw new ConflictException("errors.capacityTooSmall");
-      return tx.team.update({
+      const updated = await tx.team.update({
         where: { id },
         data: {
           ...data,
@@ -335,6 +387,9 @@ export class CommunityService {
         },
         include: teamInclude,
       });
+      if (!this.isPublicTeam(team) && this.isPublicTeam(updated))
+        await publishRecruitment(tx, team.competition, id);
+      return updated;
     });
   }
 
@@ -370,7 +425,7 @@ export class CommunityService {
       if (!membership) throw new ConflictException("errors.alreadyLeft");
       await tx.teamMember.delete({ where: { id: membership.id } });
       if (team.status === "FULL") {
-        await tx.team.update({
+        const updated = await tx.team.update({
           where: { id },
           data: {
             status:
@@ -381,6 +436,8 @@ export class CommunityService {
                   : "CLOSED",
           },
         });
+        if (this.isPublicTeam({ ...team, status: updated.status }))
+          await publishRecruitment(tx, team.competition, id);
       }
       await this.notify(
         tx,
@@ -586,6 +643,7 @@ export class CommunityService {
           rejectReason: data.reason ?? null,
         },
       });
+      await notifyReopenedCompetition(tx, competition, result);
       await tx.auditLog.create({
         data: {
           targetType: "COMPETITION",
@@ -640,7 +698,7 @@ export class CommunityService {
           reviewedAt: new Date(),
         },
       });
-      await tx.team.update({
+      const updatedTeam = await tx.team.update({
         where: { id: team.id },
         data: {
           status:
@@ -651,6 +709,15 @@ export class CommunityService {
               : "CLOSED",
         },
       });
+      if (
+        !this.isPublicTeam(team) &&
+        this.isPublicTeam({
+          ...team,
+          status: updatedTeam.status,
+          recruit: result,
+        })
+      )
+        await publishRecruitment(tx, team.competition, team.id);
       await tx.auditLog.create({
         data: {
           targetType: "RECRUIT",
@@ -679,6 +746,25 @@ export class CommunityService {
   }
 
   @Cron("0 * * * * *")
+  async remindFollowers() {
+    const events = await this.db.competition.findMany({
+      where: {
+        status: "APPROVED",
+        signEnd: deadlineWindow(),
+        follows: { some: { deadlineNotified: false } },
+      },
+      select: { id: true },
+      orderBy: { id: "asc" },
+    });
+    for (const { id } of events) {
+      await this.inCompetition(id, async (tx) => {
+        const event = await tx.competition.findUniqueOrThrow({ where: { id } });
+        await notifyDeadline(tx, event);
+      });
+    }
+  }
+
+  @Cron("0 * * * * *")
   async expireTeams() {
     const competitions = await this.db.competition.findMany({
       where: {
@@ -691,7 +777,11 @@ export class CommunityService {
     for (const { id } of competitions) {
       await this.inCompetition(id, async (tx) => {
         await tx.team.updateMany({
-          where: { competitionId: id, status: { in: ["OPEN", "FULL"] } },
+          where: {
+            competitionId: id,
+            competition: { signEnd: { lte: new Date() } },
+            status: { in: ["OPEN", "FULL"] },
+          },
           data: { status: "EXPIRED" },
         });
       });

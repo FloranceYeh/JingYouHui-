@@ -5,6 +5,7 @@ import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
+import { checkCompetitionFollows } from "./competition-follows";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
@@ -517,6 +518,19 @@ async function run() {
     password,
   });
   const grants = accountPath + "/permissions";
+  await checkCompetitionFollows({
+    origin,
+    request,
+    db,
+    createdEvents,
+    eventData,
+    leader: leader.token,
+    follower: applicant.token,
+    member: rival.token,
+    site: site.token,
+    admin: admin.token,
+    otherAdmin: otherAdmin.token,
+  });
   const editOnly = { permissions: ["COMPETITION_EDIT"] };
   assert.equal(
     (await request(grants, otherAdmin.token, "PATCH", editOnly)).status,

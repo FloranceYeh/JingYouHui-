@@ -11,6 +11,7 @@ import {
 import { Go, Icon, Status, Tags } from "./ui";
 import { UserAvatar } from "./UserAvatar";
 import { EventPoster } from "./EventPoster";
+import { EventFollowButton } from "./EventFollowButton";
 
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
@@ -23,15 +24,7 @@ export function EventCard({ event }: { event: Competition }) {
             {t(levels[event.level])} ·{" "}
             {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
           </span>
-          <Icon
-            name={
-              event.type === "PROGRAMMING"
-                ? "terminal"
-                : event.type === "INNOVATION"
-                  ? "lightbulb"
-                  : "emoji_events"
-            }
-          />
+          <EventFollowButton event={event} />
         </div>
         <Link className="card-title" to={"/events/" + event.id}>
           {event.name}

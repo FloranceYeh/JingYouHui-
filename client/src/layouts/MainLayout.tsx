@@ -53,7 +53,7 @@ export function MainLayout() {
   const token = useAuth((state) => state.token);
   const setUser = useAuth((state) => state.setUser);
   const unread = useQuery({
-    queryKey: ["unread", user?.id],
+    queryKey: ["unread", user?.id, schoolId],
     queryFn: () => get<{ count: number }>("/messages/unread-count"),
     enabled: !!token,
     refetchInterval: 15000,

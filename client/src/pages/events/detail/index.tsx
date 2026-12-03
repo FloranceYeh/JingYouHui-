@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { EventPoster } from "../../../components/EventPoster";
+import { EventFollowButton } from "../../../components/EventFollowButton";
 import { date, eventTypes, levels, type Competition } from "../../../lib/types";
 import { ErrorNotice, Go, Icon, Loading, Panel } from "../../../components/ui";
 
@@ -61,7 +62,8 @@ export function EventDetailPage() {
             </dd>
           </div>
         </dl>
-        <div className="mt-5">
+        <div className="mt-5 flex items-center gap-2">
+          <EventFollowButton event={event} />
           <Go to={"/events/" + id + "/teams"} icon="groups">
             {t("Discover.viewEventTeams")}
           </Go>

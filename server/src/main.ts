@@ -125,7 +125,7 @@ async function bootstrap() {
       process.env.CORS_ORIGINS ??
       "http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost"
     ).split(","),
-    methods: ["GET", "POST", "PATCH", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
   app.useGlobalFilters(new ErrorFilter());
   app.useStaticAssets(join(process.cwd(), "uploads"), {
