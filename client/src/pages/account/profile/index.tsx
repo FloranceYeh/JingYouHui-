@@ -33,7 +33,6 @@ export function ProfilePage() {
         <UserAvatar user={user} size="large" />
         <div>
           <p className="selectable-text font-semibold">{user.name}</p>
-          <p className="muted text-sm">{user.school?.name}</p>
           <p className="muted selectable-text mb-2 mt-1 text-sm">
             {t("Account.studentIdValue", { studentId: user.studentId })}
           </p>
@@ -93,7 +92,7 @@ export function ProfilePage() {
           );
         }}
       >
-        <ProfileFields user={user} />
+        <ProfileFields user={user} showSchool />
         {portfolioLoaded && (
           <fieldset className="min-w-0 border-outline-variant border-t pt-4">
             <legend className="pr-3 font-semibold">

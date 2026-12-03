@@ -10,7 +10,13 @@ export function readProfile(form: FormData) {
     skillTags: splitTags(form.get("skillTags")),
   };
 }
-export function ProfileFields({ user }: { user: Account }) {
+export function ProfileFields({
+  user,
+  showSchool = false,
+}: {
+  user: Account;
+  showSchool?: boolean;
+}) {
   return (
     <>
       <Field
@@ -20,6 +26,13 @@ export function ProfileFields({ user }: { user: Account }) {
         required
         maxLength={120}
       />
+      {showSchool && (
+        <Field
+          label={t("School.label")}
+          value={user.school?.name ?? ""}
+          readOnly
+        />
+      )}
       <Field
         label={t("Account.college")}
         name="college"
