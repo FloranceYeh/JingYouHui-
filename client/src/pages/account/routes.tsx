@@ -7,6 +7,7 @@ import { ProfilePage } from "./profile";
 import { SettingsPage } from "./settings";
 import { MyApplicationsPage } from "./applications";
 import { MyTeamsPage } from "./my-teams";
+import { FollowingPage } from "./following";
 import { AppInfoPage } from "./about";
 
 export const accountRoute: RouteObject = {
@@ -26,6 +27,7 @@ export const accountRoute: RouteObject = {
             { path: "settings", element: <SettingsPage /> },
             { path: "applications", element: <MyApplicationsPage /> },
             { path: "my-teams", element: <MyTeamsPage /> },
+            { path: "following", element: <FollowingPage /> },
           ],
         },
       ],

@@ -43,6 +43,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 /account/settings       账号设置
 /account/applications   我的申请
 /account/my-teams       我的队伍
+/account/following      我的关注（当前学校）
 
 /users/:userId          用户详情
 
@@ -444,6 +445,7 @@ POST   /api/uploads/avatar   上传头像
 # 赛事
 GET    /api/competitions      已通过审核的赛事 ?keyword=&level=&type=
 POST   /api/competitions     提交赛事
+GET    /api/competitions/following  当前账号在所选学校的赛事关注列表
 GET    /api/competitions/:id 赛事详情
 GET    /api/competitions/:id/teams 该赛事招募
 PUT    /api/competitions/:id/follow 关注当前学校已公开的赛事
@@ -522,7 +524,7 @@ Content-Type: application/json
 
 赛事列表和详情的 `isFollowing` 表示当前账号是否关注。点击赛事卡片上的铃铛后，每支正在公开招募的队伍会产生一条站内消息。之后，招募首次公开、重新上架或满员队伍重新开放时，也会通知关注者。关注、审核与名额变更在同一赛事行上串行执行；重复关注或重新提交相同审核不会为同一轮公开招募重复发信。
 
-进入报名前最后 24 小时后，服务端每分钟检查一次，每名关注者对该赛事最多收到一次截止提醒。此期间新关注会立即收到提醒。取消关注保留已有消息，并停止后续提醒。超级管理员在对应学校的收件箱查看该校的关注消息。
+进入报名前最后 24 小时后，服务端每分钟检查一次，每名关注者对该赛事最多收到一次截止提醒。此期间新关注会立即收到提醒。「我的 → 我的关注」按学校分页列出本人关注的赛事，返回 `{ items, total, page, pageSize }`。公开赛事与赛事列表使用相同的数据结构和卡片，`isFollowing` 为 `true`。停止公开的赛事仅返回 `{ id, name: null }`，仍可用该 ID 取消关注。取消关注保留已有消息，并停止后续提醒。超级管理员在对应学校的收件箱查看该校的关注消息。
 
 #### 提交赛事与编辑海报
 

@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { M3eIconButton } from "@m3e/react/icon-button";
+import { M3eTooltip } from "@m3e/react/tooltip";
 import { useLocation, useNavigate } from "react-router-dom";
 import { t } from "../i18n";
 import { useCommand } from "../lib/api";
@@ -7,6 +9,7 @@ import type { Competition } from "../lib/types";
 import { ErrorNotice, Icon } from "./ui";
 
 export function EventFollowButton({ event }: { event: Competition }) {
+  const buttonId = useId();
   const user = useAuth((state) => state.user);
   const command = useCommand();
   const navigate = useNavigate();
@@ -32,7 +35,7 @@ export function EventFollowButton({ event }: { event: Competition }) {
     <>
       <M3eIconButton
         aria-label={label}
-        title={label}
+        id={buttonId}
         toggle
         selected={!!event.isFollowing}
         variant={event.isFollowing ? "tonal" : "standard"}
@@ -49,6 +52,7 @@ export function EventFollowButton({ event }: { event: Competition }) {
           }
         />
       </M3eIconButton>
+      <M3eTooltip htmlFor={buttonId}>{label}</M3eTooltip>
       <ErrorNotice error={command.error} />
     </>
   );

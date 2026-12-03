@@ -77,6 +77,7 @@
 /account/settings       账号设置
 /account/applications   我的入队申请
 /account/my-teams       我的队伍
+/account/following      我的关注（当前学校）
 
 # ===== 用户模块 =====
 /users/:userId          用户公开主页（参赛经历、获奖记录）
@@ -542,13 +543,16 @@ server/src/
 
 ### 赛事模块
 
-| 方法  | 路径                          | 说明                     |
-| ----- | ----------------------------- | ------------------------ |
-| GET   | `/api/competitions`           | 赛事列表（筛选+搜索）    |
-| POST  | `/api/competitions`           | 提交新赛事               |
-| GET   | `/api/competitions/:id`       | 赛事详情                 |
-| PATCH | `/api/admin/competitions/:id` | 管理员更新赛事资料与海报 |
-| GET   | `/api/competitions/:id/teams` | 该赛事下所有招募         |
+| 方法   | 路径                           | 说明                             |
+| ------ | ------------------------------ | -------------------------------- |
+| GET    | `/api/competitions`            | 赛事列表（筛选+搜索）            |
+| POST   | `/api/competitions`            | 提交新赛事                       |
+| GET    | `/api/competitions/:id`        | 赛事详情                         |
+| PATCH  | `/api/admin/competitions/:id`  | 管理员更新赛事资料与海报         |
+| GET    | `/api/competitions/:id/teams`  | 该赛事下所有招募                 |
+| GET    | `/api/competitions/following`  | 当前账号在所选校区的关注列表     |
+| PUT    | `/api/competitions/:id/follow` | 关注公开赛事，接收招募及截止提醒 |
+| DELETE | `/api/competitions/:id/follow` | 取消关注（含已下架赛事）         |
 
 ### 队伍模块
 

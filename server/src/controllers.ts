@@ -171,6 +171,14 @@ export class CompetitionsController {
       req.user?.id,
     );
   }
+  @Get("following")
+  following(@Req() req: AuthRequest, @Query() query: unknown) {
+    return this.community.followedCompetitions(
+      req.schoolId,
+      req.user!.id,
+      parse(querySchema, query),
+    );
+  }
   @Put(":id/follow")
   follow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     return this.community.setFollow(id, req.schoolId, req.user!.id, true);

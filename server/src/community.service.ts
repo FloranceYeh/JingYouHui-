@@ -209,6 +209,28 @@ export class CommunityService {
     return { ...event, isFollowing: _count.follows > 0 };
   }
 
+  async followedCompetitions(
+    schoolId: number,
+    userId: number,
+    query: ListQuery,
+  ) {
+    const where = { schoolId, follows: { some: { userId } } };
+    const [rows, total] = await this.db.$transaction([
+      this.db.competition.findMany({
+        where,
+        orderBy: { id: "desc" },
+        ...pageOptions(query),
+      }),
+      this.db.competition.count({ where }),
+    ]);
+    const items = rows.map((event) =>
+      event.status === "APPROVED"
+        ? { ...event, isFollowing: true }
+        : { id: event.id, name: null },
+    );
+    return { items, total, page: query.page, pageSize: query.pageSize };
+  }
+
   setFollow(id: number, schoolId: number, userId: number, following: boolean) {
     return this.inCompetition(id, async (tx) => {
       const event = await tx.competition.findUnique({

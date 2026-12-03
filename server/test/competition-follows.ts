@@ -176,13 +176,27 @@ export async function checkCompetitionFollows({
   await ok(follow, follower, "PUT");
   assert.equal((await messages(follower)).length, 4);
   const auditEvent = "/admin" + detail + "/audit";
+  await ok(follow, member, "PUT");
+  const list = "/competitions/following";
+  assert.equal((await request(list)).status, 401);
+  assert.deepEqual((await ok(list, member)).items, [await ok(detail, member)]);
+  assert.deepEqual((await ok(list, leader)).items, []);
+  assert.deepEqual((await ok(list, site, "GET", undefined, 2)).items, []);
+  const beforeOffline = (await messages(member)).length;
   await ok(auditEvent, admin, "PATCH", {
     decision: "OFFLINE",
     reason: "Paused",
   });
+  assert.deepEqual((await ok(list, member)).items, [
+    { id: event.id, name: null },
+  ]);
+  assert.equal((await request(detail, member)).status, 404);
+  await ok(follow, member, "DELETE");
+  assert.deepEqual((await ok(list, member)).items, []);
   await ok(auditEvent, admin, "PATCH", { decision: "APPROVE" });
   await ok(auditEvent, admin, "PATCH", { decision: "APPROVE" });
   assert.equal((await messages(follower)).length, 5);
+  assert.equal((await messages(member)).length, beforeOffline);
   // Extending a just-expired deadline makes an otherwise open team public again.
   await db.competition.update({
     where: { id: event.id },
@@ -191,5 +205,5 @@ export async function checkCompetitionFollows({
   await ok("/admin" + detail, admin, "PATCH", input);
   const visible = (await ok(detail + "/teams", follower)).total;
   assert.equal((await messages(follower)).length, 5 + visible);
-  assert.equal((await messages(member)).length, 1);
+  assert.equal((await messages(member)).length, beforeOffline);
 }

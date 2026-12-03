@@ -81,6 +81,10 @@
     "accepted": "已接受"
   },
   "Account": {
+    "following": "我的关注",
+    "unfollow": "取消关注",
+    "noFollows": "还没有关注赛事",
+    "hiddenFollow": "已停止公开的赛事 · #{{id}}",
     "welcome": "欢迎回来",
     "studentId": "学号",
     "studentIdValue": "学号 {{studentId}}",
