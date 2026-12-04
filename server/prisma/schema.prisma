@@ -32,6 +32,7 @@ model User {
   permissions Json?
   role      Role     @default(STUDENT)
   disabled  Boolean  @default(false)
+  sharedDemo Boolean @default(false)
   createdAt DateTime @default(now())
 
   submittedCompetitions Competition[]

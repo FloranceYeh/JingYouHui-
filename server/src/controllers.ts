@@ -51,6 +51,7 @@ import {
   permissionSchema,
   decisionSchema,
   loginSchema,
+  changePasswordSchema,
   profileSchema,
   basicProfileSchema,
   querySchema,
@@ -128,6 +129,18 @@ export class AuthController {
       where: { tokenHash: req.sessionHash! },
     });
     return { success: true };
+  }
+  @Post("password")
+  changePassword(@Req() req: AuthRequest, @Body() body: unknown) {
+    return this.auth.changePassword(
+      req.user!,
+      req.sessionHash!,
+      parse(changePasswordSchema, body),
+    );
+  }
+  @Post("logout-others")
+  logoutOthers(@Req() req: AuthRequest) {
+    return this.auth.logoutOthers(req.user!, req.sessionHash!);
   }
 }
 

@@ -27,6 +27,11 @@ export function LoginPage() {
   return (
     <div className="mx-auto max-w-lg py-6">
       <PageTitle title={t("Account.welcome")} />
+      {location.state?.passwordChanged && (
+        <p role="status" className="mb-4">
+          {t("Account.passwordChanged")}
+        </p>
+      )}
       <Panel>
         <form
           className="grid gap-5"

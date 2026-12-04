@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { AccountSecurity } from "./AccountSecurity";
 import { useId } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
@@ -85,6 +86,7 @@ function AppearanceSlider<T extends string>({
 }
 
 export function SettingsPage() {
+  const sharedDemo = useAuth((state) => state.user?.sharedDemo);
   const scheme = useTheme((state) => state.scheme);
   const setScheme = useTheme((state) => state.setScheme);
   const textSize = useTheme((state) => state.textSize);
@@ -123,6 +125,11 @@ export function SettingsPage() {
           />
         </div>
       </Panel>
+      {sharedDemo === false && (
+        <div className="mt-6">
+          <AccountSecurity />
+        </div>
+      )}
       <div className="mt-8">
         <M3eButton
           variant="outlined"

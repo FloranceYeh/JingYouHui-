@@ -39,6 +39,7 @@ export function canManage(
   );
 }
 export interface Account extends PublicUser, Partial<ProfilePortfolio> {
+  sharedDemo: boolean;
   studentId: string;
   role: "STUDENT" | "ADMIN" | "SUPER_ADMIN";
   permissions: AdminPermission[] | null;

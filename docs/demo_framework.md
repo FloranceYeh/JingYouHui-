@@ -453,6 +453,8 @@ POST   /api/auth/register     提交入站申请或驳回后重新申请
 POST   /api/auth/login        登录
 GET    /api/auth/me           当前用户
 POST   /api/auth/logout       撤销当前会话
+POST   /api/auth/logout-others 撤销本人其他会话，保留当前设备
+POST   /api/auth/password     提交 currentPassword、newPassword、confirmPassword；成功后所有设备需要重新登录
 
 # 用户
 GET    /api/users/:id        公开用户主页
@@ -496,6 +498,8 @@ GET    /api/messages/unread-count 查询未读数
 个人中心可选填个人成果（`achievements`）和个人履历（`experience`），其中成果标注为本人自述、未经核验；正式成果榜另行核验并取得队伍授权。两项资料在 `PATCH /api/users/profile` 中随基本资料提交。每项最多 5000 字，保留换行，省略字段保留原值，提交空白可清空。已登录本人和选择本校的公开主页访客可读取这两项，未填写时返回 `null`。入站申请的竞赛经历和组队问答仍仅用于审核。
 
 ### 学校范围与会话
+
+种子脚本创建的共享演示账号仅支持退出当前会话。修改密码和退出其他设备对这类账号返回 403。
 
 游客先从 `GET /api/schools` 取得学校 ID，访问公开赛事、招募或用户主页时发送 `X-School-Id: 2`。注册和登录在 JSON 请求体传数值型 `schoolId`。登录成功返回 `{ token, user, expiresAt }`，后续请求使用 `Authorization: Bearer <token>`。
 

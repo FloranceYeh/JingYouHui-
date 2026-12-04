@@ -32,6 +32,21 @@ export const loginSchema = registerSchema.pick({
   password: true,
 });
 export const basicProfileSchema = profile.strict();
+export const changePasswordSchema = z
+  .object({
+    currentPassword: registerSchema.shape.password,
+    newPassword: registerSchema.shape.password,
+    confirmPassword: registerSchema.shape.password,
+  })
+  .strict()
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "validation.passwordConfirmation",
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    path: ["newPassword"],
+    message: "validation.passwordUnchanged",
+  });
 const portfolioText = z
   .string()
   .trim()
