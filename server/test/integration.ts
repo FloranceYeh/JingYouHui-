@@ -1,12 +1,12 @@
 import "dotenv/config";
 import { checkProfilePortfolio } from "./profile-portfolio";
+import { checkProfileContacts } from "./profile-contacts";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 import { checkCompetitionFollows } from "./competition-follows";
-import { checkProfileContacts } from "./profile-contacts";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
