@@ -46,6 +46,8 @@ import {
   admissionAuditSchema,
   auditSchema,
   competitionSchema,
+  commentSchema,
+  commentCursorSchema,
   adminCompetitionEditSchema,
   accessSchema,
   permissionSchema,
@@ -231,6 +233,34 @@ export class CompetitionsController {
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     return this.community.competition(id, req.schoolId, req.user);
   }
+  @SchoolPublic()
+  @Get(":id/comments")
+  comments(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Query() query: unknown,
+  ) {
+    return this.community.comments(
+      "competition",
+      id,
+      req.schoolId,
+      parse(commentCursorSchema, query).before,
+    );
+  }
+  @Post(":id/comments")
+  addComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    return this.community.addComment(
+      "competition",
+      id,
+      req.schoolId,
+      req.user!.id,
+      parse(commentSchema, body).body,
+    );
+  }
 }
 
 @ApiTags(t("docs.teams"))
@@ -260,6 +290,34 @@ export class TeamsController {
   @Get(":id")
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     return this.community.team(id, req.schoolId, req.user);
+  }
+  @SchoolPublic()
+  @Get(":id/comments")
+  comments(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Query() query: unknown,
+  ) {
+    return this.community.comments(
+      "team",
+      id,
+      req.schoolId,
+      parse(commentCursorSchema, query).before,
+    );
+  }
+  @Post(":id/comments")
+  addComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    return this.community.addComment(
+      "team",
+      id,
+      req.schoolId,
+      req.user!.id,
+      parse(commentSchema, body).body,
+    );
   }
   @Patch(":id")
   update(

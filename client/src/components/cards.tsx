@@ -4,6 +4,7 @@ import { M3eCard } from "@m3e/react/card";
 import {
   date,
   eventTypes,
+  hasPublicRecruitment,
   levels,
   type Competition,
   type Team,
@@ -12,6 +13,7 @@ import { Go, Icon, Status, Tags } from "./ui";
 import { UserAvatar } from "./UserAvatar";
 import { EventPoster } from "./EventPoster";
 import { EventFollowButton } from "./EventFollowButton";
+import { CardComments } from "./CardComments";
 
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
@@ -45,6 +47,9 @@ export function EventCard({ event }: { event: Competition }) {
             {closed ? t("cards.closed") : t("cards.open")}
           </span>
         </div>
+        {event.status === "APPROVED" && (
+          <CardComments target="competitions" id={event.id} name={event.name} />
+        )}
       </div>
       <div slot="actions">
         <Go to={"/events/" + event.id} variant="text">
@@ -94,6 +99,9 @@ export function TeamCard({
             })}
           </span>
         </div>
+        {hasPublicRecruitment(team) && (
+          <CardComments target="teams" id={team.id} name={team.name} />
+        )}
       </div>
       <div slot="actions">
         <Go to={"/teams/" + team.id} variant="text">

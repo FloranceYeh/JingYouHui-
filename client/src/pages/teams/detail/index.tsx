@@ -1,3 +1,4 @@
+import { CommentThread } from "../../../components/CardComments";
 import { t } from "../../../i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,7 +8,7 @@ import { get, useCommand } from "../../../lib/api";
 import { canManage as hasPermission } from "../../../lib/types";
 import { useAuth } from "../../../lib/store";
 import { UserAvatar } from "../../../components/UserAvatar";
-import { date, type Team } from "../../../lib/types";
+import { date, hasPublicRecruitment, type Team } from "../../../lib/types";
 import {
   ErrorNotice,
   Go,
@@ -191,6 +192,12 @@ export function TeamDetailPage() {
           </p>
         </Panel>
       </div>
+      {hasPublicRecruitment(team) && (
+        <Panel className="detail-card">
+          <h2 className="detail-heading">{t("Comments.title")}</h2>
+          <CommentThread target="teams" id={team.id} />
+        </Panel>
+      )}
     </div>
   );
 }

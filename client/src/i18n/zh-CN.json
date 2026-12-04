@@ -40,6 +40,19 @@
     "versionSummary": "版本 {{version}}",
     "description": "按学校浏览竞赛信息，寻找本校队友。"
   },
+  "Comments": {
+    "title": "评论",
+    "for": "{{name}}的评论",
+    "body": "写评论",
+    "hint": "最多 500 个字符",
+    "submit": "发表评论",
+    "submitting": "正在发表…",
+    "submitted": "评论已发表",
+    "login": "登录后发表评论",
+    "empty": "还没有评论",
+    "older": "查看更多评论",
+    "retry": "重新加载评论"
+  },
   "cards": {
     "followEvent": "关注「{{event}}」",
     "unfollowEvent": "取消关注「{{event}}」",
@@ -442,6 +455,7 @@
     "admissionProcessed": "入站申请状态已变化，请刷新后重试"
   },
   "validation": {
+    "commentBody": "评论须包含 1 至 500 个字符。",
     "passwordConfirmation": "两次输入的新密码不一致。",
     "passwordUnchanged": "新密码须与当前密码不同。",
     "grade": "请输入四位入学年份",

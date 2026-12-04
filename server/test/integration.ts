@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { checkCardComments } from "./card-comments";
 import { checkProfilePortfolio } from "./profile-portfolio";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
@@ -372,6 +373,16 @@ async function run() {
     ok("/teams", leader.token, "POST", teamData(event.id, "One")),
     ok("/teams", otherLeader.token, "POST", teamData(event.id, "Two")),
   ]);
+  for (const path of [
+    "/competitions/" + plainEvent.id + "/comments",
+    "/teams/" + team.id + "/comments",
+  ]) {
+    assert.equal((await request(path)).status, 404);
+    assert.equal(
+      (await request(path, leader.token, "POST", { body: "Pending" })).status,
+      404,
+    );
+  }
   assert.equal(team.members.length, 1);
   assert.equal(team.recruit.reviewStatus, "PENDING");
   assert.equal((await request("/teams/" + team.id)).status, 404);
@@ -479,6 +490,13 @@ async function run() {
     password,
   });
   createdUsers.push(otherStudent.user.id);
+  await checkCardComments(request, {
+    eventId: event.id,
+    teamId: team.id,
+    otherTeamId: otherTeam.id,
+    author: applicant,
+    foreignToken: otherStudent.token,
+  });
   assert.notEqual(otherStudent.user.id, leader.user.id);
   assert.equal(otherStudent.user.schoolId, 2);
   assert.equal((await fetch(origin + "/competitions")).status, 400);
@@ -975,6 +993,22 @@ async function run() {
     data: { signEnd: new Date(Date.now() - 1000) },
   });
   assert.equal((await ok("/teams?competitionId=" + event.id)).total, 0);
+  for (const id of [team.id, otherTeam.id]) {
+    const comments = "/teams/" + id + "/comments";
+    assert.equal((await request(comments)).status, 404);
+    assert.equal(
+      (
+        await request(comments, applicant.token, "POST", {
+          body: "Late recruitment",
+        })
+      ).status,
+      404,
+    );
+  }
+  assert.equal(
+    (await request("/competitions/" + event.id + "/comments")).status,
+    200,
+  );
   const expiredApplication = (
     await ok("/applications/my", losingApplicant.token)
   ).find((record: { id: number }) => record.id === pendingApplication.id);

@@ -51,6 +51,17 @@ function applicationEndReason(
   return null;
 }
 
+type CommentTarget = "competition" | "team";
+const commentPageSize = 10;
+
+function publicTeamWhere(schoolId: number) {
+  return {
+    competition: { schoolId, status: "APPROVED", signEnd: { gt: new Date() } },
+    recruit: { reviewStatus: "APPROVED" },
+    status: "OPEN",
+  } satisfies Prisma.TeamWhereInput;
+}
+
 function pageOptions(query: ListQuery) {
   return { skip: (query.page - 1) * query.pageSize, take: query.pageSize };
 }
@@ -152,6 +163,75 @@ export class CommunityService {
         templateParams: values,
         targetType: target,
       })),
+    });
+  }
+
+  async comments(
+    target: CommentTarget,
+    id: number,
+    schoolId: number,
+    before?: number,
+  ) {
+    const select = {
+      comments: {
+        where: { id: before ? { lt: before } : undefined },
+        orderBy: { id: "desc" as const },
+        take: commentPageSize + 1,
+        select: {
+          id: true,
+          body: true,
+          createdAt: true,
+          author: { select: { id: true, name: true } },
+        },
+      },
+    };
+    const parent =
+      target === "competition"
+        ? await this.db.competition.findUnique({
+            where: { id, schoolId, status: "APPROVED" },
+            select,
+          })
+        : await this.db.team.findUnique({
+            where: { id, ...publicTeamWhere(schoolId) },
+            select,
+          });
+    if (!parent) throw new NotFoundException("errors.recordMissing");
+    const items = parent.comments.slice(0, commentPageSize);
+    return {
+      items,
+      nextBefore:
+        parent.comments.length > commentPageSize
+          ? items[commentPageSize - 1].id
+          : null,
+    };
+  }
+
+  async addComment(
+    target: CommentTarget,
+    id: number,
+    schoolId: number,
+    authorId: number,
+    body: string,
+  ) {
+    const competitionId =
+      target === "competition" ? id : await this.competitionForTeam(id);
+    // Moderation and roster changes acquire the same competition lock.
+    return this.inCompetition(competitionId, async (tx) => {
+      const create = { body, author: { connect: { id: authorId } } };
+      if (target === "competition") {
+        await tx.competition.update({
+          where: { id, schoolId, status: "APPROVED" },
+          data: { comments: { create } },
+          select: { id: true },
+        });
+      } else {
+        await tx.team.update({
+          where: { id, ...publicTeamWhere(schoolId) },
+          data: { comments: { create } },
+          select: { id: true },
+        });
+      }
+      return { success: true };
     });
   }
 
@@ -316,13 +396,7 @@ export class CommunityService {
         ? [query.matchField]
         : categories;
     const where: Prisma.TeamWhereInput = {
-      status: admin ? undefined : "OPEN",
-      recruit: admin ? undefined : { reviewStatus: "APPROVED" },
-      competition: {
-        schoolId,
-        status: admin ? undefined : "APPROVED",
-        signEnd: admin ? undefined : { gt: new Date() },
-      },
+      ...(admin ? { competition: { schoolId } } : publicTeamWhere(schoolId)),
       competitionId: query.competitionId,
       OR: query.keyword ? active.map((key) => fields[key]) : undefined,
       needMajor: query.major ? { array_contains: query.major } : undefined,

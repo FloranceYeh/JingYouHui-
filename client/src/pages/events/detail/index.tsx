@@ -1,3 +1,4 @@
+import { CommentThread } from "../../../components/CardComments";
 import { t } from "../../../i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
@@ -75,6 +76,12 @@ export function EventDetailPage() {
           <p className="detail-copy selectable-text">{event.description}</p>
         </section>
       </Panel>
+      {event.status === "APPROVED" && (
+        <Panel className="detail-card">
+          <h2 className="detail-heading">{t("Comments.title")}</h2>
+          <CommentThread target="competitions" id={event.id} />
+        </Panel>
+      )}
     </div>
   );
 }
