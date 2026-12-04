@@ -1,5 +1,4 @@
 import "dotenv/config";
-import { checkPortfolioImages } from "./portfolio-images";
 import { checkProfilePortfolio } from "./profile-portfolio";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
@@ -7,6 +6,7 @@ import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 import { checkCompetitionFollows } from "./competition-follows";
+import { checkPortfolioImages } from "./portfolio-images";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
@@ -231,12 +231,6 @@ async function run() {
     applicant.user.id,
     admin.token,
   );
-  await checkPortfolioImages(
-    origin,
-    applicant.user.id,
-    applicant.token,
-    leader.token,
-  );
   const stored = await db.user.findUniqueOrThrow({
     where: { id: applicant.user.id },
   });
@@ -247,6 +241,12 @@ async function run() {
     403,
   );
   assert.equal((await request("/teams/my")).status, 401);
+  await checkPortfolioImages(
+    origin,
+    applicant.user.id,
+    applicant.token,
+    leader.token,
+  );
   const invalidProfile = await request(
     "/users/profile",
     applicant.token,
