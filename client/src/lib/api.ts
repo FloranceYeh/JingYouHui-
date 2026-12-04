@@ -24,7 +24,7 @@ api.interceptors.request.use((config) => {
   const { token, school, user } = useAuth.getState();
   if (token) config.headers.Authorization = "Bearer " + token;
   if (school && (!token || user?.role === "SUPER_ADMIN"))
-    config.headers["X-School-Id"] = String(school.id);
+    config.headers["X-School-Id"] ??= String(school.id);
   return config;
 });
 api.interceptors.response.use(

@@ -14,7 +14,13 @@ export interface PublicUser {
   avatar: string | null;
   skillTags: string[] | null;
 }
+export type PortfolioSection = "achievements" | "experience";
+export interface PortfolioImage {
+  id: number;
+  section: PortfolioSection;
+}
 export interface ProfilePortfolio {
+  portfolioImages: PortfolioImage[];
   achievements: string | null;
   experience: string | null;
 }

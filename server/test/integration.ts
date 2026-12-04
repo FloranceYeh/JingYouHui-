@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { checkPortfolioImages } from "./portfolio-images";
 import { checkProfilePortfolio } from "./profile-portfolio";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
@@ -229,6 +230,12 @@ async function run() {
     applicant.token,
     applicant.user.id,
     admin.token,
+  );
+  await checkPortfolioImages(
+    origin,
+    applicant.user.id,
+    applicant.token,
+    leader.token,
   );
   const stored = await db.user.findUniqueOrThrow({
     where: { id: applicant.user.id },

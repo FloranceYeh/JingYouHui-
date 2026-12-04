@@ -16,15 +16,18 @@ import {
   Put,
   Query,
   Req,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type {} from "multer";
+import type { Response } from "express";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, open, unlink, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import {
   Admin,
   AuthRequest,
@@ -64,25 +67,44 @@ const competitionPosterUpload = FileInterceptor("poster", {
   limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 8 },
 });
 
-async function withUploadedImage<T>(
+const portfolioDirectory = join(process.cwd(), "portfolio-uploads");
+const portfolioLimit = 6;
+
+function withUploadedImage<T>(
   file: Express.Multer.File,
   typeError: string,
   save: (path: string) => Promise<T>,
+) {
+  return storeImage(
+    file,
+    typeError,
+    join(process.cwd(), "uploads"),
+    (filename) => save("/uploads/" + filename),
+  );
+}
+
+async function storeImage<T>(
+  file: Express.Multer.File,
+  typeError: string,
+  directory: string,
+  save: (filename: string) => Promise<T>,
 ): Promise<T> {
   const { fileTypeFromBuffer } = await import("file-type");
   const type = await fileTypeFromBuffer(file.buffer).catch(() => undefined);
   if (!type || !["image/png", "image/jpeg", "image/webp"].includes(type.mime)) {
     throw new BadRequestException(typeError);
   }
-  const directory = join(process.cwd(), "uploads");
   const filename = randomUUID() + "." + type.ext;
   const destination = join(directory, filename);
   await mkdir(directory, { recursive: true });
-  await writeFile(destination, file.buffer);
   try {
-    return await save("/uploads/" + filename);
+    await writeFile(destination, file.buffer);
+    return await save(filename);
   } catch (error) {
-    await unlink(destination);
+    await unlink(destination).catch((cleanupError: NodeJS.ErrnoException) => {
+      if (cleanupError.code !== "ENOENT")
+        Logger.warn(cleanupError.message, "Upload cleanup");
+    });
     throw error;
   }
 }
@@ -148,6 +170,84 @@ export class AuthController {
 @Controller("users")
 export class UsersController {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
+  @Post("profile/images/:section")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { files: 1, fields: 0, fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async addImage(
+    @Req() req: AuthRequest,
+    @Param("section") section: string,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (section !== "achievements" && section !== "experience")
+      throw new BadRequestException("errors.portfolioSection");
+    if (!file) throw new BadRequestException("errors.portfolioFileRequired");
+    const userId = req.user!.id;
+    return storeImage(
+      file,
+      "errors.portfolioFileType",
+      portfolioDirectory,
+      (filename) =>
+        this.db.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+          if (
+            (await tx.portfolioImage.count({ where: { userId, section } })) >=
+            portfolioLimit
+          )
+            throw new BadRequestException("errors.portfolioLimit");
+          return tx.portfolioImage.create({
+            data: { userId, section, filename },
+            select: { id: true, section: true },
+          });
+        }),
+    );
+  }
+
+  @Delete("profile/images/:imageId")
+  async removeImage(
+    @Req() req: AuthRequest,
+    @Param("imageId", ParseIntPipe) id: number,
+  ) {
+    const { filename } = await this.db.portfolioImage.delete({
+      where: { id, userId: req.user!.id },
+      select: { filename: true },
+    });
+    await unlink(join(portfolioDirectory, basename(filename))).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT")
+          Logger.warn(error.message, "Portfolio image cleanup");
+      },
+    );
+    return { success: true };
+  }
+
+  @SchoolPublic()
+  @Get(":id/images/:imageId")
+  async image(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) userId: number,
+    @Param("imageId", ParseIntPipe) id: number,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const image = await this.db.portfolioImage.findFirstOrThrow({
+      where: { id, userId, user: { schoolId: req.schoolId } },
+      select: { filename: true },
+    });
+    const file = await open(
+      join(portfolioDirectory, basename(image.filename)),
+      "r",
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT")
+        throw new NotFoundException("errors.recordMissing");
+      throw error;
+    });
+    res.set("Cache-Control", "private, no-store");
+    res.type(image.filename);
+    return new StreamableFile(file.createReadStream());
+  }
+
   @Patch("profile")
   update(@Req() req: AuthRequest, @Body() body: unknown) {
     return this.db.user.update({
