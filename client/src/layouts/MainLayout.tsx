@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsFetching, useQuery } from "@tanstack/react-query";
-import { Outlet, useLocation } from "react-router-dom";
+import { matchPath, Outlet, useLocation } from "react-router-dom";
 import { M3eContentPane } from "@m3e/react/content-pane";
 import type { M3eContentPaneElement } from "@m3e/web/content-pane";
 import { M3eLinearProgressIndicator } from "@m3e/react/progress-indicator";
@@ -98,7 +98,11 @@ export function MainLayout() {
     });
     document.documentElement.lang = i18n.resolvedLanguage ?? "zh-CN";
     document.title = t("App.pageTitle", {
-      page: t(currentDestination(location.pathname)?.label ?? "App.home"),
+      page: t(
+        matchPath("/admin/*", location.pathname)
+          ? "Admin.title"
+          : (currentDestination(location.pathname)?.label ?? "App.home"),
+      ),
     });
   }, [location.pathname, i18n.resolvedLanguage]);
   const unreadCount = unread.data?.count ?? 0;

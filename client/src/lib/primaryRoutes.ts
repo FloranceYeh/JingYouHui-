@@ -11,7 +11,7 @@ export const primaryDestinations = [
     requiresLogin: true,
   },
   {
-    path: "/account/profile",
+    path: "/account",
     label: "App.mine",
     icon: "person",
     requiresLogin: true,

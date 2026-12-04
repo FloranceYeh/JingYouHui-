@@ -19,7 +19,7 @@ export function AdmissionPage() {
   const token = useAuth((state) => state.token);
   const [school, setSchool] = useState(useAuth.getState().school);
   const command = useCommand<{ id: number; status: "PENDING" }>();
-  if (token) return <Navigate to="/account/profile" replace />;
+  if (token) return <Navigate to="/account" replace />;
   return (
     <div className="mx-auto max-w-2xl py-6">
       <PageTitle title={t("Admission.title")} />

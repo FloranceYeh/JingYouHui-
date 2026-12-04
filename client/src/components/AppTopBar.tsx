@@ -94,7 +94,7 @@ export function AppTopBar({
         {user?.role === "SUPER_ADMIN" && <SchoolMenu />}
         {user && user.role !== "STUDENT" && (
           <TopBarLink
-            to="/admin/dashboard"
+            to="/admin"
             icon="admin_panel_settings"
             label={t("App.admin")}
           />

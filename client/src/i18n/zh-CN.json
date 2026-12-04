@@ -195,6 +195,7 @@
     "disable": "停用账号",
     "enable": "恢复账号",
     "title": "管理后台",
+    "noSections": "当前账号尚未分配管理权限",
     "pendingEvents": "待审核赛事",
     "reviewEvents": "审核赛事",
     "pendingRecruits": "待审核招募",

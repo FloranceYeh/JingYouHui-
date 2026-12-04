@@ -40,7 +40,7 @@ export function SchoolMenu() {
         : list
           ? "/" + list[1]
           : pathname.startsWith("/admin")
-            ? "/admin/dashboard"
+            ? "/admin"
             : "/",
       { replace: true },
     );

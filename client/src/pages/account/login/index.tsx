@@ -22,7 +22,7 @@ export function LoginPage() {
   const setSession = useAuth((state) => state.setSession);
   const command = useCommand<{ token: string; user: Account }>();
   if (token && !command.isPending && !command.isSuccess) {
-    return <Navigate to="/account/profile" replace />;
+    return <Navigate to="/account" replace />;
   }
   return (
     <div className="mx-auto max-w-lg py-6">

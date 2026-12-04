@@ -44,11 +44,9 @@ pnpm build
 
 `src/pages/` 按 `home`、`account`、`users`、`events`、`teams`、`messages` 和 `admin` 组织。子页面各自放在对应目录的 `index.tsx` 中，模块内的 `routes.tsx` 声明子路由，由 `src/routes.tsx` 汇总。完整目录见 Demo 设计文档。[页面与子路由目录](../docs/demo_framework.md#前端页面与子路由目录)
 
-`MainLayout` 承载顶栏、主导航和内容容器。`AccountLayout` 与 `AdminLayout` 各自提供栏目列表，并将 `SectionNavigation` 放在 `PageOutlet` 之前。同一分区内切换时，栏目导航保持挂载，只有 `PageOutlet` 中的子页随路径变化重新挂载并播放入场动画。
+`MainLayout` 承载顶栏、主导航和内容容器。`/account` 显示当前用户的头像、昵称、学号及栏目入口，`/admin` 显示管理栏目入口。两个首页通过 `SectionNavigation` 渲染 M3E 分段动作列表，进入子页后可从顶栏返回。
 
-`SectionNavigation` 用 `ResizeObserver` 比较按钮组和容器的实际宽度，首次测量后再显示合适的控件。按钮组与折叠菜单共用同一组路由和翻译文案。新增栏目时，在模块的 `routes.tsx` 注册页面，在对应布局中登记入口及所需权限，并把栏目名称放入语言文件。下级路径也会选中所属栏目，例如编辑赛事时选中「赛事管理」。
-
-`AuthGuard` 负责登录和管理员角色校验，`AdminLayout` 按权限筛选栏目并检查当前页面的访问权限。队伍表单和后台内容审核分别复用模块内 `components/` 中的组件。
+`AuthGuard` 负责登录和管理员角色校验。管理首页和 `AdminLayout` 共用 `pages/admin/sections.ts` 的栏目权限配置，分别用于筛选入口和校验子页访问。队伍表单和后台内容审核分别复用模块内 `components/` 中的组件。
 
 ## 文案与主题
 

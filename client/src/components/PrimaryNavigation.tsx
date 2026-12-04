@@ -65,12 +65,7 @@ function NavigationItem({
 
 export function currentDestination(pathname: string) {
   return primaryDestinations.find(({ path }) =>
-    path === "/"
-      ? pathname === "/"
-      : matchPath(
-          { path: path === "/account/profile" ? "/account" : path, end: false },
-          pathname,
-        ),
+    path === "/" ? pathname === "/" : matchPath({ path, end: false }, pathname),
   );
 }
 

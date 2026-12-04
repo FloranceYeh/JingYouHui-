@@ -21,18 +21,28 @@ export function backFallback(pathname: string, search: string) {
 
   if (matchPath("/account/register", pathname)) return "/account/login";
   if (
-    ["settings", "my-teams", "applications", "following", "about"].some(
-      (page) => matchPath(`/account/${page}`, pathname),
-    )
+    [
+      "profile",
+      "settings",
+      "my-teams",
+      "applications",
+      "following",
+      "about",
+    ].some((page) => matchPath(`/account/${page}`, pathname))
   ) {
-    return "/account/profile";
+    return "/account";
   }
   if (
-    ["admissions", "competitions", "recruits", "teams", "users"].some((page) =>
-      matchPath(`/admin/${page}`, pathname),
-    )
+    [
+      "dashboard",
+      "admissions",
+      "competitions",
+      "recruits",
+      "teams",
+      "users",
+    ].some((page) => matchPath(`/admin/${page}`, pathname))
   ) {
-    return "/admin/dashboard";
+    return "/admin";
   }
   if (matchPath("/admin/competitions/:id/edit", pathname))
     return "/admin/competitions";

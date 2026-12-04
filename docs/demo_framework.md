@@ -37,7 +37,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 /schools                访客选择学校
 /404                    404
 
-/account                → /account/profile
+/account                我的首页（头像、昵称、学号与栏目入口）
 /account/login          登录
 /account/register       校园比赛角入站申请
 /account/profile        个人信息
@@ -62,8 +62,8 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 
 /messages               消息中心
 
-/admin                  → /admin/dashboard
-/admin/dashboard        后台首页
+/admin                  待审数量和管理栏目入口
+/admin/dashboard        重定向到 /admin
 /admin/admissions       入站申请审核
 /admin/competitions     赛事管理
 /admin/competitions/:id/edit 编辑赛事资料
@@ -82,7 +82,6 @@ client/src/
 ├── routes.tsx                    # 根路由和模块组合
 ├── layouts/
 │   ├── MainLayout.tsx
-│   ├── AccountLayout.tsx
 │   ├── AdminLayout.tsx
 │   └── PageOutlet.tsx             # 按路径切换子页并播放入场动画
 ├── components/
@@ -93,6 +92,7 @@ client/src/
     ├── home/index.tsx
     ├── schools/index.tsx
     ├── account/
+    │   ├── index.tsx
     │   ├── routes.tsx
     │   ├── login/index.tsx
     │   ├── register/index.tsx
@@ -123,8 +123,9 @@ client/src/
     │   ├── routes.tsx
     │   └── index.tsx
     ├── admin/
+    │   ├── index.tsx
+    │   ├── sections.ts
     │   ├── routes.tsx
-    │   ├── dashboard/index.tsx
     │   ├── admissions/index.tsx
     │   ├── competitions/index.tsx
     │   ├── competitions/edit/index.tsx
@@ -139,8 +140,8 @@ client/src/
 
 ### 栏目切换与返回
 
-- 「我的」包含个人资料、我的队伍、我的关注、我的申请和账号设置。管理后台提供概览，并按权限列出其余栏目。两处分区导航都按实际可用宽度排版：能排成一行时显示居中的连接式按钮组，放不下时在原位置显示当前栏目名称和下拉箭头。菜单用勾标出当前栏目，旋转屏幕后会重新测量。
-- 同一分区内切换栏目时，顶栏、主导航和分区导航保持挂载，入场动画仅作用于子页内容。子页顶栏最左侧的返回按钮优先回到上一条站内历史；直接打开子页时，按路由回到相应上级。已登录用户在五个主入口间切换会替换当前历史记录。
+- 「我的」首页显示头像、昵称和学号，下方的分段动作列表通往个人资料、我的队伍、我的关注、我的申请、账号设置和应用信息。管理首页在列表上方显示待审数量，点击数量可进入对应的待审列表。
+- 子页顶栏最左侧的返回按钮优先回到上一条站内历史。直接打开子页时，按路由回到相应上级。已登录用户在五个主入口间切换会替换当前历史记录。
 - 超级管理员可在顶栏学校菜单查看当前学校。关注赛事、保存资料等写请求进行时仍可打开菜单，其他学校选项在请求完成后恢复可选。从赛事编辑页切校，会返回目标学校的赛事管理列表。
 
 ---

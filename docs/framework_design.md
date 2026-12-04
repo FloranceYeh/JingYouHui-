@@ -71,7 +71,7 @@
 /404                    404页面
 
 # ===== 账号模块 =====
-/account                → 重定向 /account/profile
+/account                我的首页（头像、昵称、学号与栏目入口）
 /account/login          登录（校园统一认证）
 /account/register       入站申请/绑定信息
 /account/profile        当前用户个人信息
@@ -112,8 +112,8 @@
 /share/events/:id/register 活动报名
 
 # ===== 管理后台 =====
-/admin                  → /admin/dashboard
-/admin/dashboard        后台首页
+/admin                  待审数量和管理栏目入口
+/admin/dashboard        重定向到 /admin
 /admin/admissions       入站申请审核
 /admin/competitions     赛事审核与管理
 /admin/competitions/:id/edit 编辑赛事资料与海报
@@ -125,7 +125,7 @@
 /admin/reports          举报管理
 ```
 
-主导航在宽屏使用侧栏，窄屏使用底栏。个人中心和管理后台在内容区顶部显示同级栏目，按可用宽度切换为连接式按钮组或「当前栏目」下拉菜单。后台菜单只列出账号可访问的栏目。切换同级栏目时保留导航，仅更新子页内容。提交赛事和创建队伍共用发布 FAB。
+主导航在宽屏使用侧栏，窄屏使用底栏。个人中心首页在基本资料下方以分段动作列表展示栏目入口。管理首页按权限列出概览和可访问的管理栏目。提交赛事和创建队伍共用发布 FAB。
 
 ---
 
@@ -646,13 +646,13 @@ client/src/
 ├── routes.tsx               # 汇总各页面模块的 routes.tsx
 ├── layouts/
 │   ├── MainLayout.tsx       # 主导航布局
-│   ├── AccountLayout.tsx    # 个人中心及栏目导航
 │   ├── AdminLayout.tsx      # 管理后台及权限过滤
 │   └── PageOutlet.tsx       # 子页内容和入场动画
 ├── pages/
 │   ├── home/
 │   ├── schools/
 │   ├── account/
+│   │   ├── index.tsx        # 我的首页
 │   │   ├── login/
 │   │   ├── register/
 │   │   ├── profile/

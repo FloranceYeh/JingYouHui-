@@ -1,7 +1,7 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AuthGuard } from "../../components/guards/AuthGuard";
 import { AdminLayout } from "../../layouts/AdminLayout";
-import { AdminDashboard } from "./dashboard";
+import { AdminPage } from "./index";
 import { AdmissionReviewPage } from "./admissions";
 import { CompetitionReviewPage } from "./competitions";
 import { RecruitReviewPage } from "./recruits";
@@ -16,8 +16,8 @@ export const adminRoute: RouteObject = {
     {
       element: <AdminLayout />,
       children: [
-        { index: true, element: <Navigate to="dashboard" replace /> },
-        { path: "dashboard", element: <AdminDashboard /> },
+        { index: true, element: <AdminPage /> },
+        { path: "dashboard", element: <Navigate to="/admin" replace /> },
         { path: "admissions", element: <AdmissionReviewPage /> },
         { path: "competitions", element: <CompetitionReviewPage /> },
         { path: "competitions/:id/edit", element: <EditEventPage /> },

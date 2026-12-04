@@ -1,21 +1,12 @@
 import { t } from "../../../i18n";
 import { useState } from "react";
-import { useLinkClickHandler } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
-import { M3eActionList, M3eListAction } from "@m3e/react/list";
-import { version } from "../../../../package.json";
 import { useCommand } from "../../../lib/api";
 import { UserAvatar } from "../../../components/UserAvatar";
 import { useAuth } from "../../../lib/store";
 import { ProfileFields, readProfile } from "../../../components/ProfileFields";
 import type { Account } from "../../../lib/types";
-import {
-  ErrorNotice,
-  Field,
-  Go,
-  Icon,
-  PageTitle,
-} from "../../../components/ui";
+import { ErrorNotice, Field, Go, PageTitle } from "../../../components/ui";
 
 export function ProfilePage() {
   const user = useAuth((state) => state.user)!;
@@ -25,7 +16,6 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false);
   const portfolioLoaded =
     user.achievements !== undefined && user.experience !== undefined;
-  const openAppInfo = useLinkClickHandler<HTMLElement>("/account/about");
   return (
     <div className="max-w-2xl">
       <PageTitle title={t("Account.profileTitle")} />
@@ -140,16 +130,6 @@ export function ProfilePage() {
           </Go>
         </div>
       </form>
-      <M3eActionList className="mt-8" variant="segmented">
-        <M3eListAction href="/account/about" onClickCapture={openAppInfo}>
-          <Icon name="info" slot="leading" />
-          {t("AppInfo.title")}
-          <span slot="supporting-text">
-            {t("AppInfo.versionSummary", { version })}
-          </span>
-          <Icon name="chevron_right" slot="trailing" />
-        </M3eListAction>
-      </M3eActionList>
     </div>
   );
 }
