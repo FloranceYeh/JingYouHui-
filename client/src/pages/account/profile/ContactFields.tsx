@@ -105,7 +105,7 @@ export function ContactFields({ contacts }: { contacts: ContactMethod[] }) {
             }}
           >
             <Icon name="add" slot="icon" />
-            {t("Account.contactAdd")}
+            <span>{t("Account.contactAdd")}</span>
           </M3eButton>
         </div>
       </div>

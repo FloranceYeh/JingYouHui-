@@ -1,12 +1,12 @@
 import "dotenv/config";
 import { checkProfilePortfolio } from "./profile-portfolio";
-import { checkProfileContacts } from "./profile-contacts";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 import { checkCompetitionFollows } from "./competition-follows";
+import { checkProfileContacts } from "./profile-contacts";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
@@ -231,12 +231,6 @@ async function run() {
     applicant.user.id,
     admin.token,
   );
-  await checkProfileContacts(
-    request,
-    applicant.token,
-    applicant.user.id,
-    admin.token,
-  );
   const stored = await db.user.findUniqueOrThrow({
     where: { id: applicant.user.id },
   });
@@ -262,6 +256,12 @@ async function run() {
   assert.equal(invalidProfile.status, 400);
   assert.equal(invalidProfile.data.code, "validation.invalid");
   assert.equal(invalidProfile.data.issues[0].code, "validation.grade");
+  await checkProfileContacts(
+    request,
+    applicant.token,
+    applicant.user.id,
+    admin.token,
+  );
   const oversizedAvatar = new FormData();
   oversizedAvatar.append(
     "file",

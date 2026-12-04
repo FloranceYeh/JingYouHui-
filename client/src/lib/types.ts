@@ -14,6 +14,11 @@ export interface PublicUser {
   avatar: string | null;
   skillTags: string[] | null;
 }
+export interface ProfilePortfolio {
+  achievements: string | null;
+  experience: string | null;
+  contactMethods: ContactMethod[] | null;
+}
 export const contactTypes = [
   "phone",
   "qq",
@@ -26,11 +31,6 @@ export interface ContactMethod {
   type: ContactType;
   value: string;
   label?: string;
-}
-export interface ProfilePortfolio {
-  contactMethods: ContactMethod[] | null;
-  achievements: string | null;
-  experience: string | null;
 }
 export const adminPermissions = [
   "ADMISSIONS",
