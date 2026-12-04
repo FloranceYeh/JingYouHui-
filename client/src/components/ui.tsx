@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type InputHTMLAttributes,
@@ -19,6 +20,7 @@ import { M3eButton } from "@m3e/react/button";
 import { M3eCard } from "@m3e/react/card";
 import { M3eFormField } from "@m3e/react/form-field";
 import { M3eSelect } from "@m3e/react/select";
+import { defaultValidationMessages } from "@m3e/web/core";
 import type { M3eSelectElement } from "@m3e/web/select";
 import { M3eOption } from "@m3e/react/option";
 import { M3eIcon } from "@m3e/react/icon";
@@ -143,18 +145,28 @@ export function SelectField({
   value,
   options,
   onChange,
-  required = false,
+  requiredMessage,
 }: {
   label: string;
   name?: string;
   value?: string;
   options: { value: string; label: string }[];
   onChange?: (value: string) => void;
-  required?: boolean;
+  requiredMessage?: string;
 }) {
   const id = useId();
   const select = useRef<M3eSelectElement>(null);
   const [ready, setReady] = useState(false);
+  const [showError, setShowError] = useState(false);
+  useLayoutEffect(() => {
+    const control = select.current;
+    if (control && requiredMessage) {
+      control.validationMessages = {
+        ...control[defaultValidationMessages],
+        valueMissing: requiredMessage,
+      };
+    }
+  }, [requiredMessage]);
   useEffect(() => {
     let active = true;
     // M3E 2.13 attaches a value interceptor before a nested select's first Lit update.
@@ -170,7 +182,10 @@ export function SelectField({
     <M3eFormField
       className="w-full min-w-0"
       variant="outlined"
-      hideSubscript={required ? "auto" : "always"}
+      hideSubscript={
+        showError && requiredMessage && !value ? "never" : "always"
+      }
+      onInvalidCapture={() => setShowError(select.current?.touched === true)}
     >
       <label slot="label" htmlFor={id}>
         {label}
@@ -182,14 +197,13 @@ export function SelectField({
         aria-label={label}
         name={name}
         value={value ?? ""}
-        required={required}
-        onChange={(event) =>
-          onChange?.(
-            String(
-              (event.target as HTMLElement & { value: string }).value ?? "",
-            ),
-          )
-        }
+        required={!!requiredMessage}
+        onBlur={() => setShowError(!select.current?.validity.valid)}
+        onChange={() => {
+          const nextValue = String(select.current?.value ?? "");
+          setShowError(!nextValue);
+          onChange?.(nextValue);
+        }}
       >
         {options.map((option) => (
           <M3eOption key={option.value} value={option.value}>

@@ -343,20 +343,28 @@ export class CommunityService {
           ...page,
           items: items.map((team) => ({ ...team, matchedFields: active })),
         };
-      // Use the database collation for match labels as well as pagination.
+      // Evaluate all labels for this page with the same MySQL LIKE semantics as the filter.
       const ids = items.map((team) => team.id);
-      const matches = new Map<number, string[]>();
-      for (const field of active) {
-        const hits = await tx.team.findMany({
-          where: { id: { in: ids }, ...fields[field] },
-          select: { id: true },
-        });
-        for (const { id } of hits) {
-          const labels = matches.get(id) ?? [];
-          labels.push(field);
-          matches.set(id, labels);
-        }
-      }
+      const pattern = `%${needle.contains}%`;
+      const rows = await tx.$queryRaw<
+        ({ id: number } & Record<keyof typeof fields, number | bigint>)[]
+      >`
+        SELECT t.id, t.name LIKE ${pattern} AS team,
+               leader.name LIKE ${pattern} AS leader,
+               EXISTS (
+                 SELECT 1 FROM TeamMember tm JOIN User u ON u.id = tm.userId
+                 WHERE tm.teamId = t.id AND u.name LIKE ${pattern}
+               ) AS \`member\`,
+               c.name LIKE ${pattern} AS competition, s.name LIKE ${pattern} AS school
+        FROM Team t
+        JOIN User leader ON leader.id = t.leaderId
+        JOIN Competition c ON c.id = t.competitionId
+        JOIN School s ON s.id = c.schoolId
+        WHERE t.id IN (${Prisma.join(ids)})
+      `;
+      const matches = new Map(
+        rows.map((row) => [row.id, categories.filter((field) => row[field])]),
+      );
       return {
         ...page,
         items: items.map((team) => ({

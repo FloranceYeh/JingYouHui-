@@ -15,7 +15,11 @@ import * as argon2 from "argon2";
 import type { Request } from "express";
 import type { z } from "zod";
 import { PrismaService } from "./prisma.service";
-import { type AdminPermission, loginSchema } from "./validation";
+import {
+  type AdminPermission,
+  changePasswordSchema,
+  loginSchema,
+} from "./validation";
 
 export const publicUserSelect = {
   schoolId: true,
@@ -34,6 +38,7 @@ export const accountSelect = {
   role: true,
   permissions: true,
   disabled: true,
+  sharedDemo: true,
 } satisfies Prisma.UserSelect;
 export const portfolioSelect = {
   achievements: true,
@@ -110,16 +115,83 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + 7 * 86400000);
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM User WHERE id = ${user.id} FOR UPDATE`;
-      const account = await tx.user.findUniqueOrThrow({
+      const { passwordHash, ...account } = await tx.user.findUniqueOrThrow({
         where: { id: user.id },
-        select: ownProfileSelect,
+        select: { ...ownProfileSelect, passwordHash: true },
       });
+      if (passwordHash !== user.passwordHash)
+        throw new UnauthorizedException("errors.invalidCredentials");
       if (account.disabled)
         throw new ForbiddenException("errors.accountDisabled");
       await tx.session.create({
         data: { tokenHash: tokenHash(token), userId: user.id, expiresAt },
       });
       return { token, user: account, expiresAt };
+    });
+  }
+
+  async changePassword(
+    user: Account,
+    sessionHash: string,
+    data: z.infer<typeof changePasswordSchema>,
+  ) {
+    if (user.sharedDemo) throw new ForbiddenException("errors.sharedDemo");
+    const stored = await this.db.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { passwordHash: true },
+    });
+    if (!(await argon2.verify(stored.passwordHash, data.currentPassword)))
+      throw new BadRequestException("errors.currentPassword");
+    const passwordHash = await argon2.hash(data.newPassword, {
+      type: argon2.argon2id,
+    });
+    return this.db.$transaction(async (tx) => {
+      await this.lockActiveSession(tx, user.id, sessionHash);
+      const updated = await tx.user.updateMany({
+        where: {
+          id: user.id,
+          passwordHash: stored.passwordHash,
+          disabled: false,
+        },
+        data: { passwordHash },
+      });
+      if (!updated.count)
+        throw new BadRequestException("errors.currentPassword");
+      await tx.admissionApplication.updateMany({
+        where: {
+          schoolId: user.schoolId,
+          studentId: user.studentId,
+          status: "APPROVED",
+        },
+        data: { passwordHash },
+      });
+      await tx.session.deleteMany({ where: { userId: user.id } });
+      return { success: true };
+    });
+  }
+
+  private async lockActiveSession(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    sessionHash: string,
+  ) {
+    await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+    const session = await tx.session.findUnique({
+      where: { tokenHash: sessionHash },
+      select: { userId: true, expiresAt: true },
+    });
+    if (session?.userId !== userId || session.expiresAt <= new Date())
+      throw new UnauthorizedException("errors.sessionExpired");
+  }
+
+  async logoutOthers(user: Account, sessionHash: string) {
+    if (user.sharedDemo) throw new ForbiddenException("errors.sharedDemo");
+    return this.db.$transaction(async (tx) => {
+      await this.lockActiveSession(tx, user.id, sessionHash);
+      await tx.session.deleteMany({
+        where: { userId: user.id, tokenHash: { not: sessionHash } },
+      });
+      return { success: true };
     });
   }
 }

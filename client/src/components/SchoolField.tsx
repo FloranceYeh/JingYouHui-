@@ -20,7 +20,7 @@ export function SchoolField({
       <SelectField
         label={t("School.label")}
         value={String(value?.id ?? "")}
-        required
+        requiredMessage={t("errors.schoolRequired")}
         options={[
           { value: "", label: t("School.choose") },
           ...(schools.data ?? []).map((school) => ({

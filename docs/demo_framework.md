@@ -34,6 +34,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 
 ```txt
 /                       主页
+/schools                访客选择学校
 /404                    404
 
 /account                → /account/profile
@@ -44,6 +45,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 /account/applications   我的申请
 /account/my-teams       我的队伍
 /account/following      我的关注（当前学校）
+/account/about          应用信息与版本
 
 /users/:userId          用户详情
 
@@ -81,11 +83,15 @@ client/src/
 ├── layouts/
 │   ├── MainLayout.tsx
 │   ├── AccountLayout.tsx
-│   └── AdminLayout.tsx
+│   ├── AdminLayout.tsx
+│   └── PageOutlet.tsx             # 按路径切换子页并播放入场动画
 ├── components/
+│   ├── SectionNavigation.tsx      # 个人中心和后台共用的栏目导航
+│   ├── CreateMenu.tsx             # 提交赛事与创建队伍的 FAB 菜单
 │   └── guards/AuthGuard.tsx       # 登录和管理员权限校验
 └── pages/
     ├── home/index.tsx
+    ├── schools/index.tsx
     ├── account/
     │   ├── routes.tsx
     │   ├── login/index.tsx
@@ -93,6 +99,8 @@ client/src/
     │   ├── profile/index.tsx
     │   ├── settings/index.tsx
     │   ├── applications/index.tsx
+    │   ├── following/index.tsx
+    │   ├── about/index.tsx
     │   └── my-teams/index.tsx
     ├── users/
     │   ├── routes.tsx
@@ -119,12 +127,21 @@ client/src/
     │   ├── dashboard/index.tsx
     │   ├── admissions/index.tsx
     │   ├── competitions/index.tsx
+    │   ├── competitions/edit/index.tsx
+    │   ├── teams/index.tsx
+    │   ├── users/index.tsx
     │   ├── recruits/index.tsx
     │   └── components/ContentReview.tsx
     └── 404.tsx
 ```
 
 赛事下的招募页面复用招募列表，创建和管理队伍复用 `TeamFields`，后台赛事和招募审核复用 `ContentReview`。
+
+### 栏目切换与返回
+
+- 「我的」包含个人资料、我的队伍、我的关注、我的申请和账号设置。管理后台提供概览，并按权限列出其余栏目。两处分区导航都按实际可用宽度排版：能排成一行时显示居中的连接式按钮组，放不下时在原位置显示当前栏目名称和下拉箭头。菜单用勾标出当前栏目，旋转屏幕后会重新测量。
+- 同一分区内切换栏目时，顶栏、主导航和分区导航保持挂载，入场动画仅作用于子页内容。子页顶栏最左侧的返回按钮优先回到上一条站内历史；直接打开子页时，按路由回到相应上级。已登录用户在五个主入口间切换会替换当前历史记录。
+- 超级管理员可在顶栏学校菜单查看当前学校。关注赛事、保存资料等写请求进行时仍可打开菜单，其他学校选项在请求完成后恢复可选。从赛事编辑页切校，会返回目标学校的赛事管理列表。
 
 ---
 
@@ -436,6 +453,8 @@ POST   /api/auth/register     提交入站申请或驳回后重新申请
 POST   /api/auth/login        登录
 GET    /api/auth/me           当前用户
 POST   /api/auth/logout       撤销当前会话
+POST   /api/auth/logout-others 撤销本人其他会话，保留当前设备
+POST   /api/auth/password     提交 currentPassword、newPassword、confirmPassword；成功后所有设备需要重新登录
 
 # 用户
 GET    /api/users/:id        公开用户主页
@@ -481,6 +500,8 @@ GET    /api/messages/unread-count 查询未读数
 ### 学校范围与会话
 
 招募广场在所选学校的公开招募内搜索。提供 `keyword` 后，可用 `matchField` 限定队名（`team`）、队长（`leader`）、成员（`member`）、赛事（`competition`）或赛事所属学校（`school`）。省略类别时查询全部字段，每支队伍只计数一次，结果的 `matchedFields` 标明命中类别。队长也是队伍成员。
+
+种子脚本创建的共享演示账号仅支持退出当前会话。修改密码和退出其他设备对这类账号返回 403。
 
 游客先从 `GET /api/schools` 取得学校 ID，访问公开赛事、招募或用户主页时发送 `X-School-Id: 2`。注册和登录在 JSON 请求体传数值型 `schoolId`。登录成功返回 `{ token, user, expiresAt }`，后续请求使用 `Authorization: Bearer <token>`。
 
