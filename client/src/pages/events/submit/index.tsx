@@ -1,9 +1,11 @@
 import { t } from "../../../i18n";
-import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
+import type { M3eDateInputElement } from "@m3e/react/date-input";
 import { assetUrl, useCommand } from "../../../lib/api";
 import { eventTypes, levels, type Competition } from "../../../lib/types";
+import { EventDateTimeFields } from "./EventDateTimeFields";
 import {
   ErrorNotice,
   Field,
@@ -13,13 +15,6 @@ import {
   SelectField,
 } from "../../../components/ui";
 
-function localDateTime(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, -1);
-}
 export function EventSubmitPage({
   competition,
 }: {
@@ -33,7 +28,6 @@ export function EventSubmitPage({
   const [preview, setPreview] = useState("");
   const [posterError, setPosterError] = useState("");
   const [removePoster, setRemovePoster] = useState(false);
-  const PosterContainer = competition ? Panel : Fragment;
   const posterSrc =
     preview ||
     (!removePoster && assetUrl(competition?.poster ?? null)) ||
@@ -53,11 +47,30 @@ export function EventSubmitPage({
   );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    for (const field of event.currentTarget.querySelectorAll<M3eDateInputElement>(
+      "m3e-date-input",
+    )) {
+      if (!field.reportValidity()) {
+        field.focus();
+        return;
+      }
+    }
     const form = new FormData(event.currentTarget);
     form.set("level", level);
     form.set("type", type);
     for (const key of ["signEnd", "contestStart"]) {
-      form.set(key, new Date(String(form.get(key))).toISOString());
+      const date = new Date(String(form.get(key)));
+      const time = new Date(String(form.get(key + "Time")));
+      if (date.getTime() !== time.getTime()) {
+        date.setHours(
+          time.getHours(),
+          time.getMinutes(),
+          time.getSeconds(),
+          time.getMilliseconds(),
+        );
+      }
+      form.set(key, date.toISOString());
+      form.delete(key + "Time");
     }
     if (!posterInput.current?.files?.length) form.delete("poster");
     if (removePoster) form.set("removePoster", "true");
@@ -111,23 +124,15 @@ export function EventSubmitPage({
               label: t(label),
             }))}
           />
-          <Field
-            label={t("Teams.signEnd")}
-            name="signEnd"
-            step="any"
-            defaultValue={localDateTime(competition?.signEnd)}
-            type="datetime-local"
-            required
-          />
-          <Field
-            label={t("Teams.contestStart")}
-            name="contestStart"
-            step="any"
-            defaultValue={localDateTime(competition?.contestStart)}
-            type="datetime-local"
-            required
-          />
         </div>
+        <EventDateTimeFields
+          name="signEnd"
+          defaultValue={competition?.signEnd}
+        />
+        <EventDateTimeFields
+          name="contestStart"
+          defaultValue={competition?.contestStart}
+        />
         <Field
           label={t("Teams.eventDescription")}
           name="description"
@@ -136,7 +141,7 @@ export function EventSubmitPage({
           required
           maxLength={10000}
         />
-        <PosterContainer>
+        <Panel>
           <div className="grid min-w-0 gap-3">
             <label htmlFor="event-poster" className="font-medium">
               {t("Teams.poster")}
@@ -210,7 +215,7 @@ export function EventSubmitPage({
               </div>
             )}
           </div>
-        </PosterContainer>
+        </Panel>
         <ErrorNotice error={command.error} />
         <div className="flex flex-wrap gap-3">
           <M3eButton

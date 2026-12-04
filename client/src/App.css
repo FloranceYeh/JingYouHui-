@@ -92,6 +92,18 @@ html[data-text-size="large"] {
 }
 
 @layer base {
+  m3e-datepicker,
+  m3e-timepicker,
+  m3e-datepicker::before,
+  m3e-timepicker::before,
+  m3e-datepicker::after,
+  m3e-timepicker::after,
+  *::backdrop {
+    box-sizing: revert-layer;
+    margin: revert-layer;
+    padding: revert-layer;
+    border: revert-layer;
+  }
   html {
     --text-scale: 1;
     --density-space: calc(var(--md-sys-density-scale, 0) * 0.25rem);
