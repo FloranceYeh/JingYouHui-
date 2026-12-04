@@ -14,7 +14,21 @@ export interface PublicUser {
   avatar: string | null;
   skillTags: string[] | null;
 }
+export const contactTypes = [
+  "phone",
+  "qq",
+  "wechat",
+  "github",
+  "custom",
+] as const;
+export type ContactType = (typeof contactTypes)[number];
+export interface ContactMethod {
+  type: ContactType;
+  value: string;
+  label?: string;
+}
 export interface ProfilePortfolio {
+  contactMethods: ContactMethod[] | null;
   achievements: string | null;
   experience: string | null;
 }

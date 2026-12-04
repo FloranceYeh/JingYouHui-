@@ -43,6 +43,7 @@ export const accountSelect = {
 export const portfolioSelect = {
   achievements: true,
   experience: true,
+  contactMethods: true,
 } satisfies Prisma.UserSelect;
 export const ownProfileSelect = {
   ...accountSelect,

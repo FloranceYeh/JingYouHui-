@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { checkProfilePortfolio } from "./profile-portfolio";
+import { checkProfileContacts } from "./profile-contacts";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -225,6 +226,12 @@ async function run() {
   assert.equal(profile.studentId, undefined);
   assert.equal(profile.passwordHash, undefined);
   await checkProfilePortfolio(
+    request,
+    applicant.token,
+    applicant.user.id,
+    admin.token,
+  );
+  await checkProfileContacts(
     request,
     applicant.token,
     applicant.user.id,
