@@ -299,6 +299,22 @@ export class CommunityService {
   }
 
   async teams(schoolId: number, query: ListQuery, admin = false) {
+    const needle = {
+      contains: (query.keyword ?? "").replace(/[\\%_]/g, "\\$&"),
+    };
+    const fields = {
+      team: { name: needle },
+      leader: { leader: { name: needle } },
+      member: { members: { some: { user: { name: needle } } } },
+      competition: { competition: { name: needle } },
+      school: { competition: { school: { name: needle } } },
+    } satisfies Record<string, Prisma.TeamWhereInput>;
+    const categories = Object.keys(fields) as (keyof typeof fields)[];
+    const active = admin
+      ? ["team" as const]
+      : query.matchField
+        ? [query.matchField]
+        : categories;
     const where: Prisma.TeamWhereInput = {
       status: admin ? undefined : "OPEN",
       recruit: admin ? undefined : { reviewStatus: "APPROVED" },
@@ -308,20 +324,55 @@ export class CommunityService {
         signEnd: admin ? undefined : { gt: new Date() },
       },
       competitionId: query.competitionId,
-      name: query.keyword ? { contains: query.keyword } : undefined,
+      OR: query.keyword ? active.map((key) => fields[key]) : undefined,
       needMajor: query.major ? { array_contains: query.major } : undefined,
       needSkills: query.skill ? { array_contains: query.skill } : undefined,
     };
-    const [items, total] = await this.db.$transaction([
-      this.db.team.findMany({
+    return this.db.$transaction(async (tx) => {
+      const items = await tx.team.findMany({
         where,
         include: teamInclude,
         ...pageOptions(query),
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      }),
-      this.db.team.count({ where }),
-    ]);
-    return { items, total, page: query.page, pageSize: query.pageSize };
+      });
+      const total = await tx.team.count({ where });
+      const page = { items, total, page: query.page, pageSize: query.pageSize };
+      if (!query.keyword || admin || !items.length) return page;
+      if (active.length === 1)
+        return {
+          ...page,
+          items: items.map((team) => ({ ...team, matchedFields: active })),
+        };
+      // Evaluate all labels for this page with the same MySQL LIKE semantics as the filter.
+      const ids = items.map((team) => team.id);
+      const pattern = `%${needle.contains}%`;
+      const rows = await tx.$queryRaw<
+        ({ id: number } & Record<keyof typeof fields, number | bigint>)[]
+      >`
+        SELECT t.id, t.name LIKE ${pattern} AS team,
+               leader.name LIKE ${pattern} AS leader,
+               EXISTS (
+                 SELECT 1 FROM TeamMember tm JOIN User u ON u.id = tm.userId
+                 WHERE tm.teamId = t.id AND u.name LIKE ${pattern}
+               ) AS \`member\`,
+               c.name LIKE ${pattern} AS competition, s.name LIKE ${pattern} AS school
+        FROM Team t
+        JOIN User leader ON leader.id = t.leaderId
+        JOIN Competition c ON c.id = t.competitionId
+        JOIN School s ON s.id = c.schoolId
+        WHERE t.id IN (${Prisma.join(ids)})
+      `;
+      const matches = new Map(
+        rows.map((row) => [row.id, categories.filter((field) => row[field])]),
+      );
+      return {
+        ...page,
+        items: items.map((team) => ({
+          ...team,
+          matchedFields: matches.get(team.id) ?? [],
+        })),
+      };
+    });
   }
 
   myTeams(userId: number) {

@@ -471,7 +471,7 @@ PUT    /api/competitions/:id/follow 关注当前学校已公开的赛事
 DELETE /api/competitions/:id/follow 取消关注
 
 # 队伍
-GET    /api/teams            招募广场 ?competitionId=&major=&skill=
+GET    /api/teams            招募广场 ?competitionId=&major=&skill=&keyword=&matchField=
 POST   /api/teams            创建队伍并提交招募审核
 GET    /api/teams/my         当前用户所在的队伍
 GET    /api/teams/:id        队伍详情
@@ -498,6 +498,8 @@ GET    /api/messages/unread-count 查询未读数
 个人中心可选填个人成果（`achievements`）和个人履历（`experience`），其中成果标注为本人自述、未经核验；正式成果榜另行核验并取得队伍授权。两项资料在 `PATCH /api/users/profile` 中随基本资料提交。每项最多 5000 字，保留换行，省略字段保留原值，提交空白可清空。已登录本人和选择本校的公开主页访客可读取这两项，未填写时返回 `null`。入站申请的竞赛经历和组队问答仍仅用于审核。
 
 ### 学校范围与会话
+
+招募广场在所选学校的公开招募内搜索。提供 `keyword` 后，可用 `matchField` 限定队名（`team`）、队长（`leader`）、成员（`member`）、赛事（`competition`）或赛事所属学校（`school`）。省略类别时查询全部字段，每支队伍只计数一次，结果的 `matchedFields` 标明命中类别。队长也是队伍成员。
 
 种子脚本创建的共享演示账号仅支持退出当前会话。修改密码和退出其他设备对这类账号返回 403。
 

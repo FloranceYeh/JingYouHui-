@@ -1,6 +1,6 @@
 import { t } from "../../../i18n";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { type Page, type Team } from "../../../lib/types";
@@ -13,25 +13,38 @@ import {
   Loading,
   Pager,
   PageTitle,
+  SelectField,
 } from "../../../components/ui";
+
+const fields = [
+  "all",
+  "team",
+  "leader",
+  "member",
+  "competition",
+  "school",
+] as const;
+type MatchField = (typeof fields)[number];
+type SearchTeam = Team & { matchedFields?: MatchField[] };
 
 export function TeamListPage() {
   const { id } = useParams();
   const [keyword, setKeyword] = useState("");
+  const [matchField, setMatchField] = useState<MatchField>("all");
   const [skill, setSkill] = useState("");
   const [major, setMajor] = useState("");
   const [page, setPage] = useState(1);
   const params = {
     page,
     competitionId: id ? Number(id) : undefined,
-    keyword: keyword || undefined,
+    keyword: keyword.trim() || undefined,
+    matchField: keyword.trim() && matchField !== "all" ? matchField : undefined,
     skill: skill || undefined,
     major: major || undefined,
   };
   const result = useQuery({
     queryKey: ["teams", params],
-    queryFn: () => get<Page<Team>>("/teams", params),
-    placeholderData: keepPreviousData,
+    queryFn: () => get<Page<SearchTeam>>("/teams", params),
   });
   return (
     <>
@@ -48,6 +61,20 @@ export function TeamListPage() {
             setPage(1);
           }}
         />
+        {keyword.trim() && (
+          <SelectField
+            label={t("Discover.matchField")}
+            value={matchField}
+            options={fields.map((value) => ({
+              value,
+              label: t("Discover.matchFields." + value),
+            }))}
+            onChange={(value) => {
+              setMatchField(value as MatchField);
+              setPage(1);
+            }}
+          />
+        )}
         <SearchFilters
           activeCount={Number(!!major.trim()) + Number(!!skill.trim())}
         >
@@ -81,7 +108,18 @@ export function TeamListPage() {
           </p>
           <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
             {result.data.items.map((team) => (
-              <TeamCard key={team.id} team={team} />
+              <div key={team.id} className="flex min-w-0 flex-col gap-2">
+                {team.matchedFields?.length ? (
+                  <p className="muted text-sm">
+                    {t("Discover.matchedBy", {
+                      fields: team.matchedFields
+                        .map((field) => t("Discover.matchFields." + field))
+                        .join("、"),
+                    })}
+                  </p>
+                ) : null}
+                <TeamCard team={team} />
+              </div>
             ))}
           </div>
           <Pager

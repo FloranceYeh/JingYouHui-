@@ -397,6 +397,53 @@ async function run() {
     "/teams?competitionId=" + event.id + "&skill=Python",
   );
   assert.equal(filtered.total, 2);
+  const school = (await ok("/schools")).find(
+    (entry: { id: number }) => entry.id === 1,
+  );
+  for (const [field, keyword, expected] of [
+    ["team", "One", 1],
+    ["leader", "Test 1", 1],
+    ["member", "Test 1", 1],
+    ["competition", event.name, 2],
+    ["school", school.name, 2],
+  ] as const) {
+    const params = new URLSearchParams({
+      keyword,
+      matchField: field,
+      pageSize: "1",
+      competitionId: String(event.id),
+    });
+    const found = await ok("/teams?" + params);
+    assert.equal(found.total, expected);
+    assert.equal(found.items.length, 1);
+    assert.deepEqual(found.items[0].matchedFields, [field]);
+    const allFields = new URLSearchParams(params);
+    allFields.delete("matchField");
+    const unrestricted = await ok("/teams?" + allFields);
+    assert.ok(unrestricted.items[0].matchedFields.includes(field));
+    assert.equal(unrestricted.total, expected);
+    assert.equal(
+      (await request("/teams?" + params, undefined, "GET", undefined, 2)).data
+        .total,
+      0,
+    );
+    if (expected === 2) {
+      params.set("page", "2");
+      assert.notEqual(
+        (await ok("/teams?" + params)).items[0].id,
+        found.items[0].id,
+      );
+    }
+  }
+  const byCaptain = await ok(
+    "/teams?competitionId=" + event.id + "&keyword=Test%201",
+  );
+  assert.equal(byCaptain.total, 1);
+  assert.deepEqual(byCaptain.items[0].matchedFields, ["leader", "member"]);
+  assert.equal(
+    (await ok("/teams?competitionId=" + event.id + "&keyword=%25")).total,
+    0,
+  );
   // Same student number, separate admission, account, session and admin scope.
   const otherAdmin = await ok("/auth/login", undefined, "POST", {
     schoolId: 2,

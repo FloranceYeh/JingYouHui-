@@ -247,7 +247,17 @@
     "eventClosed": "赛事报名已截止",
     "eventTeamsTitle": "赛事招募",
     "createTeam": "创建队伍",
-    "searchTeams": "搜索队伍名称",
+    "searchTeams": "搜索队名、队长、成员、赛事或学校",
+    "matchField": "搜索类别",
+    "matchFields": {
+      "all": "全部类别",
+      "team": "队名",
+      "leader": "队长姓名",
+      "member": "成员姓名",
+      "competition": "赛事名称",
+      "school": "学校名称"
+    },
+    "matchedBy": "匹配项：{{fields}}",
     "major": "专业要求",
     "majorHint": "按完整专业名筛选",
     "skills": "需要的技能",

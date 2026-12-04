@@ -160,6 +160,9 @@ export const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
   keyword: z.string().trim().max(100).optional(),
+  matchField: z
+    .enum(["team", "leader", "member", "competition", "school"])
+    .optional(),
   level: z.enum(["SCHOOL", "PROVINCE", "NATIONAL"]).optional(),
   type: z.string().max(100).optional(),
   competitionId: z.coerce.number().int().positive().optional(),
