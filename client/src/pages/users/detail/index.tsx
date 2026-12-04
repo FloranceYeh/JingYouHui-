@@ -35,7 +35,13 @@ export function PublicUserPage() {
             {user.name}
           </p>
         </div>
-        <dl className="border-outline-variant mt-4 grid gap-4 border-t pt-4 sm:grid-cols-3">
+        <dl className="border-outline-variant mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2">
+          <div>
+            <dt className="muted text-sm">{t("School.label")}</dt>
+            <dd className="selectable-text mt-1 font-medium">
+              {user.school.name}
+            </dd>
+          </div>
           <div>
             <dt className="muted text-sm">{t("Account.college")}</dt>
             <dd className="selectable-text mt-1 font-medium">{user.college}</dd>
