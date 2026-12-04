@@ -17,7 +17,7 @@ export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
   return (
     <M3eCard variant="outlined" className="h-full min-w-0">
-      <div slot="content" className="flex h-full flex-col gap-4">
+      <div slot="content" className="flex h-full flex-col gap-(--content-gap)">
         <EventPoster event={event} thumbnail />
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">
@@ -32,7 +32,7 @@ export function EventCard({ event }: { event: Competition }) {
         <p className="muted selectable-text line-clamp-2 text-sm leading-6">
           {event.organizer}
         </p>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-(--content-gap)">
           <span className="muted flex items-center gap-2 text-sm">
             <Icon name="calendar_month" />
             {t("cards.deadline", { date: date(event.signEnd) })}
@@ -64,7 +64,7 @@ export function TeamCard({
 }) {
   return (
     <M3eCard variant="outlined" className="h-full min-w-0">
-      <div slot="content" className="flex flex-col gap-4">
+      <div slot="content" className="flex flex-col gap-(--content-gap)">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow truncate">{team.competition.name}</span>
           <Status
@@ -82,7 +82,7 @@ export function TeamCard({
           {team.description}
         </p>
         <Tags values={team.needSkills} />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-(--content-gap) text-sm">
           <span className="flex min-w-0 items-center gap-2">
             <UserAvatar user={team.leader} />
             <span className="selectable-text min-w-0">{team.leader.name}</span>

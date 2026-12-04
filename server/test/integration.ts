@@ -982,15 +982,41 @@ async function run() {
   );
   assert.equal(approvedApplication.endReason, null);
   const rivalCredentials = { schoolId: 1, studentId: suffix + "4", password };
+  assert.equal(admin.user.sharedDemo, true);
+  assert.equal(rival.user.sharedDemo, false);
+  for (const [path, body] of [
+    ["/auth/logout-others", undefined],
+    [
+      "/auth/password",
+      {
+        currentPassword: "irrelevant-password",
+        newPassword: "AnotherPassword",
+        confirmPassword: "AnotherPassword",
+      },
+    ],
+  ] as const) {
+    const result = await request(path, admin.token, "POST", body);
+    assert.equal(result.status, 403);
+    assert.equal(result.data.code, "errors.sharedDemo");
+  }
   const extraSession = await ok(
     "/auth/login",
     undefined,
     "POST",
     rivalCredentials,
   );
-  await ok("/auth/logout-others", rival.token, "POST");
-  assert.equal((await request("/auth/me", extraSession.token)).status, 401);
-  await ok("/auth/me", rival.token);
+  const devices = [rival.token, extraSession.token];
+  const revocations = await Promise.all(
+    devices.map((token) => request("/auth/logout-others", token, "POST")),
+  );
+  assert.deepEqual(revocations.map((r) => r.status).sort(), [201, 401]);
+  const currentDevice = devices[revocations.findIndex((r) => r.status === 201)];
+  for (const token of devices) {
+    assert.equal(
+      (await request("/auth/me", token)).status,
+      token === currentDevice ? 200 : 401,
+    );
+  }
   const otherDevice = await ok(
     "/auth/login",
     undefined,
@@ -999,7 +1025,7 @@ async function run() {
   );
   const newPassword = "Updated@123456";
   const change = (values: Record<string, string>) =>
-    request("/auth/password", rival.token, "POST", {
+    request("/auth/password", currentDevice, "POST", {
       currentPassword: password,
       newPassword,
       confirmPassword: newPassword,
@@ -1033,7 +1059,7 @@ async function run() {
   });
   await ok("/auth/logout", renewed.token, "POST");
   assert.equal((await request("/auth/me", renewed.token)).status, 401);
-  assert.equal((await request("/auth/me", rival.token)).status, 401);
+  assert.equal((await request("/auth/me", currentDevice)).status, 401);
   console.log(
     "PASS admission validation, rejection/resubmission, concurrent approval, auth, privacy, permissions, review, filters, duplicate requests, concurrent capacity, cross-team membership, messages, expiry, dissolution and logout",
   );

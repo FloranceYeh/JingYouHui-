@@ -41,7 +41,7 @@ export function TeamCreatePage() {
       <form className="grid gap-5" onSubmit={submit}>
         <SelectField
           label={t("Teams.selectEvent")}
-          required
+          requiredMessage={t("Teams.selectEventPlaceholder")}
           value={competitionId}
           onChange={setCompetitionId}
           options={[

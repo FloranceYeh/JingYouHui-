@@ -54,6 +54,7 @@ async function seed() {
         update: {},
         create: {
           ...account,
+          sharedDemo: true,
           schoolId,
           passwordHash,
           college:
@@ -81,6 +82,7 @@ async function seed() {
       update: {},
       create: {
         ...admin,
+        sharedDemo: true,
         schoolId: otherSchoolId,
         passwordHash,
         grade: "2025",

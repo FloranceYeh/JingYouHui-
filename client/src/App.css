@@ -12,6 +12,15 @@
 
 @theme inline {
   --font-sans: "Inter Variable", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --text-xs: var(--md-sys-typescale-body-small-font-size);
+  --text-sm: var(--md-sys-typescale-body-medium-font-size);
+  --text-base: var(--md-sys-typescale-body-large-font-size);
+  --text-lg: calc(1.125rem * var(--text-scale));
+  --text-xl: calc(1.25rem * var(--text-scale));
+  --text-2xl: var(--md-sys-typescale-headline-small-font-size);
+  --text-3xl: calc(1.875rem * var(--text-scale));
+  --text-4xl: calc(2.25rem * var(--text-scale));
+  --text-5xl: calc(3rem * var(--text-scale));
   --color-primary: var(--md-sys-color-primary);
   --color-on-primary: var(--md-sys-color-on-primary);
   --color-primary-container: var(--md-sys-color-primary-container);
@@ -24,7 +33,70 @@
   --color-outline-variant: var(--md-sys-color-outline-variant);
 }
 
+/* M3E installs unlayered typography defaults on html. */
+html[data-text-size] {
+  --md-sys-typescale-body-small-font-size: calc(0.75rem * var(--text-scale));
+  --md-sys-typescale-body-small-line-height: calc(1rem * var(--text-scale));
+  --md-sys-typescale-body-medium-font-size: calc(0.875rem * var(--text-scale));
+  --md-sys-typescale-body-medium-line-height: calc(1.25rem * var(--text-scale));
+  --md-sys-typescale-body-large-font-size: calc(1rem * var(--text-scale));
+  --md-sys-typescale-body-large-line-height: calc(1.5rem * var(--text-scale));
+  --md-sys-typescale-label-small-font-size: calc(0.6875rem * var(--text-scale));
+  --md-sys-typescale-label-small-line-height: var(
+    --md-sys-typescale-body-small-line-height
+  );
+  --md-sys-typescale-label-medium-font-size: var(
+    --md-sys-typescale-body-small-font-size
+  );
+  --md-sys-typescale-label-medium-line-height: var(
+    --md-sys-typescale-body-small-line-height
+  );
+  --md-sys-typescale-label-large-font-size: var(
+    --md-sys-typescale-body-medium-font-size
+  );
+  --md-sys-typescale-label-large-line-height: var(
+    --md-sys-typescale-body-medium-line-height
+  );
+  --md-sys-typescale-title-small-font-size: var(
+    --md-sys-typescale-body-medium-font-size
+  );
+  --md-sys-typescale-title-small-line-height: var(
+    --md-sys-typescale-body-medium-line-height
+  );
+  --md-sys-typescale-title-medium-font-size: var(
+    --md-sys-typescale-body-large-font-size
+  );
+  --md-sys-typescale-title-medium-line-height: var(
+    --md-sys-typescale-body-large-line-height
+  );
+  --md-sys-typescale-title-large-font-size: calc(1.375rem * var(--text-scale));
+  --md-sys-typescale-title-large-line-height: calc(1.75rem * var(--text-scale));
+  --md-sys-typescale-headline-small-font-size: calc(1.5rem * var(--text-scale));
+  --md-sys-typescale-headline-small-line-height: calc(2rem * var(--text-scale));
+  --md-sys-typescale-headline-large-font-size: calc(2rem * var(--text-scale));
+  --md-sys-typescale-headline-large-line-height: calc(
+    2.5rem * var(--text-scale)
+  );
+}
+html[data-text-size="small"] {
+  --text-scale: 0.875;
+}
+html[data-text-size="smaller"] {
+  --text-scale: 0.9375;
+}
+html[data-text-size="larger"] {
+  --text-scale: 1.125;
+}
+html[data-text-size="large"] {
+  --text-scale: 1.25;
+}
+
 @layer base {
+  html {
+    --text-scale: 1;
+    --density-space: calc(var(--md-sys-density-scale, 0) * 0.25rem);
+    --content-gap: calc(1rem + var(--density-space));
+  }
   html,
   body {
     overscroll-behavior: none;
@@ -36,6 +108,7 @@
   }
   m3e-theme {
     @apply block min-h-dvh bg-surface-container text-on-surface;
+    --m3e-card-padding: calc(16px + var(--density-space));
   }
   a {
     @apply rounded-sm;
@@ -86,7 +159,8 @@
     @apply flex items-center gap-3 px-6 py-7 text-lg font-semibold;
   }
   .brand small {
-    @apply mt-1 block text-[10px] font-medium tracking-[0.15em] text-on-surface-variant;
+    @apply mt-1 block font-medium tracking-[0.15em] text-on-surface-variant;
+    font-size: calc(0.625rem * var(--text-scale));
   }
   .brand-mark {
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary;
@@ -170,8 +244,12 @@
     animation: loading-reveal 120ms ease-out 120ms both;
   }
   .page-container {
-    @apply mx-auto w-full max-w-7xl px-3 py-5 sm:px-8 sm:py-8 xl:px-10;
+    @apply mx-auto w-full max-w-7xl px-3 sm:px-8 xl:px-10;
+    padding-block: calc(1.25rem + var(--density-space));
     overflow-wrap: anywhere;
+    @variant sm {
+      padding-block: calc(2rem + var(--density-space));
+    }
   }
   .page-enter {
     animation: page-enter var(--md-sys-motion-duration-short4, 200ms)
@@ -230,7 +308,11 @@
     line-height: 0;
   }
   .hero {
-    @apply flex items-center justify-between gap-8 rounded-[28px] bg-primary-container p-5 text-on-primary-container sm:p-10;
+    @apply flex items-center justify-between gap-8 rounded-[28px] bg-primary-container text-on-primary-container;
+    padding: calc(1.25rem + var(--density-space));
+    @variant sm {
+      padding: calc(2.5rem + var(--density-space));
+    }
   }
   .hero-summary {
     @apply hidden min-w-44 flex-col items-start rounded-3xl border border-current/15 p-6 lg:flex;
@@ -270,13 +352,13 @@
   .avatar-small {
     @apply shrink-0;
     --m3e-avatar-size: 36px;
-    --m3e-avatar-font-size: 14px;
+    --m3e-avatar-font-size: var(--md-sys-typescale-body-medium-font-size);
   }
   .avatar-large {
     @apply shrink-0;
     --m3e-avatar-size: 80px;
     --m3e-avatar-shape: var(--md-sys-shape-corner-large);
-    --m3e-avatar-font-size: 30px;
+    --m3e-avatar-font-size: calc(1.875rem * var(--text-scale));
   }
   .empty {
     @apply flex flex-col items-center justify-center gap-4 py-16 text-center;
@@ -294,13 +376,15 @@
     color: var(--md-sys-color-on-error-container);
   }
   .detail-page {
-    @apply mx-auto grid gap-4 sm:gap-6;
+    @apply mx-auto grid gap-(--content-gap);
+    @variant sm {
+      gap: calc(1.5rem + var(--density-space));
+    }
   }
   .detail-card {
     --m3e-card-shape: 20px;
-    --m3e-card-padding: 16px;
     @variant sm {
-      --m3e-card-padding: 24px;
+      --m3e-card-padding: calc(24px + var(--density-space));
     }
   }
   .detail-heading {

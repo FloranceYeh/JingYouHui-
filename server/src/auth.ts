@@ -38,6 +38,7 @@ export const accountSelect = {
   role: true,
   permissions: true,
   disabled: true,
+  sharedDemo: true,
 } satisfies Prisma.UserSelect;
 export const portfolioSelect = {
   achievements: true,
@@ -131,8 +132,10 @@ export class AuthService {
 
   async changePassword(
     user: Account,
+    sessionHash: string,
     data: z.infer<typeof changePasswordSchema>,
   ) {
+    if (user.sharedDemo) throw new ForbiddenException("errors.sharedDemo");
     const stored = await this.db.user.findUniqueOrThrow({
       where: { id: user.id },
       select: { passwordHash: true },
@@ -143,6 +146,7 @@ export class AuthService {
       type: argon2.argon2id,
     });
     return this.db.$transaction(async (tx) => {
+      await this.lockActiveSession(tx, user.id, sessionHash);
       const updated = await tx.user.updateMany({
         where: {
           id: user.id,
@@ -162,6 +166,31 @@ export class AuthService {
         data: { passwordHash },
       });
       await tx.session.deleteMany({ where: { userId: user.id } });
+      return { success: true };
+    });
+  }
+
+  private async lockActiveSession(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    sessionHash: string,
+  ) {
+    await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+    const session = await tx.session.findUnique({
+      where: { tokenHash: sessionHash },
+      select: { userId: true, expiresAt: true },
+    });
+    if (session?.userId !== userId || session.expiresAt <= new Date())
+      throw new UnauthorizedException("errors.sessionExpired");
+  }
+
+  async logoutOthers(user: Account, sessionHash: string) {
+    if (user.sharedDemo) throw new ForbiddenException("errors.sharedDemo");
+    return this.db.$transaction(async (tx) => {
+      await this.lockActiveSession(tx, user.id, sessionHash);
+      await tx.session.deleteMany({
+        where: { userId: user.id, tokenHash: { not: sessionHash } },
+      });
       return { success: true };
     });
   }

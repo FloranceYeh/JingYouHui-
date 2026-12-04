@@ -79,7 +79,7 @@ export function TeamListPage() {
           <p className="muted mb-4 text-sm">
             {t("Discover.recruitTotal", { count: result.data.total })}
           </p>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
             {result.data.items.map((team) => (
               <TeamCard key={team.id} team={team} />
             ))}

@@ -33,15 +33,31 @@ export const useAuth = create<AuthState>()(
   ),
 );
 
+export const densityScale = {
+  mostCompact: -3,
+  moreCompact: -2,
+  compact: -1,
+  standard: 0,
+  comfortable: 1,
+} as const;
+
 interface UiState {
   scheme: "light" | "dark" | "auto";
   setScheme: (scheme: UiState["scheme"]) => void;
+  textSize: "small" | "smaller" | "standard" | "larger" | "large";
+  setTextSize: (textSize: UiState["textSize"]) => void;
+  density: keyof typeof densityScale;
+  setDensity: (density: UiState["density"]) => void;
 }
 export const useTheme = create<UiState>()(
   persist(
     (set) => ({
       scheme: "auto",
       setScheme: (scheme) => set({ scheme }),
+      textSize: "standard",
+      setTextSize: (textSize) => set({ textSize }),
+      density: "standard",
+      setDensity: (density) => set({ density }),
     }),
     { name: "ccc-theme" },
   ),

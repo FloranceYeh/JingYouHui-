@@ -67,6 +67,7 @@
 
 ```txt
 /                       主页（赛事推荐+热门招募+成果榜预览）
+/schools                访客选择学校
 /404                    404页面
 
 # ===== 账号模块 =====
@@ -78,6 +79,7 @@
 /account/applications   我的入队申请
 /account/my-teams       我的队伍
 /account/following      我的关注（当前学校）
+/account/about          应用信息与版本
 
 # ===== 用户模块 =====
 /users/:userId          用户公开主页（参赛经历、获奖记录）
@@ -113,13 +115,17 @@
 /admin                  → /admin/dashboard
 /admin/dashboard        后台首页
 /admin/admissions       入站申请审核
-/admin/competitions     赛事审核
+/admin/competitions     赛事审核与管理
+/admin/competitions/:id/edit 编辑赛事资料与海报
+/admin/teams            队伍管理
 /admin/recruits         招募管理
 /admin/achievements     成果核验
 /admin/share            分享内容管理
 /admin/users            用户管理
 /admin/reports          举报管理
 ```
+
+主导航在宽屏使用侧栏，窄屏使用底栏。个人中心和管理后台在内容区顶部显示同级栏目，按可用宽度切换为连接式按钮组或「当前栏目」下拉菜单。后台菜单只列出账号可访问的栏目。切换同级栏目时保留导航，仅更新子页内容。提交赛事和创建队伍共用发布 FAB。
 
 ---
 
@@ -637,25 +643,23 @@ server/src/
 client/src/
 ├── main.tsx
 ├── App.tsx
-├── router/              # 路由配置
-│   ├── index.tsx
-│   ├── routes.ts
-│   └── guards/
-│       ├── AuthGuard.tsx
-│       ├── TeamLeaderGuard.tsx
-│       └── AdminGuard.tsx
+├── routes.tsx               # 汇总各页面模块的 routes.tsx
 ├── layouts/
 │   ├── MainLayout.tsx       # 主导航布局
-│   ├── AccountLayout.tsx    # 个人中心侧边布局
-│   └── AdminLayout.tsx      # 管理后台布局
+│   ├── AccountLayout.tsx    # 个人中心及栏目导航
+│   ├── AdminLayout.tsx      # 管理后台及权限过滤
+│   └── PageOutlet.tsx       # 子页内容和入场动画
 ├── pages/
 │   ├── home/
+│   ├── schools/
 │   ├── account/
 │   │   ├── login/
 │   │   ├── register/
 │   │   ├── profile/
 │   │   ├── settings/
 │   │   ├── applications/
+│   │   ├── following/
+│   │   ├── about/
 │   │   └── my-teams/
 │   ├── users/
 │   ├── events/
@@ -674,36 +678,21 @@ client/src/
 │   ├── share/               # 第三阶段
 │   ├── admin/
 │   └── 404.tsx
-├── components/          # 公共组件
-│   ├── EventCard/
-│   ├── TeamCard/
-│   ├── UserTag/
-│   ├── ApplyDialog/
-│   └── AchievementCard/
-├── hooks/
-│   ├── useAuth.ts
-│   ├── useTeam.ts
-│   └── useRouteTitle.ts
-├── stores/              # Zustand状态
-│   ├── auth.store.ts
-│   └── message.store.ts
-├── services/            # API请求
-│   ├── request.ts      # axios实例
-│   ├── auth.api.ts
-│   ├── events.api.ts
-│   ├── teams.api.ts
-│   └── ...
-├── queries/             # TanStack Query
-│   ├── useEvents.ts
-│   ├── useTeams.ts
-│   └── useApplications.ts
-├── types/               # TS类型定义
-│   ├── event.ts
-│   ├── team.ts
-│   └── user.ts
-└── utils/
-    ├── format.ts
-    └── storage.ts
+├── components/
+│   ├── AppTopBar.tsx
+│   ├── AppSidebar.tsx
+│   ├── PrimaryNavigation.tsx
+│   ├── SectionNavigation.tsx
+│   ├── CreateMenu.tsx
+│   ├── cards.tsx             # 赛事和队伍卡片
+│   └── guards/AuthGuard.tsx
+├── i18n/                     # 翻译初始化与 JSON 文案
+└── lib/
+    ├── api.ts                # Axios 与 TanStack Query
+    ├── store.ts              # Zustand 状态
+    ├── types.ts
+    ├── primaryRoutes.ts      # 五个主入口
+    └── backRoute.ts          # 直接进入子页时的返回目标
 ```
 
 ---

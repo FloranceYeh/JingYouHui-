@@ -92,7 +92,7 @@ export function EventListPage() {
           <p className="muted mb-4 text-sm">
             {t("Discover.eventTotal", { count: result.data.total })}
           </p>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-(--content-gap) md:grid-cols-2 xl:grid-cols-3">
             {result.data.items.map((event) => (
               <EventCard key={event.id} event={event} />
             ))}

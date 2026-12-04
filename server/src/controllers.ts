@@ -134,15 +134,13 @@ export class AuthController {
   changePassword(@Req() req: AuthRequest, @Body() body: unknown) {
     return this.auth.changePassword(
       req.user!,
+      req.sessionHash!,
       parse(changePasswordSchema, body),
     );
   }
   @Post("logout-others")
-  async logoutOthers(@Req() req: AuthRequest) {
-    await this.db.session.deleteMany({
-      where: { userId: req.user!.id, tokenHash: { not: req.sessionHash! } },
-    });
-    return { success: true };
+  logoutOthers(@Req() req: AuthRequest) {
+    return this.auth.logoutOthers(req.user!, req.sessionHash!);
   }
 }
 
