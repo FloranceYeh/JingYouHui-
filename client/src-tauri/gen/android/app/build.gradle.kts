@@ -27,6 +27,28 @@ if (hasReleaseSigning) {
     }
 }
 
+abstract class GenerateNetworkConfig : DefaultTask() {
+    @get:Internal abstract val clientDir: DirectoryProperty
+    @get:OutputDirectory abstract val resourceDir: DirectoryProperty
+    @get:javax.inject.Inject abstract val execOperations: ExecOperations
+
+    @TaskAction fun generate() {
+        execOperations.exec {
+            workingDir(clientDir.get().asFile)
+            commandLine("node", "scripts/android-network-config.mjs", resourceDir.get().asFile)
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val generate = tasks.register<GenerateNetworkConfig>("generate${variant.name.replaceFirstChar { it.uppercase() }}NetworkConfig") {
+        clientDir.set(layout.projectDirectory.dir("../../../.."))
+        // Vite also resolves environment overrides at build time.
+        outputs.upToDateWhen { false }
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(generate, GenerateNetworkConfig::resourceDir)
+}
+
 android {
     compileSdk = 36
     namespace = "top.florance.ahnu_ccc"

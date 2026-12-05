@@ -154,7 +154,7 @@ pnpm build:ios
 
 Intel Mac 调试模拟器使用 `x86_64-apple-ios`。真机调试时，可用 `pnpm dev:ios --host <电脑局域网IP>`，并在设备上允许局域网访问。
 
-移动端正式包构建前，请在 `client/.env.production.local` 设置设备可访问的 HTTPS API，例如 `VITE_API_URL=https://api.example.com/api`。API 服务的 `CORS_ORIGINS` 需包含对应 WebView 来源，Android 默认是 `http://tauri.localhost`，iOS 默认是 `tauri://localhost`。
+移动端正式包构建前，请在 `client/.env.production.local` 设置设备可访问的 API，例如 `VITE_API_URL=https://api.example.com/api`。Android 构建会根据同一个地址生成网络安全配置：使用 HTTP 时仅为该 API 主机添加明文访问例外。更换域名后修改 `VITE_API_URL` 并重新打包即可。API 服务的 `CORS_ORIGINS` 需包含对应 WebView 来源，Android 默认是 `http://tauri.localhost`，iOS 默认是 `tauri://localhost`。
 
 ## 演示账号
 
