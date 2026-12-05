@@ -37,6 +37,9 @@ model User {
 
   submittedCompetitions Competition[]
   competitionFollows CompetitionFollow[]
+  givenLikes ProfileLike[] @relation("givenLikes")
+  receivedLikes ProfileLike[] @relation("receivedLikes")
+  activities CompetitionActivity[]
   ledTeams     Team[]
   applications Application[]
   teamMembers  TeamMember[]
@@ -100,6 +103,7 @@ model Competition {
   createdAt    DateTime @default(now())
 
   teams Team[]
+  activities CompetitionActivity[]
   follows CompetitionFollow[]
   @@index([schoolId, status, createdAt])
 }
@@ -266,4 +270,36 @@ model Session {
   expiresAt DateTime
   createdAt DateTime @default(now())
   @@index([expiresAt])
+}
+
+model ProfileLike {
+  actorId Int
+  targetId Int
+  weight Int
+  actor User @relation("givenLikes", fields: [actorId], references: [id], onDelete: Cascade)
+  target User @relation("receivedLikes", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@id([actorId, targetId])
+  @@index([targetId])
+}
+
+enum ActivityKind {
+  VIEW
+  DISCUSSION
+  FOLLOW
+  APPLY
+  JOIN
+}
+
+model CompetitionActivity {
+  id Int @id @default(autoincrement())
+  competitionId Int
+  userId Int
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind ActivityKind
+  body String? @db.Text
+  createdAt DateTime? @default(now())
+  @@index([competitionId, kind, createdAt])
+  @@index([userId])
 }

@@ -62,6 +62,14 @@ import {
   teamSchema,
 } from "./validation";
 
+// A highlights link always follows the signed-in user's home school, including
+// when a site administrator has selected a different school for management.
+function publicDetailSchool(req: AuthRequest) {
+  return req.query.scope === "campus"
+    ? (req.user?.schoolId ?? req.schoolId)
+    : req.schoolId;
+}
+
 const imageLimits = {
   avatar: { bytes: 2 * 1024 ** 2, side: 512 },
   poster: { bytes: 5 * 1024 ** 2, side: 2560 },
@@ -188,11 +196,23 @@ export class UsersController {
   @Get(":id")
   async detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const user = await this.db.user.findUnique({
-      where: { id, schoolId: req.schoolId },
+      where: { id, schoolId: publicDetailSchool(req) },
       select: { ...publicUserSelect, ...portfolioSelect },
     });
     if (!user) throw new NotFoundException("errors.userMissing");
-    return user;
+    const [score, like] = await this.db.$transaction([
+      this.db.profileLike.aggregate({
+        where: { targetId: id, actor: { schoolId: user.schoolId } },
+        _sum: { weight: true },
+      }),
+      this.db.profileLike.findUnique({
+        where: {
+          actorId_targetId: { actorId: req.user?.id ?? 0, targetId: id },
+        },
+        select: { weight: true },
+      }),
+    ]);
+    return { ...user, popularity: score._sum.weight ?? 0, liked: !!like };
   }
 }
 
@@ -222,11 +242,21 @@ export class CompetitionsController {
   }
   @Put(":id/follow")
   follow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.setFollow(id, req.schoolId, req.user!.id, true);
+    return this.community.setFollow(
+      id,
+      publicDetailSchool(req),
+      req.user!.id,
+      true,
+    );
   }
   @Delete(":id/follow")
   unfollow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.setFollow(id, req.schoolId, req.user!.id, false);
+    return this.community.setFollow(
+      id,
+      publicDetailSchool(req),
+      req.user!.id,
+      false,
+    );
   }
   @Post()
   @UseInterceptors(competitionPosterUpload)
@@ -255,7 +285,7 @@ export class CompetitionsController {
   @SchoolPublic()
   @Get(":id")
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.competition(id, req.schoolId, req.user);
+    return this.community.competition(id, publicDetailSchool(req), req.user);
   }
 }
 

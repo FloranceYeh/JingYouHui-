@@ -245,6 +245,9 @@ export class CommunityService {
           skipDuplicates: true,
         });
         if (added.count) {
+          await tx.competitionActivity.create({
+            data: { ...where, kind: "FOLLOW" },
+          });
           await notifyCurrentRecruitments(tx, event, userId);
           await notifyDeadline(tx, event, userId);
         }
@@ -404,7 +407,7 @@ export class CommunityService {
       });
       this.competitionOpen(competition);
       await this.assertNoTeam(tx, data.competitionId, user.id);
-      return tx.team.create({
+      const team = await tx.team.create({
         data: {
           ...data,
           leaderId: user.id,
@@ -414,6 +417,14 @@ export class CommunityService {
         },
         include: teamInclude,
       });
+      await tx.competitionActivity.create({
+        data: {
+          competitionId: data.competitionId,
+          userId: user.id,
+          kind: "JOIN",
+        },
+      });
+      return team;
     });
   }
 
@@ -567,6 +578,9 @@ export class CommunityService {
         create: { ...data, userId: user.id },
         update: { ...data, status: "PENDING", rejectReason: null },
       });
+      await tx.competitionActivity.create({
+        data: { competitionId, userId: user.id, kind: "APPLY" },
+      });
       await this.notify(
         tx,
         [team.leaderId],
@@ -636,6 +650,9 @@ export class CommunityService {
         await this.assertNoTeam(tx, competitionId, application.userId);
         await tx.teamMember.create({
           data: { teamId: team.id, userId: application.userId },
+        });
+        await tx.competitionActivity.create({
+          data: { competitionId, userId: application.userId, kind: "JOIN" },
         });
         if (team.members.length + 1 >= team.maxMember) {
           await tx.team.update({
