@@ -32,6 +32,37 @@ AHNU-CCC/
 
 登录后，点击赛事卡片或详情页的铃铛即可关注赛事，在「我的 → 我的关注」查看当前学校已关注的赛事。在赛事列表或招募广场，点击右下角的「+」可提交赛事或创建队伍。
 
+## 单镜像部署后端
+
+在装有 Docker Engine 和 Compose v2 的服务器上，将仓库放到本地，在仓库根目录运行：
+
+```bash
+docker compose -f compose.backend.yaml up -d --build --wait
+curl -fsS http://127.0.0.1:3000/api/schools
+```
+
+一个容器同时运行 NestJS 和 MySQL 8.4，每次启动都会先应用待执行的 Prisma 迁移。首次启动会生成数据库密码和安徽师范大学超级管理员账号 `20260000`。用以下命令查看自动生成的初始登录密码，也可以在**第一次启动前**设置 `SUPER_ADMIN_PASSWORD`（12–128 个字符）。之后通过应用的账号设置修改密码。
+
+```bash
+docker compose -f compose.backend.yaml exec backend cat /var/lib/mysql/credentials/admin-initial
+```
+
+默认发布到服务器的 `127.0.0.1:3000`。将公网 HTTPS 域名的 `/api/` 和 `/uploads/` 反向代理到这个地址，在本地的 `client/.env.production.local` 设置 `VITE_API_URL=https://你的域名/api` 后重新打包客户端。需要更换宿主机监听地址或端口时，设置 `BACKEND_BIND` 或 `BACKEND_PORT`。网页客户端跨域访问时，将网页来源追加到 Compose 的 `CORS_ORIGINS`，多个来源用英文逗号分隔。
+
+数据库和生成的凭据在 `database` 卷，头像和赛事封面在 `uploads` 卷。更新代码后重新执行启动命令即可复用数据。停服使用 `docker compose -f compose.backend.yaml down`，加 `-v` 会删除数据卷。此部署使用独立的新数据库；迁移已有站点时，在停写后导出原业务库（含 Prisma 迁移记录）、恢复到容器的 `ahnu_ccc`，并复制原 `server/uploads/`。上传目录需对容器内的 `ccc` 用户可写。
+
+首次构建需要联网下载基础镜像和 Linux 依赖。也可以在同架构的机器上构建后传输镜像：
+
+```bash
+# 构建机器
+docker compose -f compose.backend.yaml build
+docker save -o ahnu-ccc-backend.tar ahnu-ccc-backend:local
+
+# 将 tar 文件和 compose.backend.yaml 复制到服务器同一目录后执行
+docker load -i ahnu-ccc-backend.tar
+docker compose -f compose.backend.yaml up -d --no-build --wait
+```
+
 ## 本地开发
 
 需要 Node.js 22.12 或更新版本、pnpm 12.6.0 和 MySQL 8。以下命令均在仓库根目录执行。
