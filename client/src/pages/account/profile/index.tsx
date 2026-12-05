@@ -3,6 +3,7 @@ import { useState } from "react";
 import { M3eButton } from "@m3e/react/button";
 import { useCommand } from "../../../lib/api";
 import { UserAvatar } from "../../../components/UserAvatar";
+import { ImageCropInput } from "../../../components/ImageCropInput";
 import { useAuth } from "../../../lib/store";
 import { ProfileFields, readProfile } from "../../../components/ProfileFields";
 import type { Account } from "../../../lib/types";
@@ -26,32 +27,28 @@ export function ProfilePage() {
           <p className="muted selectable-text mb-2 mt-1 text-sm">
             {t("Account.studentIdValue", { studentId: user.studentId })}
           </p>
-          <label className="text-primary cursor-pointer text-sm">
-            {upload.isPending
-              ? t("Account.uploading")
-              : t("Account.changeAvatar")}
-            <input
-              className="sr-only"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={upload.isPending}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                const data = new FormData();
-                data.append("file", file);
-                upload.mutate(
-                  { path: "/uploads/avatar", data },
-                  {
-                    onSuccess: ({ avatar }) =>
-                      setUser({ ...useAuth.getState().user!, avatar }),
-                  },
-                );
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <p className="muted mt-1 text-xs">{t("Account.avatarHint")}</p>
+          <ImageCropInput
+            purpose="avatar"
+            describedBy="avatar-hint"
+            label={t(
+              upload.isPending ? "Account.uploading" : "Account.changeAvatar",
+            )}
+            disabled={upload.isPending}
+            onConfirm={(file) => {
+              const data = new FormData();
+              data.append("file", file);
+              upload.mutate(
+                { path: "/uploads/avatar", data },
+                {
+                  onSuccess: ({ avatar }) =>
+                    setUser({ ...useAuth.getState().user!, avatar }),
+                },
+              );
+            }}
+          />
+          <p id="avatar-hint" className="muted mt-1 text-xs">
+            {t("Account.avatarHint")}
+          </p>
         </div>
       </div>
       <ErrorNotice error={upload.error} />

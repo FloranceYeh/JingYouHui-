@@ -50,6 +50,19 @@
     "deadline": "{{date}}截止",
     "members": "{{current}} / {{max}} 人"
   },
+  "imageCrop": {
+    "avatar": "裁剪头像",
+    "poster": "裁剪赛事封面",
+    "choosePoster": "选择封面图片",
+    "free": "自由裁剪",
+    "area": "裁剪区域，可用方向键移动",
+    "ratio": "裁剪比例",
+    "zoom": "缩放",
+    "rotate": "旋转 90°",
+    "original": "原图比例",
+    "readError": "无法读取这张图片，请重新选择。",
+    "exportError": "无法生成裁剪图片，请重试或重新选择。"
+  },
   "ui": {
     "loading": "正在加载",
     "empty": "暂时没有内容",
