@@ -16,12 +16,14 @@ export async function checkCardComments(
     otherTeamId,
     author,
     foreignToken,
+    peerToken,
   }: {
     eventId: number;
     teamId: number;
     otherTeamId: number;
     author: { token: string; user: { id: number; name: string } };
     foreignToken: string;
+    peerToken: string;
   },
 ) {
   const eventPath = "/competitions/" + eventId + "/comments";
@@ -47,6 +49,14 @@ export async function checkCardComments(
         .status,
       404,
     );
+    assert.equal((await post(path, "删除权限测试")).status, 201);
+    const item = (await request(path)).data.items[0];
+    const itemPath = path + "/" + item.id;
+    assert.equal((await request(itemPath, undefined, "DELETE")).status, 401);
+    assert.equal((await request(itemPath, peerToken, "DELETE")).status, 404);
+    assert.equal((await request(itemPath, foreignToken, "DELETE")).status, 404);
+    assert.equal((await request(itemPath, author.token, "DELETE")).status, 200);
+    assert.deepEqual((await request(path)).data.items, []);
     assert.equal((await post(path, "   ")).status, 400);
     assert.equal((await post(path, "x".repeat(501))).status, 400);
     assert.equal(
@@ -69,6 +79,7 @@ export async function checkCardComments(
   assert.deepEqual(teamComments[0].author, {
     id: author.user.id,
     name: author.user.name,
+    avatar: null,
   });
   assert.deepEqual(
     (await request("/teams/" + otherTeamId + "/comments")).data.items,

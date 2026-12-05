@@ -51,7 +51,12 @@
     "login": "登录后发表评论",
     "empty": "还没有评论",
     "older": "查看更多评论",
-    "retry": "重新加载评论"
+    "retry": "重新加载评论",
+    "copy": "复制",
+    "copied": "已复制",
+    "manualCopy": "请手动复制评论正文",
+    "delete": "删除",
+    "confirmDelete": "确定删除这条评论吗？"
   },
   "cards": {
     "followEvent": "关注「{{event}}」",

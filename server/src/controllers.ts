@@ -247,6 +247,20 @@ export class CompetitionsController {
       parse(commentCursorSchema, query).before,
     );
   }
+  @Delete(":id/comments/:commentId")
+  deleteComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Param("commentId", ParseIntPipe) commentId: number,
+  ) {
+    return this.community.deleteComment(
+      "competition",
+      id,
+      req.schoolId,
+      req.user!.id,
+      commentId,
+    );
+  }
   @Post(":id/comments")
   addComment(
     @Req() req: AuthRequest,
@@ -303,6 +317,20 @@ export class TeamsController {
       id,
       req.schoolId,
       parse(commentCursorSchema, query).before,
+    );
+  }
+  @Delete(":id/comments/:commentId")
+  deleteComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Param("commentId", ParseIntPipe) commentId: number,
+  ) {
+    return this.community.deleteComment(
+      "team",
+      id,
+      req.schoolId,
+      req.user!.id,
+      commentId,
     );
   }
   @Post(":id/comments")

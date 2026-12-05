@@ -495,6 +495,7 @@ async function run() {
     teamId: team.id,
     otherTeamId: otherTeam.id,
     author: applicant,
+    peerToken: leader.token,
     foreignToken: otherStudent.token,
   });
   assert.notEqual(otherStudent.user.id, leader.user.id);

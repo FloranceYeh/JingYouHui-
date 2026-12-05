@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -12,12 +12,14 @@ import { api, get } from "../lib/api";
 import { useAuth } from "../lib/store";
 import { ErrorNotice, Icon, Loading } from "./ui";
 
+import { UserAvatar } from "./UserAvatar";
+
 type DiscussionProps = { target: "competitions" | "teams"; id: number };
 interface CommentPage {
   items: {
     id: number;
     body: string;
-    author: { id: number; name: string };
+    author: { id: number; name: string; avatar: string | null };
     createdAt: string;
   }[];
   nextBefore: number | null;
@@ -150,22 +152,15 @@ function Discussion({
           {list.data.pages
             .flatMap((page) => page.items)
             .map((comment) => (
-              <li key={comment.id} className="grid min-w-0 gap-1 py-2">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="selectable-text text-sm font-semibold wrap-anywhere">
-                    {comment.author.name}
-                  </span>
-                  <time dateTime={comment.createdAt} className="muted text-xs">
-                    {new Date(comment.createdAt).toLocaleString(
-                      i18n.resolvedLanguage,
-                      { dateStyle: "short", timeStyle: "short" },
-                    )}
-                  </time>
-                </div>
-                <p className="selectable-text text-sm whitespace-pre-wrap wrap-anywhere">
-                  {comment.body}
-                </p>
-              </li>
+              <CommentRow
+                key={comment.id}
+                comment={comment}
+                own={comment.author.id === userId}
+                onDelete={async () => {
+                  await api.delete(path + "/" + comment.id);
+                  await cache.invalidateQueries({ queryKey });
+                }}
+              />
             ))}
         </ul>
       ) : (
@@ -181,5 +176,82 @@ function Discussion({
         </M3eButton>
       )}
     </div>
+  );
+}
+
+function CommentRow({
+  comment,
+  own,
+  onDelete,
+}: {
+  comment: CommentPage["items"][number];
+  own: boolean;
+  onDelete: () => Promise<void>;
+}) {
+  const bodyRef = useRef<HTMLParagraphElement>(null);
+  const [feedback, setFeedback] = useState("");
+  const remove = useMutation({ mutationFn: onDelete });
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(comment.body);
+      setFeedback(t("Comments.copied"));
+    } catch {
+      const selection = window.getSelection();
+      if (selection && bodyRef.current) {
+        const range = document.createRange();
+        range.selectNodeContents(bodyRef.current);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      setFeedback(t("Comments.manualCopy"));
+    }
+  }
+  return (
+    <li className="flex min-w-0 items-start gap-3 py-4">
+      <UserAvatar user={comment.author} />
+      <div className="grid min-w-0 flex-1 gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="selectable-text text-sm font-semibold wrap-anywhere">
+            {comment.author.name}
+          </span>
+          <time dateTime={comment.createdAt} className="muted text-xs">
+            {new Date(comment.createdAt).toLocaleString(i18n.resolvedLanguage, {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+          </time>
+        </div>
+        <p
+          ref={bodyRef}
+          className="selectable-text text-base leading-relaxed whitespace-pre-wrap wrap-anywhere"
+        >
+          {comment.body}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <M3eButton size="small" variant="text" onClick={() => void copy()}>
+            <Icon name="content_copy" />
+            {t("Comments.copy")}
+          </M3eButton>
+          {own && (
+            <M3eButton
+              size="small"
+              variant="text"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (window.confirm(t("Comments.confirmDelete")))
+                  remove.mutate();
+              }}
+            >
+              <Icon name="delete_outline" />
+              {t("Comments.delete")}
+            </M3eButton>
+          )}
+          <span role="status" className="muted text-xs">
+            {feedback}
+          </span>
+        </div>
+        <ErrorNotice error={remove.error} />
+      </div>
+    </li>
   );
 }

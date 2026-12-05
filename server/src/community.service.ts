@@ -181,7 +181,7 @@ export class CommunityService {
           id: true,
           body: true,
           createdAt: true,
-          author: { select: { id: true, name: true } },
+          author: { select: { id: true, name: true, avatar: true } },
         },
       },
     };
@@ -204,6 +204,30 @@ export class CommunityService {
           ? items[commentPageSize - 1].id
           : null,
     };
+  }
+
+  async deleteComment(
+    target: CommentTarget,
+    id: number,
+    schoolId: number,
+    authorId: number,
+    commentId: number,
+  ) {
+    const where = { id: commentId, authorId };
+    const result =
+      target === "competition"
+        ? await this.db.competitionComment.deleteMany({
+            where: {
+              ...where,
+              competitionId: id,
+              competition: { schoolId, status: "APPROVED" },
+            },
+          })
+        : await this.db.teamComment.deleteMany({
+            where: { ...where, teamId: id, team: publicTeamWhere(schoolId) },
+          });
+    if (!result.count) throw new NotFoundException("errors.recordMissing");
+    return { success: true };
   }
 
   async addComment(
