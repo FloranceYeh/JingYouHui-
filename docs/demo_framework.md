@@ -5,7 +5,7 @@
 > 目标：用**最小可用产品（MVP）**跑通「赛事库 + 组队招募 + 申请审核」核心链路。
 > Demo 保留[总体设计](./framework_design.md)中的第一阶段核心页面和业务规则，采用本地账号密码登录与消息轮询。
 
-前端位于 `client/`，采用 React 19、M3E 2.13.8、Tailwind CSS 4 和 React Router 7。服务端位于 `server/`，采用 NestJS 11、Prisma 6 和 MySQL 8。根目录使用 pnpm workspace 统一安装、启动和构建，Git 仓库位于根目录。启动命令与演示账号见[项目说明](../README.md)、[前端说明](../client/README.md)和[服务端说明](../server/README.md)。
+前端位于 `client/`，采用 React 19、M3E 2.13.10、Tailwind CSS 4 和 React Router 7。服务端位于 `server/`，采用 NestJS 11、Prisma 6 和 MySQL 8。根目录使用 pnpm workspace 统一安装、启动和构建，Git 仓库位于根目录。启动命令与演示账号见[项目说明](../README.md)、[前端说明](../client/README.md)和[服务端说明](../server/README.md)。
 
 前后端文案均放在各自 `src/i18n/zh-CN.json`，演示数据放在 `server/src/i18n/seed.zh-CN.json`。动态句子使用翻译键及参数插值。接口错误携带稳定的 `code`，通知保存模板键、参数与创建时文案。目前提供简体中文资源。
 
@@ -23,7 +23,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 | 队伍     | 创建队伍、提交招募审核、申请、审核、退出、解散                       | 队伍公告、邀请入队、队长转让 |
 | 消息     | 消息列表（轮询）、未读标记                                           | WebSocket实时推送            |
 | 管理后台 | 本校用户和队伍管理、入站申请审核、赛事审核、招募审核与下架           | 举报管理、标签管理、数据统计 |
-| 通用     | 文件上传（头像）                                                     | 证书/作品截图上传            |
+| 通用     | 头像与赛事海报上传                                                   | 证书/作品截图上传            |
 | 后续阶段 | —                                                                    | 成果榜、分享交流             |
 
 普通学生可以创建队伍，创建者自动成为该队队长。学生可以申请其他队伍，名额与赛事资格按申请目标校验。后端用 `Team.leaderId` 校验队长操作，队长可以处理本队的入队申请。管理员负责入站申请、赛事和招募审核及下架。入站申请通过后，服务端创建 `STUDENT` 账号，超级管理员使用独立账号，在顶栏切换学校后可管理该校全部管理资源，也可代处理入队申请。在用户管理页按入站审核、赛事审核、赛事编辑与海报、招募审核、队伍管理、资料编辑和账号停用恢复七项授权。校内管理员仅能操作获授权的本校资源。
@@ -141,6 +141,7 @@ client/src/
 ### 栏目切换与返回
 
 - 「我的」首页显示头像、昵称和学号，下方的分段动作列表通往个人资料、我的队伍、我的关注、我的申请、账号设置和应用信息。管理首页在列表上方显示待审数量，点击数量可进入对应的待审列表。
+- 赛事、队伍、用户详情的顶栏分别显示「赛事信息」「队伍信息」「用户信息」。名称显示在详情卡片中。
 - 子页顶栏最左侧的返回按钮优先回到上一条站内历史。直接打开子页时，按路由回到相应上级。已登录用户在五个主入口间切换会替换当前历史记录。
 - 超级管理员可在顶栏学校菜单查看当前学校。关注赛事、保存资料等写请求进行时仍可打开菜单，其他学校选项在请求完成后恢复可选。从赛事编辑页切校，会返回目标学校的赛事管理列表。
 
@@ -148,7 +149,7 @@ client/src/
 
 ## 三、Demo版数据库（Prisma，精简表）
 
-示例采用 Prisma 6 和 MySQL 8。技能与专业列表使用 JSON 字段，接口将其校验为去重的字符串数组，并按完整标签值筛选。
+字段与约束见 [Prisma Schema](../server/prisma/schema.prisma)。示例采用 Prisma 6 和 MySQL 8。技能与专业列表使用 JSON 字段，接口将其校验为去重的字符串数组，并按完整标签值筛选。
 
 ```prisma
 generator client {
@@ -180,10 +181,16 @@ model User {
   grade     String
   avatar    String?
   skillTags Json?    // 技能标签数组
+  achievements String? @db.Text
+  experience   String? @db.Text
+  permissions  Json?
+  disabled     Boolean @default(false)
+  sharedDemo   Boolean @default(false)
   role      Role     @default(STUDENT)
   createdAt DateTime @default(now())
 
   submittedCompetitions Competition[]
+  competitionFollows CompetitionFollow[]
   ledTeams     Team[]
   applications Application[]
   teamMembers  TeamMember[]
@@ -206,6 +213,7 @@ model Session {
 enum Role {
   STUDENT
   ADMIN
+  SUPER_ADMIN
 }
 
 model AdmissionApplication {
@@ -248,6 +256,7 @@ model Competition {
   signEnd      DateTime // 报名截止
   contestStart DateTime
   description  String   @db.Text
+  poster       String?
   status       AuditStatus @default(PENDING)
   rejectReason String?
   submitterId  Int
@@ -255,6 +264,19 @@ model Competition {
   createdAt    DateTime @default(now())
 
   teams Team[]
+  follows CompetitionFollow[]
+  @@index([schoolId, status, createdAt])
+}
+
+model CompetitionFollow {
+  competitionId Int
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deadlineNotified Boolean @default(false)
+
+  @@id([competitionId, userId])
+  @@index([userId])
 }
 
 enum Level {
@@ -282,6 +304,7 @@ model Team {
   needSkills   Json?    // 技能要求数组
   requireText  String?  @db.Text
   maxMember    Int      @default(5)
+  recruitmentVersion Int @default(0)
   status       TeamStatus @default(OPEN)
   createdAt    DateTime @default(now())
 
@@ -357,12 +380,15 @@ model Message {
   content String @db.Text
   relatedId Int?
   templateKey String?
+  followEventKey String? @db.VarChar(80)
+  followSchoolId Int?
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
+  @@unique([userId, followEventKey])
 }
 
 enum MsgType {
@@ -370,6 +396,7 @@ enum MsgType {
   AUDIT_RESULT
   TEAM_UPDATE
   SYSTEM
+  COMPETITION_FOLLOW
 }
 
 model AuditLog {
@@ -426,8 +453,11 @@ server/
 ├── src/
 │   ├── main.ts                # 应用模块、错误处理与 Swagger
 │   ├── auth.ts                # 会话、认证与角色校验
-│   ├── controllers.ts         # HTTP 接口与头像上传
+│   ├── controllers.ts         # HTTP 接口与图片上传
+│   ├── bootstrap-admin.ts     # 首次创建超级管理员
+│   ├── seed-demo.ts           # 按学校导入演示账号、赛事与招募
 │   ├── admission.service.ts   # 入站申请、重提和审核事务
+│   ├── competition-follow.ts  # 赛事关注与通知
 │   ├── community.service.ts   # 赛事、队伍、申请、审核与通知事务
 │   ├── validation.ts          # Zod 请求与查询校验
 │   ├── prisma.service.ts
@@ -494,7 +524,7 @@ GET    /api/messages/unread-count 查询未读数
 
 ```
 
-头像上传需鉴权，并校验文件大小和图片类型。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。
+头像上传需登录，通过 `multipart/form-data` 的 `file` 字段提交，最大 2 MiB。头像和海报均接受 PNG、JPEG、WebP；服务端检查文件签名，解码首帧并去除原图元数据后保存为 WebP。输入上限为 5000 万像素，头像与海报输出的最长边分别为 512 和 2560 像素。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。
 
 个人中心可选填个人成果（`achievements`）和个人履历（`experience`），其中成果标注为本人自述、未经核验；正式成果榜另行核验并取得队伍授权。两项资料在 `PATCH /api/users/profile` 中随基本资料提交。每项最多 5000 字，保留换行，省略字段保留原值，提交空白可清空。已登录本人和选择本校的公开主页访客可读取这两项，未填写时返回 `null`。入站申请的竞赛经历和组队问答仍仅用于审核。
 
@@ -551,6 +581,8 @@ Content-Type: application/json
 进入报名前最后 24 小时后，服务端每分钟检查一次，每名关注者对该赛事最多收到一次截止提醒。此期间新关注会立即收到提醒。「我的 → 我的关注」按学校分页列出本人关注的赛事，返回 `{ items, total, page, pageSize }`。公开赛事与赛事列表使用相同的数据结构和卡片，`isFollowing` 为 `true`。停止公开的赛事仅返回 `{ id, name: null }`，仍可用该 ID 取消关注。取消关注保留已有消息，并停止后续提醒。超级管理员在对应学校的收件箱查看该校的关注消息。
 
 #### 提交赛事与编辑海报
+
+提交和后台编辑赛事使用同一表单。报名截止和比赛开始各有一组并排的日期、时间控件，时间为空时选日期会补为本地 `00:00`。头像和海报都在本地选图、裁剪和旋转，确认裁剪后在本地编码为 WebP。头像随即上传，海报随赛事表单提交。头像按正方形裁剪；海报默认自由裁剪，可拖动边角，也可选择原图比例、`16:9`、`9:16`、`4:3`、`3:4` 或输入自定义比例。客户端选取的原图最大为 20 MiB。
 
 `POST /api/competitions` 和 `PATCH /api/admin/competitions/:id` 均要求完整的七项赛事资料：`name`、`organizer`、`level`（`SCHOOL`、`PROVINCE` 或 `NATIONAL`）、`type`、`signEnd`、`contestStart`、`description`。两个时间字段使用带时区的 ISO 8601 字符串，报名截止时间须早于或等于比赛开始时间。新建时，截止时间还须晚于当前时间。
 

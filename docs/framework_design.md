@@ -19,6 +19,8 @@
 
 ---
 
+总体设计涵盖三个阶段，下文的技术选型、模型与接口包含规划项。当前 Demo 使用 MySQL、本地图片存储和消息轮询；已实现的路由、接口和权限以 [Demo 设计](./demo_framework.md) 为准。
+
 ## 二、技术栈
 
 仓库根目录通过 pnpm workspace 管理 `client/` 与 `server/`。前端代码及 Tauri 工程位于 `client/`，API、Prisma 和集成测试位于 `server/`。项目说明、共享配置、MySQL Compose 文件与 Git 仓库均位于根目录。
@@ -528,13 +530,15 @@ server/src/
 
 新用户先提交入站申请，由管理员审核通过后创建学生账号。申请收集学院、年级、专业、多选及补充技能、过往竞赛经历（可填写备赛方向），以及“你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？”。待审或驳回时登录接口提供状态反馈，驳回后使用原认证凭据重新提交。当前 Demo 使用学号和密码，后续 CAS 绑定沿用入站审核状态。
 
-| 方法 | 路径                 | 说明                                    |
-| ---- | -------------------- | --------------------------------------- |
-| POST | `/api/auth/register` | 提交入站申请或驳回后重新申请            |
-| POST | `/api/auth/login`    | 已通过入站审核账号登录，后续接入校园CAS |
-| POST | `/api/auth/logout`   | 退出                                    |
-| POST | `/api/auth/refresh`  | 刷新Token                               |
-| GET  | `/api/auth/me`       | 当前用户信息                            |
+| 方法 | 路径                      | 说明                                    |
+| ---- | ------------------------- | --------------------------------------- |
+| POST | `/api/auth/register`      | 提交入站申请或驳回后重新申请            |
+| POST | `/api/auth/login`         | 已通过入站审核账号登录，后续接入校园CAS |
+| POST | `/api/auth/logout`        | 退出                                    |
+| POST | `/api/auth/password`      | 校验当前密码并改密，撤销所有会话        |
+| POST | `/api/auth/logout-others` | 保留当前会话，退出其他设备              |
+| POST | `/api/auth/refresh`       | 刷新 Token（规划）                      |
+| GET  | `/api/auth/me`            | 当前用户信息                            |
 
 ### 用户模块
 
