@@ -230,7 +230,7 @@ function CommentRow({
         <div className="flex flex-wrap items-center gap-2">
           <M3eButton size="small" variant="text" onClick={() => void copy()}>
             <Icon name="content_copy" />
-            {t("Comments.copy")}
+            <span>{t("Comments.copy")}</span>
           </M3eButton>
           {own && (
             <M3eButton
@@ -243,7 +243,7 @@ function CommentRow({
               }}
             >
               <Icon name="delete_outline" />
-              {t("Comments.delete")}
+              <span>{t("Comments.delete")}</span>
             </M3eButton>
           )}
           <span role="status" className="muted text-xs">
