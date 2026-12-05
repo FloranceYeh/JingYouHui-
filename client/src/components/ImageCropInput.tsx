@@ -9,7 +9,7 @@ import {
   type M3eSliderThumbElement,
 } from "@m3e/react/slider";
 import { t } from "../i18n";
-import { cropImage, imageSizeLimit, type ImagePurpose } from "../lib/cropImage";
+import { cropImage, type ImagePurpose } from "../lib/cropImage";
 import { Icon } from "./ui";
 
 const acceptedTypes = ["image/png", "image/jpeg", "image/webp"];
@@ -76,13 +76,11 @@ function placeCrop(
 export function ImageCropInput({
   purpose,
   label,
-  describedBy,
   disabled,
   onConfirm,
 }: {
   purpose: ImagePurpose;
   label: string;
-  describedBy: string;
   disabled?: boolean;
   onConfirm: (file: File) => void;
 }) {
@@ -94,7 +92,6 @@ export function ImageCropInput({
       <M3eButton
         type="button"
         variant={purpose === "avatar" ? "text" : "tonal"}
-        aria-describedby={describedBy}
         disabled={disabled}
         onClick={() => input.current?.click()}
       >
@@ -111,8 +108,8 @@ export function ImageCropInput({
           if (!file) return;
           if (!acceptedTypes.includes(file.type))
             return setError(t(`errors.${purpose}Type`));
-          if (file.size > imageSizeLimit[purpose])
-            return setError(t(`errors.${purpose}TooLarge`));
+          if (file.size > 20 * 1024 ** 2)
+            return setError(t("imageCrop.sourceTooLarge"));
           setError("");
           setPending(file);
         }}
@@ -152,6 +149,7 @@ function ImageCropDialog({
   const image = useRef<HTMLImageElement | null>(null);
   const editor = useRef<Cropper | null>(null);
   const [src, setSrc] = useState("");
+  const [loadedSrc, setLoadedSrc] = useState("");
   const [zoom, setZoom] = useState(1);
   const [ratio, setRatio] = useState<Ratio>("free");
   const ratioRef = useRef<Ratio>("free");
@@ -168,7 +166,7 @@ function ImageCropDialog({
 
   useEffect(() => {
     const element = image.current;
-    if (!element || !src) return;
+    if (!element || !loadedSrc || loadedSrc !== src) return;
     const container = element.parentElement!;
     let selection: Cropper.Data | undefined;
     let relativeZoom = 1;
@@ -236,7 +234,7 @@ function ImageCropDialog({
       editor.current?.destroy();
       editor.current = null;
     };
-  }, [src, avatar]);
+  }, [src, loadedSrc, avatar]);
 
   function rotate() {
     const instance = editor.current;
@@ -335,6 +333,12 @@ function ImageCropDialog({
                 src={src}
                 alt={file.name}
                 className="block max-w-full"
+                onLoad={({ currentTarget }) => {
+                  const { naturalWidth, naturalHeight } = currentTarget;
+                  if (naturalWidth * naturalHeight > 50_000_000)
+                    return setError(t("errors.imagePixels"));
+                  setLoadedSrc(src);
+                }}
                 onError={() => setError(t("imageCrop.readError"))}
               />
             </div>

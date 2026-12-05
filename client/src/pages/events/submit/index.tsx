@@ -144,7 +144,6 @@ export function EventSubmitPage({
             <div>
               <ImageCropInput
                 purpose="poster"
-                describedBy="poster-hint"
                 label={t("imageCrop.choosePoster")}
                 disabled={command.isPending}
                 onConfirm={(file) => {
@@ -154,9 +153,6 @@ export function EventSubmitPage({
                 }}
               />
             </div>
-            <p id="poster-hint" className="muted text-sm">
-              {t("Teams.posterHint")}
-            </p>
             {posterSrc && (
               <img
                 className="max-h-64 w-full rounded-xl bg-surface-container-low object-contain"

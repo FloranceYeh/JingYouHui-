@@ -10,6 +10,7 @@ import {
   Inject,
   NotFoundException,
   Param,
+  PayloadTooLargeException,
   ParseIntPipe,
   Patch,
   Post,
@@ -25,6 +26,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import sharp from "sharp";
 import {
   Admin,
   AuthRequest,
@@ -60,25 +62,51 @@ import {
   teamSchema,
 } from "./validation";
 
+const imageLimits = {
+  avatar: { bytes: 2 * 1024 ** 2, side: 512 },
+  poster: { bytes: 5 * 1024 ** 2, side: 2560 },
+};
 const competitionPosterUpload = FileInterceptor("poster", {
-  limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 8 },
+  limits: { files: 1, fileSize: imageLimits.poster.bytes, fields: 8 },
 });
 
 async function withUploadedImage<T>(
   file: Express.Multer.File,
-  typeError: string,
+  purpose: keyof typeof imageLimits,
   save: (path: string) => Promise<T>,
 ): Promise<T> {
   const { fileTypeFromBuffer } = await import("file-type");
+  const typeError = `errors.${purpose}Type`;
   const type = await fileTypeFromBuffer(file.buffer).catch(() => undefined);
   if (!type || !["image/png", "image/jpeg", "image/webp"].includes(type.mime)) {
     throw new BadRequestException(typeError);
   }
+  const { bytes, side } = imageLimits[purpose];
+  // Publish only pixels decoded from the first frame. Sharp drops input metadata
+  // by default, and original container bytes never reach the uploads directory.
+  const encoded = await sharp(file.buffer, {
+    limitInputPixels: 50_000_000,
+    failOn: "warning",
+  })
+    .autoOrient()
+    .resize(side, side, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 90 })
+    .timeout({ seconds: 10 })
+    .toBuffer()
+    .catch((error: Error) => {
+      throw new BadRequestException(
+        error.message === "Input image exceeds pixel limit"
+          ? "errors.imagePixels"
+          : typeError,
+      );
+    });
+  if (encoded.length > bytes)
+    throw new PayloadTooLargeException(`errors.${purpose}TooLarge`);
   const directory = join(process.cwd(), "uploads");
-  const filename = randomUUID() + "." + type.ext;
+  const filename = randomUUID() + ".webp";
   const destination = join(directory, filename);
   await mkdir(directory, { recursive: true });
-  await writeFile(destination, file.buffer);
+  await writeFile(destination, encoded);
   try {
     return await save("/uploads/" + filename);
   } catch (error) {
@@ -210,9 +238,7 @@ export class CompetitionsController {
     const data = parse(competitionSchema, body);
     const save = (path?: string) =>
       this.community.createCompetition(req.user!, req.schoolId, data, path);
-    return poster
-      ? withUploadedImage(poster, "errors.posterType", save)
-      : save();
+    return poster ? withUploadedImage(poster, "poster", save) : save();
   }
   @SchoolPublic()
   @Get(":id/teams")
@@ -480,7 +506,7 @@ export class AdminController {
     const save = (poster?: string | null) =>
       this.community.editCompetition(id, req.schoolId, data, poster);
     const { event, replacedPoster } = file
-      ? await withUploadedImage(file, "errors.posterType", save)
+      ? await withUploadedImage(file, "poster", save)
       : await save(removePoster ? null : undefined);
     // Demo images are shared seed assets; only remove files allocated by this uploader.
     if (
@@ -570,7 +596,7 @@ export class UploadController {
   @Post("avatar")
   @UseInterceptors(
     FileInterceptor("file", {
-      limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+      limits: { fileSize: imageLimits.avatar.bytes, files: 1 },
     }),
   )
   async avatar(
@@ -578,7 +604,7 @@ export class UploadController {
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException("errors.avatarRequired");
-    return withUploadedImage(file, "errors.avatarType", async (avatar) => {
+    return withUploadedImage(file, "avatar", async (avatar) => {
       await this.db.user.update({
         where: { id: req.user!.id },
         data: { avatar },

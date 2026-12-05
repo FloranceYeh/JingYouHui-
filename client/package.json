@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",
     "@fontsource-variable/material-symbols-outlined": "^5.3.9",
+    "@jsquash/webp": "1.5.0",
     "@m3e/react": "2.13.10",
     "@m3e/web": "2.13.10",
     "@tanstack/react-query": "^5.90.0",

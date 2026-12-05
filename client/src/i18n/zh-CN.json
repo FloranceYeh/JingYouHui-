@@ -61,7 +61,8 @@
     "rotate": "旋转 90°",
     "original": "原图比例",
     "readError": "无法读取这张图片，请重新选择。",
-    "exportError": "无法生成裁剪图片，请重试或重新选择。"
+    "sourceTooLarge": "请选择 20 MB 以内的原图。",
+    "exportError": "无法导出 WebP 图片，请重试或重新选择。"
   },
   "ui": {
     "loading": "正在加载",
@@ -119,7 +120,6 @@
     "profileTitle": "个人资料",
     "uploading": "正在上传…",
     "changeAvatar": "更换头像",
-    "avatarHint": "PNG、JPEG、WebP，最大 2 MB",
     "skillTags": "技能标签",
     "portfolioTitle": "公开主页",
     "portfolioVisibility": "以下内容选填，选择本校的访客也可查看。每项最多 5000 字。",
@@ -285,7 +285,6 @@
   "Teams": {
     "eventSubmitTitle": "提交新赛事",
     "poster": "赛事海报（选填）",
-    "posterHint": "支持 PNG、JPEG、WebP，最大 5 MB。列表展示横向缩略图，详情页展示完整海报。",
     "posterPreview": "赛事海报预览",
     "removePoster": "移除海报",
     "restorePoster": "恢复原海报",
@@ -441,9 +440,10 @@
     "userMissing": "用户不存在",
     "messageMissing": "消息不存在",
     "avatarRequired": "请选择头像文件",
-    "posterType": "海报仅支持 PNG、JPEG 或 WebP",
+    "imagePixels": "图片不能超过 5000 万像素，请先缩小图片。",
+    "posterType": "请选择可正常读取的 PNG、JPEG 或 WebP 海报",
     "posterTooLarge": "海报大小不能超过 5 MB",
-    "avatarType": "头像仅支持 PNG、JPEG 或 WebP",
+    "avatarType": "请选择可正常读取的 PNG、JPEG 或 WebP 头像",
     "avatarTooLarge": "头像大小不能超过 2 MB",
     "recordMissing": "记录不存在",
     "conflict": "数据已变化，请刷新后重试",

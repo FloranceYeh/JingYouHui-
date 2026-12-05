@@ -29,7 +29,6 @@ export function ProfilePage() {
           </p>
           <ImageCropInput
             purpose="avatar"
-            describedBy="avatar-hint"
             label={t(
               upload.isPending ? "Account.uploading" : "Account.changeAvatar",
             )}
@@ -46,9 +45,6 @@ export function ProfilePage() {
               );
             }}
           />
-          <p id="avatar-hint" className="muted mt-1 text-xs">
-            {t("Account.avatarHint")}
-          </p>
         </div>
       </div>
       <ErrorNotice error={upload.error} />
