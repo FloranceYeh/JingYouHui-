@@ -10,6 +10,7 @@ datasource db {
 model School {
   id           Int @id @default(autoincrement())
   name         String @unique
+  exchangeRooms ExchangeRoom[]
   users        User[]
   admissions   AdmissionApplication[]
   competitions Competition[]
@@ -35,6 +36,11 @@ model User {
   sharedDemo Boolean @default(false)
   createdAt DateTime @default(now())
 
+  exchangeRegistrations ExchangeRegistration[]
+  hostedExchanges ExchangeRoom[] @relation("ExchangeHost")
+  speakingExchanges ExchangeRoom[] @relation("ExchangeSpeaker")
+  exchangeComments ExchangeComment[]
+  micRequests ExchangeMicRequest[]
   submittedCompetitions Competition[]
   competitionFollows CompetitionFollow[]
   ledTeams     Team[]
@@ -100,6 +106,7 @@ model Competition {
   createdAt    DateTime @default(now())
 
   teams Team[]
+  linkedExchanges ExchangeRoom[]
   follows CompetitionFollow[]
   @@index([schoolId, status, createdAt])
 }
@@ -266,4 +273,81 @@ model Session {
   expiresAt DateTime
   createdAt DateTime @default(now())
   @@index([expiresAt])
+}
+
+model ExchangeRoom {
+  id Int @id @default(autoincrement())
+  schoolId Int
+  school School @relation(fields: [schoolId], references: [id])
+  hostId Int
+  host User @relation("ExchangeHost", fields: [hostId], references: [id])
+  title String @db.VarChar(100)
+  body String @db.Text
+  createdAt DateTime @default(now())
+  durationMinutes Int
+  endsAt DateTime
+  voiceEnabled Boolean @default(false)
+  speakerId Int?
+  speaker User? @relation("ExchangeSpeaker", fields: [speakerId], references: [id], onDelete: SetNull)
+  roomType String @default("free") @db.VarChar(12)
+  customAssociation String? @db.VarChar(120)
+  competitionId Int?
+  competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  activityId Int?
+  activity ExchangeRoom? @relation("RelatedActivity",fields:[activityId],references:[id],onDelete:SetNull,onUpdate:NoAction)
+  relatedRooms ExchangeRoom[] @relation("RelatedActivity")
+  demoKey String? @unique @db.VarChar(80)
+  registrations ExchangeRegistration[]
+  media ExchangeMedia[]
+  comments ExchangeComment[]
+  requests ExchangeMicRequest[]
+  audio ExchangeAudio[]
+  @@index([schoolId, endsAt])
+}
+model ExchangeMedia {
+  id Int @id @default(autoincrement())
+  roomId Int
+  room ExchangeRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  filename String @unique
+  kind String @db.VarChar(8)
+  name String? @db.VarChar(180)
+}
+model ExchangeComment {
+  id Int @id @default(autoincrement())
+  roomId Int
+  room ExchangeRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  authorId Int
+  author User @relation(fields: [authorId], references: [id])
+  body String @db.Text
+  hidden Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([roomId, hidden, id])
+}
+model ExchangeMicRequest {
+  roomId Int
+  room ExchangeRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([roomId, userId])
+}
+model ExchangeAudio {
+  seq Int @id @default(autoincrement())
+  roomId Int
+  room ExchangeRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId Int
+  mime String @db.VarChar(32)
+  data Bytes @db.MediumBlob
+  createdAt DateTime @default(now())
+  @@index([roomId, seq])
+  @@index([createdAt])
+}
+
+model ExchangeRegistration {
+  roomId Int
+  room ExchangeRoom @relation(fields: [roomId], references:[id], onDelete:Cascade)
+  userId Int
+  user User @relation(fields: [userId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now())
+  @@id([roomId,userId])
+  @@index([userId])
 }

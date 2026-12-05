@@ -17,6 +17,8 @@ import {
 } from "../../components/ui";
 
 function relatedPath(message: Message) {
+  if (message.targetType?.toLowerCase() === "exchange" && message.relatedId)
+    return "/exchanges/" + message.relatedId;
   if (message.type === "COMPETITION_FOLLOW" && message.relatedId)
     return (
       (message.targetType === "team" ? "/teams/" : "/events/") +

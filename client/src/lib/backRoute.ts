@@ -19,6 +19,8 @@ export function backFallback(pathname: string, search: string) {
   if (team?.params.id) return `/teams/${encodeURIComponent(team.params.id)}`;
   if (matchPath("/teams/:id", pathname)) return "/teams";
 
+  if (matchPath("/exchanges/:id", pathname)) return "/exchanges";
+
   if (matchPath("/account/register", pathname)) return "/account/login";
   if (
     [

@@ -1,5 +1,21 @@
 {
+  "exchangeNotice": {
+    "title": "活动报名成功",
+    "content": "你已报名「{{room}}」，点击可返回活动交流房间。"
+  },
   "errors": {
+    "exchangeNotActivity": "仅活动房间开放报名。",
+    "exchangeAssociation": "请选择有效关联对象或填写活动名称。",
+    "exchangeMediaType": "请选择 PNG、JPEG、WebP 图片或至多一个 MP4 视频。",
+    "exchangeMediaSize": "文件超过上限。图片限 5 MB，视频限 30 MB，附件限 10 MB，语音片段限 256 KB。",
+    "exchangeHost": "仅主持人可以进行此操作。",
+    "exchangeEnded": "交流房间已归档。",
+    "exchangeSilent": "房间语音已关闭。",
+    "exchangeOnMic": "你已拥有发言权限。",
+    "exchangeMicFull": "已有一位听众连麦，请先结束当前连麦。",
+    "exchangeMic": "请先取得主持人的连麦许可。",
+    "exchangeAudioType": "语音片段为空或格式无法识别。",
+    "exchangeAudioRate": "语音片段发送过快。",
     "sharedDemo": "共享演示账号仅支持退出当前会话。",
     "currentPassword": "当前密码不正确，请重新输入。",
     "accountDisabled": "账号已停用，请联系本校管理员",

@@ -6,6 +6,7 @@ import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 import sharp from "sharp";
+import { checkExchanges } from "./exchanges";
 import { checkCompetitionFollows } from "./competition-follows";
 
 const db = new PrismaClient();
@@ -611,6 +612,7 @@ async function run() {
     password,
   });
   const grants = accountPath + "/permissions";
+  await checkExchanges(origin, db, leader, applicant, rival, otherAdmin, site);
   await checkCompetitionFollows({
     origin,
     request,
@@ -1154,7 +1156,7 @@ async function run() {
   assert.equal((await request("/auth/me", renewed.token)).status, 401);
   assert.equal((await request("/auth/me", currentDevice)).status, 401);
   console.log(
-    "PASS admission validation, rejection/resubmission, concurrent approval, auth, privacy, permissions, review, filters, duplicate requests, concurrent capacity, cross-team membership, messages, expiry, dissolution and logout",
+    "PASS admission validation, rejection/resubmission, concurrent approval, auth, privacy, permissions, review, filters, duplicate requests, concurrent capacity, cross-team membership, messages, expiry, dissolution, exchange media, voice, archive permissions and logout",
   );
 }
 

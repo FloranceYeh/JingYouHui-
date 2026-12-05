@@ -80,16 +80,18 @@ export function PrimaryNavigation({
   const signedIn = useAuth((state) => !!state.user);
   const current = currentDestination(pathname);
   const onPrimaryRoute = isPrimaryRoute(pathname);
-  const items = primaryDestinations.map((destination) => (
-    <NavigationItem
-      key={destination.path}
-      destination={destination}
-      selected={current === destination}
-      unreadCount={unreadCount}
-      desktop={desktop}
-      replace={onPrimaryRoute && (signedIn || !destination.requiresLogin)}
-    />
-  ));
+  const items = primaryDestinations
+    .filter((d) => desktop || !d.desktopOnly)
+    .map((destination) => (
+      <NavigationItem
+        key={destination.path}
+        destination={destination}
+        selected={current === destination}
+        unreadCount={unreadCount}
+        desktop={desktop}
+        replace={onPrimaryRoute && (signedIn || !destination.requiresLogin)}
+      />
+    ));
 
   return desktop ? (
     <M3eNavMenu aria-label={t("App.mainNavigation")}>{items}</M3eNavMenu>
