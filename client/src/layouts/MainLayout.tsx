@@ -40,7 +40,6 @@ function MainContent() {
   );
 }
 export function MainLayout() {
-  const shell = useRef<HTMLDivElement>(null);
   const pane = useRef<M3eContentPaneElement>(null);
   const [pageTitleTarget, setPageTitleTarget] = useState<HTMLDivElement | null>(
     null,
@@ -67,26 +66,6 @@ export function MainLayout() {
     if (account.data) setUser(account.data);
   }, [account.data, setUser]);
   useEffect(() => {
-    const viewport = window.visualViewport;
-    const element = shell.current;
-    if (!viewport || !element) return;
-
-    // Safari can shrink the visual viewport without resizing the layout viewport.
-    const updateHeight = () => {
-      if (viewport.scale === 1 && viewport.height < window.innerHeight) {
-        element.style.setProperty(
-          "--app-viewport-height",
-          `${viewport.height}px`,
-        );
-      } else {
-        element.style.removeProperty("--app-viewport-height");
-      }
-    };
-    updateHeight();
-    viewport.addEventListener("resize", updateHeight);
-    return () => viewport.removeEventListener("resize", updateHeight);
-  }, []);
-  useEffect(() => {
     const element = pane.current;
     // M3E 2.13 scrolls inside its shadow root and exposes no CSS part for it.
     void element?.updateComplete.then(() => {
@@ -108,7 +87,7 @@ export function MainLayout() {
   const unreadCount = unread.data?.count ?? 0;
 
   return (
-    <div ref={shell} className="app-shell">
+    <div className="app-shell">
       <a href="#main-content" className="skip-link">
         {t("App.skipContent")}
       </a>

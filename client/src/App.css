@@ -158,7 +158,7 @@ html[data-text-size="large"] {
   .app-shell {
     @apply flex flex-col overflow-hidden lg:grid lg:grid-cols-[240px_minmax(0,1fr)];
     height: 100vh;
-    height: var(--app-viewport-height, 100dvh);
+    height: 100dvh;
     padding-top: env(safe-area-inset-top, 0px);
     padding-right: env(safe-area-inset-right, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
