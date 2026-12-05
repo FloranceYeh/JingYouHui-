@@ -18,6 +18,7 @@ export default defineConfig(({ command, mode }) => {
     .filter(Boolean);
 
   return {
+    envPrefix: ["VITE_", "TAURI_ENV_PLATFORM"],
     plugins: [react(), tailwindcss()],
     // The fallback encoder resolves its WASM files relative to its module URL.
     optimizeDeps: { exclude: ["@jsquash/webp"] },

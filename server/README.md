@@ -6,8 +6,8 @@ NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区�
 
 使用仓库自带的 MySQL 时，先启动 Docker（Windows 上打开 Docker Desktop），等 Docker 引擎就绪后，在本目录运行以下首次配置命令。如果使用已有的 MySQL 8，复制 `.env` 后将 `DATABASE_URL` 指向该数据库，跳过 `docker compose` 这一步。
 
-```powershell
-Copy-Item .env.example .env
+```sh
+cp .env.example .env
 docker compose -f ../compose.yaml up -d --wait
 pnpm db:generate
 pnpm db:migrate
@@ -38,14 +38,14 @@ pnpm dev
 
 ## 构建与验证
 
-```powershell
+```sh
 pnpm build
 pnpm start
 ```
 
 另开终端运行集成测试。测试使用正在运行的服务和已初始化的数据库，创建独立数据并在结束后清理。
 
-```powershell
+```sh
 pnpm test:integration
 ```
 

@@ -291,7 +291,10 @@ export function PageTitle({
   if (!target) return null;
 
   return createPortal(
-    <div className={`topbar-heading${selectable ? " selectable-text" : ""}`}>
+    <div
+      data-tauri-drag-region={selectable ? "false" : undefined}
+      className={`topbar-heading${selectable ? " selectable-text" : ""}`}
+    >
       <h1 className="text-base font-semibold leading-tight sm:text-xl">
         {title}
       </h1>

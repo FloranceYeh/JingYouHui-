@@ -6,7 +6,7 @@ React 19、M3E 2.13.8、Tailwind CSS 4、TanStack Query、Zustand。包含入站
 
 需要 Node.js 22.12 或更新版本。先按[根目录说明](../README.md)安装工作区依赖并初始化数据库，再在此目录运行前端。
 
-```powershell
+```sh
 pnpm dev
 ```
 
@@ -14,7 +14,7 @@ pnpm dev
 
 需要修改开发端口时，可在启动命令中指定。
 
-```powershell
+```sh
 pnpm dev --port 1422 --host 127.0.0.1
 ```
 
@@ -34,7 +34,7 @@ pnpm dev --port 1422 --host 127.0.0.1
 
 ## 构建
 
-```powershell
+```sh
 pnpm build
 ```
 

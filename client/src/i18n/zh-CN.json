@@ -1,5 +1,10 @@
 {
   "App": {
+    "windowControls": "窗口控制",
+    "minimizeWindow": "最小化",
+    "maximizeWindow": "最大化",
+    "restoreWindow": "还原窗口",
+    "closeWindow": "关闭窗口",
     "adminRequired": "该页面需要管理员权限",
     "home": "发现",
     "events": "赛事",
