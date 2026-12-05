@@ -11,7 +11,6 @@ import {
 import { Go, Icon, Status, Tags } from "./ui";
 import { UserAvatar } from "./UserAvatar";
 import { EventPoster } from "./EventPoster";
-import { EventFollowButton } from "./EventFollowButton";
 
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
@@ -19,13 +18,10 @@ export function EventCard({ event }: { event: Competition }) {
     <M3eCard variant="outlined" className="h-full min-w-0">
       <div slot="content" className="flex h-full flex-col gap-(--content-gap)">
         <EventPoster event={event} thumbnail />
-        <div className="flex items-center justify-between gap-2">
-          <span className="eyebrow">
-            {t(levels[event.level])} ·{" "}
-            {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
-          </span>
-          <EventFollowButton event={event} />
-        </div>
+        <span className="eyebrow">
+          {t(levels[event.level])} ·{" "}
+          {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
+        </span>
         <Link className="card-title" to={"/events/" + event.id}>
           {event.name}
         </Link>

@@ -7,7 +7,6 @@ import { useAuth } from "../../../lib/store";
 import { canManage } from "../../../lib/types";
 import { get, useCommand } from "../../../lib/api";
 import { EventPoster } from "../../../components/EventPoster";
-import { EventFollowButton } from "../../../components/EventFollowButton";
 import {
   date,
   type Competition,
@@ -104,10 +103,7 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
                   <h2 className="selectable-text text-xl font-semibold">
                     {team?.name ?? event.name}
                   </h2>
-                  <div className="flex items-center gap-2">
-                    {!recruit && <EventFollowButton event={event} />}
-                    <Status value={reviewStatus} />
-                  </div>
+                  <Status value={reviewStatus} />
                 </div>
                 <p className="muted my-3 text-sm">
                   {t("Admin.eventDeadline", {
