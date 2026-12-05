@@ -192,11 +192,11 @@ importers:
         specifier: ^5.3.9
         version: 5.3.9
       '@m3e/react':
-        specifier: 2.13.8
-        version: 2.13.8(@lit/react@1.0.8(@types/react@19.3.3))(@m3e/web@2.13.8(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1))(lit@3.3.3)(react@19.3.1)
+        specifier: 2.13.10
+        version: 2.13.10(@lit/react@1.0.8(@types/react@19.3.3))(@m3e/web@2.13.10(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1))(lit@3.3.3)(react@19.3.1)
       '@m3e/web':
-        specifier: 2.13.8
-        version: 2.13.8(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1)
+        specifier: 2.13.10
+        version: 2.13.10(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1)
       '@tanstack/react-query':
         specifier: ^5.90.0
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -527,16 +527,16 @@ packages:
     resolution: {integrity: sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA==}
     engines: {node: '>=8'}
 
-  '@m3e/react@2.13.8':
-    resolution: {integrity: sha512-VFI/Zl/akvwcb3cSUGWlzM9piBn8XuYgT1SiFWWjBdqrjTF6bqXUWbX3xtqUV1eYiUQaroeE0Tlyqfzr7P7fcA==}
+  '@m3e/react@2.13.10':
+    resolution: {integrity: sha512-ejRwtcO+KE+PwWEGHlzrP4A0fkNPyPLJCnop9aTxjCGFaHm0zRMCReDx+trHjhV7qIszsQMkZ5OamW5DrYsFkQ==}
     peerDependencies:
       '@lit/react': ^1.0.8
-      '@m3e/web': ^2.13.8
+      '@m3e/web': ^2.13.10
       lit: ^3.3.0
       react: '>=18'
 
-  '@m3e/web@2.13.8':
-    resolution: {integrity: sha512-kQvcptyJLWvF1k+taeTe2/CHyjHb0Sb0qiZ9/zkxZzTh/PyFb0H2YHnG3juF5Yf6S2CmjEBI8YO+qBFSu8sntw==}
+  '@m3e/web@2.13.10':
+    resolution: {integrity: sha512-vQ5LfQAyqO2475efnkcWHaJThFsKXRGgS0/AqsKvFYUizXbgQR2VAz/5huvZ/PtPCebVCxuBFRBpl1wD9CQTkw==}
     peerDependencies:
       lit: ^3.3.0
       tslib: ^2.8.1
@@ -2238,14 +2238,14 @@ snapshots:
 
   '@lukeed/csprng@1.1.0': {}
 
-  '@m3e/react@2.13.8(@lit/react@1.0.8(@types/react@19.3.3))(@m3e/web@2.13.8(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1))(lit@3.3.3)(react@19.3.1)':
+  '@m3e/react@2.13.10(@lit/react@1.0.8(@types/react@19.3.3))(@m3e/web@2.13.10(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1))(lit@3.3.3)(react@19.3.1)':
     dependencies:
       '@lit/react': 1.0.8(@types/react@19.3.3)
-      '@m3e/web': 2.13.8(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1)
+      '@m3e/web': 2.13.10(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1)
       lit: 3.3.3
       react: 19.3.1
 
-  '@m3e/web@2.13.8(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1)':
+  '@m3e/web@2.13.10(@floating-ui/utils@0.2.12)(lit@3.3.3)(tslib@2.9.1)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@material/material-color-utilities': 0.4.0
