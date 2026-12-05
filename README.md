@@ -2,7 +2,7 @@
 
 面向多所高校的校内竞赛与组队社区。访客选择学校后可浏览该校公开内容，注册和登录按学校与学号识别账号。学生和校内管理员登录后仅可访问本校数据。超级管理员可在顶栏切换学校，管理所选学校的资源和管理员权限。
 
-演示环境提供安徽师范大学、安徽大学和合肥工业大学。原有账号、赛事和招募归属安徽师范大学。升级已有环境时，在根目录运行 `pnpm db:migrate`、`pnpm db:generate` 和 `pnpm db:seed`。
+演示环境提供安徽师范大学、安徽大学和合肥工业大学。三校各有独立的演示账号、赛事和招募。升级已有开发环境时，在根目录运行 `pnpm db:migrate`、`pnpm db:generate` 和 `pnpm db:seed`。
 
 ## 项目结构
 
@@ -45,6 +45,12 @@ curl -fsS http://127.0.0.1:3000/api/schools
 
 ```bash
 docker compose -f compose.backend.yaml exec backend cat /var/lib/mysql/credentials/admin-initial
+```
+
+需要公开演示数据时，在容器就绪后运行以下命令。它会补齐三校的演示账号、赛事和招募，保留已有记录。通过此命令新建的演示管理员没有校级管理权限。
+
+```bash
+docker compose -f compose.backend.yaml exec backend ccc-start seed-demo
 ```
 
 默认发布到服务器的 `127.0.0.1:3000`。将公网 HTTPS 域名的 `/api/` 和 `/uploads/` 反向代理到这个地址，在本地的 `client/.env.production.local` 设置 `VITE_API_URL=https://你的域名/api` 后重新打包客户端。需要更换宿主机监听地址或端口时，设置 `BACKEND_BIND` 或 `BACKEND_PORT`。网页客户端跨域访问时，将网页来源追加到 Compose 的 `CORS_ORIGINS`，多个来源用英文逗号分隔。

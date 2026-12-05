@@ -11,4 +11,6 @@
 !server/prisma/schema.prisma
 !server/prisma/migrations/
 !server/prisma/migrations/**
+!server/prisma/posters/
+!server/prisma/posters/*.webp
 !server/docker-entrypoint.sh

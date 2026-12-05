@@ -28,37 +28,159 @@
   "competitions": [
     {
       "name": "中国国际大学生创新大赛 · 校内选拔",
+      "schoolId": 1,
       "type": "INNOVATION",
       "level": "NATIONAL",
       "organizer": "安徽师范大学教务处",
       "days": 35,
-      "description": "用专业知识回应真实问题，让创意走出课堂。\n面向全校在籍学生，鼓励跨学科组队，从社会需求出发提出可落地的创新方案。\n校内选拔包含项目申报、作品打磨和现场答辩，请关注学校后续正式通知。本条为演示数据。"
+      "description": "用专业知识回应真实问题，让创意走出课堂。\n面向全校在籍学生，鼓励跨学科组队，从社会需求出发提出可落地的创新方案。\n校内选拔包含项目申报、作品打磨和现场答辩，请关注学校后续正式通知。本条为演示数据。",
+      "team": "把想法做出来",
+      "skills": ["数据分析", "项目策划"]
     },
     {
       "name": "大学生程序设计竞赛",
+      "schoolId": 1,
       "type": "PROGRAMMING",
       "level": "PROVINCE",
       "organizer": "计算机与信息学院",
       "days": 21,
-      "description": "以代码为语言，以协作为力量。\n参赛队伍围绕算法、数据结构与问题求解展开训练，共同完成程序设计挑战。建议有 C++、Python 或 Java 基础的同学参与。\n本条为演示数据，时间和规则仅用于体验。"
+      "description": "以代码为语言，以协作为力量。\n参赛队伍围绕算法、数据结构与问题求解展开训练，共同完成程序设计挑战。建议有 C++、Python 或 Java 基础的同学参与。\n本条为演示数据，时间和规则仅用于体验。",
+      "team": "不止 AC",
+      "skills": ["C++", "Python"]
     },
     {
       "name": "校园数字文化创意设计赛",
+      "schoolId": 1,
       "poster": "/uploads/demo/campus-design.webp",
       "type": "DESIGN",
       "level": "SCHOOL",
       "organizer": "校团委 · 美术学院",
       "days": 14,
-      "description": "用设计重新发现校园。\n围绕校园文化、学习生活与数字体验，探索视觉设计和技术的结合，提交交互原型或视觉作品。欢迎设计、前端开发和文案方向的同学跨专业组队。\n本条为演示数据。"
+      "description": "用设计重新发现校园。\n围绕校园文化、学习生活与数字体验，探索视觉设计和技术的结合，提交交互原型或视觉作品。欢迎设计、前端开发和文案方向的同学跨专业组队。\n本条为演示数据。",
+      "team": "校园灵感事务所",
+      "skills": ["UI设计", "前端开发"]
     },
     {
       "name": "数学建模与数据应用挑战",
+      "schoolId": 1,
       "poster": "/uploads/demo/math-modeling.webp",
       "type": "ACADEMIC",
       "level": "PROVINCE",
       "organizer": "数学与统计学院",
       "days": 28,
-      "description": "从数据中发现问题，用模型解释世界。\n面向对数学建模、数据分析和论文写作感兴趣的同学，鼓励多专业协作。\n本条为演示数据。"
+      "description": "从数据中发现问题，用模型解释世界。\n面向对数学建模、数据分析和论文写作感兴趣的同学，鼓励多专业协作。\n本条为演示数据。",
+      "team": "数据有答案",
+      "skills": ["数据分析", "项目策划"]
+    },
+    {
+      "schoolId": 1,
+      "name": "微课设计与课堂展示赛",
+      "organizer": "教师教育学生社团",
+      "type": "DESIGN",
+      "level": "SCHOOL",
+      "days": 18,
+      "description": "围绕一个中学课程知识点设计八分钟微课，提交教案和课堂演示。此为模拟赛事。",
+      "team": "一堂好课",
+      "skills": ["教学设计", "视频剪辑"]
+    },
+    {
+      "schoolId": 1,
+      "name": "湿地鸟类观察数据挑战",
+      "organizer": "自然观察兴趣小组",
+      "type": "ACADEMIC",
+      "level": "SCHOOL",
+      "days": 42,
+      "description": "用匿名样例记录分析季节与鸟类多样性的关系，提交图表和观测误差说明。此为模拟赛事。",
+      "team": "候鸟笔记",
+      "skills": ["统计分析", "可视化"]
+    },
+    {
+      "schoolId": 2,
+      "name": "江淮方言声音地图设计赛",
+      "organizer": "数字人文学生社团",
+      "type": "DESIGN",
+      "level": "SCHOOL",
+      "days": 16,
+      "description": "用已授权的音频样例制作方言地图，为每段声音设计文字说明与无障碍交互。此为模拟赛事。",
+      "team": "听见江淮",
+      "skills": ["交互设计", "音频剪辑"]
+    },
+    {
+      "schoolId": 2,
+      "name": "开放数据检索程序设计赛",
+      "organizer": "算法交流小组",
+      "type": "PROGRAMMING",
+      "level": "SCHOOL",
+      "days": 24,
+      "description": "为图书目录搭建检索程序，比较不同索引的准确率和查询时间。此为模拟赛事。",
+      "team": "索引工坊",
+      "skills": ["Python", "数据结构"]
+    },
+    {
+      "schoolId": 2,
+      "name": "城市公共空间调研挑战",
+      "organizer": "社会调查兴趣小组",
+      "type": "ACADEMIC",
+      "level": "PROVINCE",
+      "days": 33,
+      "description": "根据公共空间样例问卷分析使用差异，提交调研报告并说明样本局限。此为模拟赛事。",
+      "team": "街区观察员",
+      "skills": ["问卷设计", "统计分析"]
+    },
+    {
+      "schoolId": 2,
+      "name": "校园闲置物品循环创意赛",
+      "organizer": "绿色校园工作坊",
+      "type": "INNOVATION",
+      "level": "SCHOOL",
+      "days": 39,
+      "description": "为教材和生活用品设计校园循环利用方案，给出原型与试点成本估算。此为模拟赛事。",
+      "team": "循环一站",
+      "skills": ["需求访谈", "原型设计"]
+    },
+    {
+      "schoolId": 3,
+      "name": "智能小车路径规划赛",
+      "organizer": "机器人学生社团",
+      "type": "PROGRAMMING",
+      "level": "SCHOOL",
+      "days": 12,
+      "description": "在仿真赛道上比较寻路策略，提交可复现的算法和运行记录。此为模拟赛事。",
+      "team": "绕桩实验室",
+      "skills": ["C++", "仿真测试"]
+    },
+    {
+      "schoolId": 3,
+      "name": "节能建筑运行建模赛",
+      "organizer": "工程建模兴趣小组",
+      "type": "ACADEMIC",
+      "level": "PROVINCE",
+      "days": 22,
+      "description": "用教学楼用电样例预测峰值负荷，对比不同节能策略的效果。此为模拟赛事。",
+      "team": "千瓦时",
+      "skills": ["时间序列", "能源分析"]
+    },
+    {
+      "schoolId": 3,
+      "name": "无障碍产品设计挑战",
+      "organizer": "工业设计工作坊",
+      "type": "DESIGN",
+      "level": "SCHOOL",
+      "days": 29,
+      "description": "选择一种常见校园设施，为行动不便者设计改进原型并制定可用性测试方案。此为模拟赛事。",
+      "team": "触手可及",
+      "skills": ["工业设计", "用户研究"]
+    },
+    {
+      "schoolId": 3,
+      "name": "工程创客原型展示赛",
+      "organizer": "创客学生社团",
+      "type": "INNOVATION",
+      "level": "SCHOOL",
+      "days": 45,
+      "description": "针对校园中的一个具体问题制作工程原型，展示材料清单、测试记录和迭代过程。此为模拟赛事。",
+      "team": "原型星期五",
+      "skills": ["结构设计", "项目策划"]
     }
   ],
   "copy": {
@@ -66,16 +188,8 @@
     "siteManagement": "站点管理",
     "computerCollege": "计算机与信息学院",
     "artCollege": "美术学院",
-    "programmingTeam": "不止 AC",
-    "designTeam": "校园灵感事务所",
-    "innovationTeam": "把想法做出来",
-    "academicTeam": "数据有答案",
     "designDescription": "想做一款真正好用的校园生活产品，寻找愿意一起设计、开发和打磨体验的伙伴。",
     "teamDescription": "我们已经有了初步方向，期待擅长不同领域的你加入。每周定期交流，一起把作品做到更好。",
-    "requirements": "愿意投入时间，保持沟通，尊重彼此的想法。有比赛经验更好，也欢迎认真负责的新同学。",
-    "uiSkill": "UI设计",
-    "frontendSkill": "前端开发",
-    "dataSkill": "数据分析",
-    "planningSkill": "项目策划"
+    "requirements": "愿意投入时间，保持沟通，尊重彼此的想法。有比赛经验更好，也欢迎认真负责的新同学。"
   }
 }

@@ -6,6 +6,10 @@ set -Eeuo pipefail
 volume=/var/lib/mysql
 datadir=$volume/data
 secrets=$volume/credentials
+if [[ ${1:-} == seed-demo ]]; then
+  export DATABASE_URL="mysql://ccc:$(<"$secrets/mysql-app")@127.0.0.1:3306/ahnu_ccc"
+  exec gosu ccc node dist/seed-demo.js
+fi
 install -d -m 700 "$secrets"
 if [[ -d "$volume/mysql" ]]; then
   echo "Use a separate backend volume and import the existing MySQL database." >&2

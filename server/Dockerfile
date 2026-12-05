@@ -26,6 +26,7 @@ COPY --from=build /app/server/node_modules node_modules
 COPY --from=build /app/server/dist dist
 COPY server/prisma/schema.prisma prisma/schema.prisma
 COPY server/prisma/migrations prisma/migrations
+COPY server/prisma/posters prisma/posters
 COPY --chmod=755 server/docker-entrypoint.sh /usr/local/bin/ccc-start
 RUN useradd --system --create-home ccc && mkdir uploads && chown ccc:ccc uploads
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000

@@ -103,14 +103,10 @@ export function LoginPage() {
           {t("Account.demoAccounts")}
         </h2>
         <p className="muted text-sm leading-7">
-          {school?.id === 1 && (
-            <>
-              {t("Account.demoStudent")}
-              <br />
-              {t("Account.demoLeader")}
-              <br />
-            </>
-          )}
+          {t("Account.demoStudent")}
+          <br />
+          {t("Account.demoLeader")}
+          <br />
           {t("Account.demoAdmin")}
           <br />
           {t("Account.demoPassword")}
