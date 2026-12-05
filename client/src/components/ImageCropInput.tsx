@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
 import { M3eDialog, type M3eDialogElement } from "@m3e/react/dialog";
 import { M3eButton } from "@m3e/react/button";
+import {
+  M3eAutocomplete,
+  type M3eAutocompleteElement,
+} from "@m3e/react/autocomplete";
+import { M3eFormField } from "@m3e/react/form-field";
+import { M3eOption } from "@m3e/react/option";
 import {
   M3eSlider,
   M3eSliderThumb,
@@ -13,18 +19,22 @@ import { cropImage, type ImagePurpose } from "../lib/cropImage";
 import { Icon } from "./ui";
 
 const acceptedTypes = ["image/png", "image/jpeg", "image/webp"];
-const ratios = {
-  "19:9": 19 / 9,
-  "9:16": 9 / 16,
-  "4:3": 4 / 3,
-  "3:4": 3 / 4,
-  "16:9": 16 / 9,
-};
-type Ratio = "free" | "original" | keyof typeof ratios;
+const presetRatios = ["16:9", "9:16", "4:3", "3:4"];
+type Ratio = "free" | "original" | number;
+
+function parseRatio(text: string): Ratio | null {
+  const value = text.trim().normalize("NFKC");
+  if (!value || value === t("imageCrop.free")) return "free";
+  if (value === t("imageCrop.original")) return "original";
+  const parts = /^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/.exec(value);
+  if (!parts) return null;
+  const ratio = Number(parts[1]) / Number(parts[2]);
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : null;
+}
 
 function aspectRatio(ratio: Ratio, editor: Cropper) {
   if (ratio === "free") return NaN;
-  if (ratio !== "original") return ratios[ratio];
+  if (ratio !== "original") return ratio;
   const { naturalWidth, naturalHeight } = editor.getCanvasData();
   return naturalWidth / naturalHeight;
 }
@@ -151,7 +161,14 @@ function ImageCropDialog({
   const [src, setSrc] = useState("");
   const [loadedSrc, setLoadedSrc] = useState("");
   const [zoom, setZoom] = useState(1);
-  const [ratio, setRatio] = useState<Ratio>("free");
+  const ratioId = useId();
+  const [ratioText, setRatioText] = useState(() => t("imageCrop.free"));
+  const invalidRatio = parseRatio(ratioText) === null;
+  const ratioOptions = [
+    t("imageCrop.free"),
+    t("imageCrop.original"),
+    ...presetRatios,
+  ];
   const ratioRef = useRef<Ratio>("free");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -236,6 +253,15 @@ function ImageCropDialog({
     };
   }, [src, loadedSrc, avatar]);
 
+  function changeRatio(text: string) {
+    setRatioText(text);
+    const next = parseRatio(text);
+    if (next === null || next === ratioRef.current) return;
+    ratioRef.current = next;
+    if (editor.current)
+      editor.current.setAspectRatio(aspectRatio(next, editor.current));
+  }
+
   function rotate() {
     const instance = editor.current;
     if (!instance || !ready) return;
@@ -252,7 +278,7 @@ function ImageCropDialog({
         height: before.width,
       },
       zoom,
-      avatar ? "avatar" : ratio,
+      avatar ? "avatar" : ratioRef.current,
     );
   }
 
@@ -343,12 +369,13 @@ function ImageCropDialog({
               />
             </div>
           )}
-          {error && (
+          {(error || invalidRatio) && (
             <p
+              id={ratioId + "-error"}
               className="absolute inset-x-0 bottom-0 bg-surface-container px-3 py-2 text-sm text-on-surface"
               role="alert"
             >
-              {error}
+              {invalidRatio ? t("imageCrop.invalidRatio") : error}
             </p>
           )}
         </div>
@@ -381,27 +408,55 @@ function ImageCropDialog({
               {t("imageCrop.rotate")}
             </M3eButton>
             {!avatar && (
-              <select
-                aria-label={t("imageCrop.ratio")}
-                value={ratio}
-                disabled={!ready}
-                className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container px-2 py-2 text-sm text-on-surface"
-                onChange={(e) => {
-                  const next = e.currentTarget.value as Ratio;
-                  ratioRef.current = next;
-                  setRatio(next);
-                  if (editor.current)
-                    editor.current.setAspectRatio(
-                      aspectRatio(next, editor.current),
-                    );
-                }}
-              >
-                <option value="free">{t("imageCrop.free")}</option>
-                <option value="original">{t("imageCrop.original")}</option>
-                {Object.keys(ratios).map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
+              <>
+                <M3eFormField
+                  variant="outlined"
+                  className="min-w-0 flex-1"
+                  hideSubscript="always"
+                >
+                  <label slot="label" htmlFor={ratioId}>
+                    {t("imageCrop.ratio")}
+                  </label>
+                  <input
+                    id={ratioId}
+                    value={ratioText}
+                    disabled={!ready || busy}
+                    aria-invalid={invalidRatio || undefined}
+                    aria-errormessage={
+                      invalidRatio ? ratioId + "-error" : undefined
+                    }
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => changeRatio(e.currentTarget.value)}
+                    onBlur={() => {
+                      if (!ratioText.trim()) changeRatio(t("imageCrop.free"));
+                    }}
+                  />
+                </M3eFormField>
+                <M3eAutocomplete
+                  htmlFor={ratioId}
+                  hideNoData
+                  noDataLabel=""
+                  filter={(option, term) =>
+                    ratioOptions.includes(term) ||
+                    option.value.includes(term.trim().normalize("NFKC"))
+                  }
+                  onChange={(e) => {
+                    const selected = (e.currentTarget as M3eAutocompleteElement)
+                      .value;
+                    if (selected) changeRatio(selected);
+                  }}
+                >
+                  {ratioOptions.map((value) => (
+                    <M3eOption
+                      key={value}
+                      value={value}
+                      selected={value === ratioText}
+                    >
+                      {value}
+                    </M3eOption>
+                  ))}
+                </M3eAutocomplete>
+              </>
             )}
           </div>
         </div>
@@ -417,7 +472,7 @@ function ImageCropDialog({
         <M3eButton
           type="button"
           variant="filled"
-          disabled={!ready || busy}
+          disabled={!ready || busy || invalidRatio}
           onClick={() => void confirm()}
         >
           {t("Teams.confirm")}
