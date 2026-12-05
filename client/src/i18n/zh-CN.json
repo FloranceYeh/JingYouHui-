@@ -139,7 +139,7 @@
     "profileSaved": "个人资料已保存。",
     "saveProfile": "保存资料",
     "viewPublicProfile": "查看公开主页",
-    "publicProfileTitle": "用户信息：{{name}}",
+    "publicProfileTitle": "用户信息",
     "settingsTitle": "账号设置",
     "appearance": "外观",
     "security": "账号安全",
@@ -235,6 +235,7 @@
     "eventDeadline": "{{organizer}} · {{date}}截止"
   },
   "Discover": {
+    "eventInfoTitle": "赛事信息",
     "community": "{{school}} · 竞赛组队社区",
     "heroFirst": "让好点子，",
     "heroSecond": "找到同行的人。",
@@ -289,6 +290,7 @@
     "recruitTotal": "{{count}} 支队伍正在招募"
   },
   "Teams": {
+    "teamInfoTitle": "队伍信息",
     "eventSubmitTitle": "提交新赛事",
     "poster": "赛事海报（选填）",
     "posterPreview": "赛事海报预览",
