@@ -84,7 +84,11 @@ export function AppTopBar({
           replace
           aria-label={t("App.brand")}
         >
-          <Icon name="diversity_3" />
+          <img
+            className="size-8"
+            src={import.meta.env.BASE_URL + "app-icon.png"}
+            alt=""
+          />
         </Link>
       )}
       <div className="topbar-page" ref={titleRef} />

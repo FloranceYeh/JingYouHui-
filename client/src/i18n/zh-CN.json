@@ -12,7 +12,7 @@
     "messages": "消息",
     "mine": "我的",
     "skipContent": "跳转到内容",
-    "brand": "校园比赛角",
+    "brand": "竞友汇",
     "mainNavigation": "主导航",
     "createMenu": "发布菜单",
     "admin": "管理后台",
@@ -29,7 +29,7 @@
     "notFound": "页面走丢了",
     "back": "返回",
     "backHome": "返回首页",
-    "pageTitle": "{{page}} · 校园比赛角"
+    "pageTitle": "{{page}} · 竞友汇"
   },
   "School": {
     "switchCampus": "切换校区，当前为{{school}}",
@@ -495,7 +495,7 @@
     "skills": "请至少选择或补充一项擅长技能"
   },
   "Admission": {
-    "title": "校园比赛角入站申请",
+    "title": "竞友汇入站申请",
     "grade": "年级（入学年份）",
     "skills": "擅长技能",
     "skillsHint": "可多选，也可补充其他技能，至少填写一项。",

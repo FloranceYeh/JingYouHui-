@@ -1,4 +1,4 @@
-# 校园比赛角 Demo
+# 竞友汇 Demo
 
 React 19、M3E 2.13.10、Tailwind CSS 4、TanStack Query、Zustand。包含入站申请、赛事库、招募广场、组队申请、队长审核、站内消息、个人中心及管理员审核。
 

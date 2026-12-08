@@ -1,4 +1,4 @@
-# 校园比赛角 Demo 服务端
+# 竞友汇 Demo 服务端
 
 NestJS、Prisma 6、MySQL 8。需要 Node.js 22.12 或更新版本。工作区依赖通过根目录的 `pnpm install --frozen-lockfile` 安装，统一开发命令见[项目说明](../README.md)。
 

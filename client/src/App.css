@@ -174,9 +174,6 @@ html[data-text-size="large"] {
     @apply mt-1 block font-medium tracking-[0.15em] text-on-surface-variant;
     font-size: calc(0.625rem * var(--text-scale));
   }
-  .brand-mark {
-    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary;
-  }
   .sidebar m3e-nav-menu {
     @apply shrink-0 overscroll-none;
     --m3e-nav-menu-padding-left: 12px;

@@ -4,7 +4,6 @@ import { isPrimaryRoute } from "../lib/primaryRoutes";
 import type { Account } from "../lib/types";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { UserAvatar } from "./UserAvatar";
-import { Icon } from "./ui";
 import { useAuth } from "../lib/store";
 
 export function AppSidebar({
@@ -19,9 +18,11 @@ export function AppSidebar({
   return (
     <aside className="sidebar">
       <Link className="brand" to="/" replace={isPrimaryRoute(pathname)}>
-        <span className="brand-mark">
-          <Icon name="diversity_3" />
-        </span>
+        <img
+          className="size-11 shrink-0"
+          src={import.meta.env.BASE_URL + "app-icon.png"}
+          alt=""
+        />
         <span>
           {t("App.brand")}
           <small>{school?.name}</small>
