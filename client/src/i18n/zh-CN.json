@@ -50,8 +50,6 @@
     "unfollowEvent": "取消关注「{{event}}」",
     "closed": "报名已截止",
     "open": "报名进行中",
-    "viewEvent": "查看赛事",
-    "viewTeam": "查看队伍",
     "deadline": "{{date}}截止",
     "members": "{{current}} / {{max}} 人"
   },

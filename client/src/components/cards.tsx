@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { Link } from "react-router-dom";
+import { useLinkClickHandler } from "react-router-dom";
 import { M3eCard } from "@m3e/react/card";
 import {
   date,
@@ -8,23 +8,31 @@ import {
   type Competition,
   type Team,
 } from "../lib/types";
-import { Go, Icon, Status, Tags } from "./ui";
+import { Icon, Status, Tags } from "./ui";
 import { UserAvatar } from "./UserAvatar";
 import { EventPoster } from "./EventPoster";
 
 export function EventCard({ event }: { event: Competition }) {
   const closed = new Date(event.signEnd) <= new Date();
+  const href = "/events/" + event.id;
+  const openEvent = useLinkClickHandler<HTMLElement>(href);
   return (
-    <M3eCard variant="outlined" className="h-full min-w-0">
+    <M3eCard
+      variant="outlined"
+      className="h-full min-w-0"
+      actionable
+      href={href}
+      role="link"
+      aria-label={event.name}
+      onClickCapture={openEvent}
+    >
       <div slot="content" className="flex h-full flex-col gap-(--content-gap)">
         <EventPoster event={event} thumbnail />
         <span className="eyebrow">
           {t(levels[event.level])} ·{" "}
           {t(eventTypes[event.type as keyof typeof eventTypes] ?? event.type)}
         </span>
-        <Link className="card-title" to={"/events/" + event.id}>
-          {event.name}
-        </Link>
+        <h3 className="card-title">{event.name}</h3>
         <p className="muted selectable-text line-clamp-2 text-sm leading-6">
           {event.organizer}
         </p>
@@ -42,11 +50,6 @@ export function EventCard({ event }: { event: Competition }) {
           </span>
         </div>
       </div>
-      <div slot="actions">
-        <Go to={"/events/" + event.id} variant="text">
-          {t("cards.viewEvent")}
-        </Go>
-      </div>
     </M3eCard>
   );
 }
@@ -58,8 +61,18 @@ export function TeamCard({
   team: Team;
   mine?: boolean;
 }) {
+  const href = "/teams/" + team.id;
+  const openTeam = useLinkClickHandler<HTMLElement>(href);
   return (
-    <M3eCard variant="outlined" className="h-full min-w-0">
+    <M3eCard
+      variant="outlined"
+      className="h-full min-w-0"
+      actionable
+      href={href}
+      role="link"
+      aria-label={team.name}
+      onClickCapture={openTeam}
+    >
       <div slot="content" className="flex flex-col gap-(--content-gap)">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow truncate">{team.competition.name}</span>
@@ -71,9 +84,7 @@ export function TeamCard({
             }
           />
         </div>
-        <Link className="card-title" to={"/teams/" + team.id}>
-          {team.name}
-        </Link>
+        <h3 className="card-title">{team.name}</h3>
         <p className="muted selectable-text line-clamp-2 text-sm leading-6">
           {team.description}
         </p>
@@ -90,11 +101,6 @@ export function TeamCard({
             })}
           </span>
         </div>
-      </div>
-      <div slot="actions">
-        <Go to={"/teams/" + team.id} variant="text">
-          {t("cards.viewTeam")}
-        </Go>
       </div>
     </M3eCard>
   );
