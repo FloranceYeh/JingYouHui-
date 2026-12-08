@@ -24,8 +24,8 @@ type Preference = {
 };
 
 export const useSystemNotifications = create<{
-  accounts: Record<number, Preference | undefined>;
-  setPreference: (userId: number, preference?: Preference) => void;
+  accounts: Record<number, Preference | null | undefined>;
+  setPreference: (userId: number, preference: Preference | null) => void;
 }>()(
   persist(
     (set) => ({
@@ -39,21 +39,49 @@ export const useSystemNotifications = create<{
   ),
 );
 
-export async function enableSystemNotifications(userId: number) {
+const enableRequests = new Map<string, Promise<boolean>>();
+
+export function enableSystemNotifications(userId: number) {
+  const { token, user } = useAuth.getState();
+  if (!token || user?.id !== userId) return Promise.resolve(false);
+  const pending = enableRequests.get(token);
+  if (pending) return pending;
+  const request = requestSystemNotifications(userId, token).finally(() => {
+    enableRequests.delete(token);
+  });
+  enableRequests.set(token, request);
+  return request;
+}
+
+async function requestSystemNotifications(userId: number, token: string) {
+  const startedDisabled =
+    useSystemNotifications.getState().accounts[userId] === null;
+  const canEnable = () => {
+    const session = useAuth.getState();
+    return (
+      session.user?.id === userId &&
+      session.token === token &&
+      (startedDisabled ||
+        useSystemNotifications.getState().accounts[userId] !== null)
+    );
+  };
   if (
     !(await isPermissionGranted()) &&
     (await requestPermission()) !== "granted"
   )
     return false;
 
+  if (!canEnable()) return false;
+  const preference = useSystemNotifications.getState().accounts[userId];
+  if (preference) return true;
+
   const { checkedAt } = await get<NotificationBatch>("/messages/notifications");
-  if (useAuth.getState().user?.id === userId) {
-    useSystemNotifications.getState().setPreference(userId, {
-      enabledAt: checkedAt,
-      checkedBySchool: {},
-      delivered: {},
-    });
-  }
+  if (!canEnable()) return false;
+  useSystemNotifications.getState().setPreference(userId, {
+    enabledAt: checkedAt,
+    checkedBySchool: {},
+    delivered: {},
+  });
   return true;
 }
 

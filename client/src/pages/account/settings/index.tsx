@@ -1,8 +1,10 @@
 import { t } from "../../../i18n";
 import { AccountSecurity } from "./AccountSecurity";
+import { SystemNotificationSettings } from "./SystemNotificationSettings";
 import { useId } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
+import { isTauri } from "@tauri-apps/api/core";
 import {
   M3eSlider,
   M3eSliderThumb,
@@ -86,7 +88,7 @@ function AppearanceSlider<T extends string>({
 }
 
 export function SettingsPage() {
-  const sharedDemo = useAuth((state) => state.user?.sharedDemo);
+  const user = useAuth((state) => state.user);
   const scheme = useTheme((state) => state.scheme);
   const setScheme = useTheme((state) => state.setScheme);
   const textSize = useTheme((state) => state.textSize);
@@ -125,7 +127,12 @@ export function SettingsPage() {
           />
         </div>
       </Panel>
-      {sharedDemo === false && (
+      {isTauri() && user && (
+        <div className="mt-6">
+          <SystemNotificationSettings userId={user.id} key={user.id} />
+        </div>
+      )}
+      {user?.sharedDemo === false && (
         <div className="mt-6">
           <AccountSecurity />
         </div>

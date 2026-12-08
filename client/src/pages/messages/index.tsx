@@ -56,45 +56,6 @@ function dismissMessage(event: Event) {
     event.currentTarget.closest("m3e-swipe-reveal")?.dismiss("trailing");
 }
 
-function SystemNotificationControl({ userId }: { userId: number }) {
-  const enabled = useSystemNotifications((state) => !!state.accounts[userId]);
-  const setPreference = useSystemNotifications((state) => state.setPreference);
-  const [pending, setPending] = useState(false);
-  const [status, setStatus] = useState("");
-
-  async function toggle() {
-    setStatus("");
-    if (enabled) {
-      setPreference(userId);
-      return;
-    }
-    setPending(true);
-    try {
-      if (!(await enableSystemNotifications(userId)))
-        setStatus(t("Account.systemNotificationDenied"));
-    } catch {
-      setStatus(t("Account.systemNotificationError"));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <M3eButton variant="outlined" disabled={pending} onClick={toggle}>
-        {t(
-          enabled
-            ? "Account.disableSystemNotifications"
-            : "Account.enableSystemNotifications",
-        )}
-      </M3eButton>
-      <span role="status" className="muted text-sm">
-        {status}
-      </span>
-    </div>
-  );
-}
-
 export function MessagesPage() {
   const user = useAuth((state) => state.user)!;
   const schoolId = useAuth((state) => state.school?.id);
@@ -114,12 +75,19 @@ export function MessagesPage() {
     if (page > lastPage) setPage(lastPage);
   }, [lastPage, page]);
 
+  useEffect(() => {
+    if (
+      isTauri() &&
+      useSystemNotifications.getState().accounts[user.id] !== null
+    ) {
+      // Settings provides feedback and allows users to retry a failed request.
+      void enableSystemNotifications(user.id).catch(() => {});
+    }
+  }, [user.id]);
+
   return (
     <>
       <PageTitle title={t("Account.messagesTitle")} />
-      {isTauri() && (
-        <SystemNotificationControl userId={user.id} key={user.id} />
-      )}
       <ErrorNotice error={result.error || command.error} />
       {result.isPending || page > lastPage ? (
         <Loading />
