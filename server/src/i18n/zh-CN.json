@@ -73,6 +73,18 @@
     "upload": "上传"
   },
   "notifications": {
+    "admissionReview": {
+      "title": "有新的入驻申请",
+      "content": "请前往管理页审核入驻申请。"
+    },
+    "competitionReview": {
+      "title": "有赛事待审核",
+      "content": "「{{name}}」已提交，请前往管理页审核。"
+    },
+    "recruitReview": {
+      "title": "有招募待审核",
+      "content": "「{{name}}」的招募已提交，请前往管理页审核。"
+    },
     "followRecruit": {
       "title": "关注的赛事有队伍招募",
       "content": "「{{competition}}」的「{{team}}」正在招募队员。"

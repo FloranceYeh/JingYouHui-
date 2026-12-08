@@ -8,6 +8,7 @@ import type { M3eContentPaneElement } from "@m3e/web/content-pane";
 import { M3eLinearProgressIndicator } from "@m3e/react/progress-indicator";
 import { get } from "../lib/api";
 import { useAuth } from "../lib/store";
+import { useSyncSystemNotifications } from "../lib/systemNotifications";
 import type { Account } from "../lib/types";
 import { PageTitleTarget } from "../components/ui";
 import { AppTopBar } from "../components/AppTopBar";
@@ -22,7 +23,9 @@ function MainContent() {
   const fetching = useIsFetching({
     predicate: (query) =>
       query.getObserversCount() > 0 &&
-      !["me", "unread"].includes(String(query.queryKey[0])),
+      !["me", "unread", "system-notifications"].includes(
+        String(query.queryKey[0]),
+      ),
   });
   return (
     <div className="page-content" aria-busy={fetching > 0}>
@@ -50,6 +53,7 @@ export function MainLayout() {
   const schoolId = useAuth((state) => state.school?.id);
   const token = useAuth((state) => state.token);
   const setUser = useAuth((state) => state.setUser);
+  useSyncSystemNotifications(user?.id, schoolId, !!token);
   const unread = useQuery({
     queryKey: ["unread", user?.id, schoolId],
     queryFn: () => get<{ count: number }>("/messages/unread-count"),

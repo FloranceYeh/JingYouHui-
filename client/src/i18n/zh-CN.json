@@ -179,6 +179,10 @@
     "skillsTitle": "技能与兴趣",
     "noSkills": "还未填写技能标签",
     "messagesTitle": "消息中心",
+    "enableSystemNotifications": "开启系统通知",
+    "disableSystemNotifications": "关闭系统通知",
+    "systemNotificationDenied": "请在系统设置中允许应用发送通知。",
+    "systemNotificationError": "无法开启系统通知，请重试。",
     "unread": "未读",
     "markRead": "标记已读",
     "viewRelated": "查看相关记录",
@@ -367,6 +371,22 @@
     "memberProfile": "{{major}} · {{grade}} 级"
   },
   "notifications": {
+    "admissionReview": {
+      "title": "有新的入驻申请",
+      "content": "请前往管理页审核入驻申请。"
+    },
+    "competitionReview": {
+      "title": "有赛事待审核",
+      "content": "「{{name}}」已提交，请前往管理页审核。"
+    },
+    "recruitReview": {
+      "title": "有招募待审核",
+      "content": "「{{name}}」的招募已提交，请前往管理页审核。"
+    },
+    "summary": {
+      "title": "你有多条新消息",
+      "content": "打开消息中心查看最新消息。"
+    },
     "followRecruit": {
       "title": "关注的赛事有队伍招募",
       "content": "「{{competition}}」的「{{team}}」正在招募队员。"

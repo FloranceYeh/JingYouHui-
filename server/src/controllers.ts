@@ -56,6 +56,7 @@ import {
   changePasswordSchema,
   profileSchema,
   basicProfileSchema,
+  notificationQuerySchema,
   querySchema,
   registerSchema,
   teamEditSchema,
@@ -354,7 +355,7 @@ export class MessagesController {
   private inbox(req: AuthRequest) {
     return {
       userId: req.user!.id,
-      OR: [{ followSchoolId: null }, { followSchoolId: req.schoolId }],
+      OR: [{ schoolId: null }, { schoolId: req.schoolId }],
     };
   }
   @Get()
@@ -371,6 +372,26 @@ export class MessagesController {
       this.db.message.count({ where }),
     ]);
     return { items, total, page, pageSize };
+  }
+  @Get("notifications")
+  async notifications(@Req() req: AuthRequest, @Query() query: unknown) {
+    const { since } = parse(notificationQuerySchema, query);
+    const checkedAt = Date.now();
+    if (since === undefined || since >= checkedAt)
+      return { items: [], checkedAt };
+    const items = await this.db.message.findMany({
+      where: {
+        ...this.inbox(req),
+        isRead: false,
+        createdAt: {
+          gte: new Date(Math.max(since, checkedAt - 86400000)),
+          lte: new Date(checkedAt),
+        },
+      },
+      take: 100,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    return { items, checkedAt };
   }
   @Get("unread-count")
   async unread(@Req() req: AuthRequest) {

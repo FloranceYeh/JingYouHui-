@@ -171,6 +171,9 @@ export const querySchema = z.object({
   status: z.enum(["PENDING", "APPROVED", "REJECTED", "OFFLINE"]).optional(),
   reviewStatus: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
 });
+export const notificationQuerySchema = z.object({
+  since: z.coerce.number().int().min(0).optional(),
+});
 export type ListQuery = z.infer<typeof querySchema>;
 export type TeamInput = z.infer<typeof teamSchema>;
 export type TeamEditInput = z.infer<typeof teamEditSchema>;
