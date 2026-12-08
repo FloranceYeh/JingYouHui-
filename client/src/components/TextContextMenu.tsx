@@ -3,6 +3,8 @@ import { M3eButton } from "@m3e/react/button";
 import { M3eButtonGroup } from "@m3e/react/button-group";
 import { M3eSnackbar } from "@m3e/web/snackbar";
 import { t } from "../i18n";
+import { useClipboardAccess } from "../lib/store";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 type TextTarget = {
@@ -110,6 +112,7 @@ function positionMenu(menu: HTMLElement, anchor: DOMRect) {
 
 export function TextContextMenu() {
   const [menu, setMenu] = useState<Menu | null>(null);
+  const allowed = useClipboardAccess((state) => state.allowed);
   const popover = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -230,6 +233,17 @@ export function TextContextMenu() {
       setMenu({ target, anchor: target.rect, keyboard: true });
     }
     document.addEventListener("contextmenu", onContextMenu, options);
+    document.addEventListener(
+      "paste",
+      (event) => {
+        const field = textField(event.composedPath()[0]);
+        if (!field || field.readOnly || useClipboardAccess.getState().allowed)
+          return;
+        event.preventDefault();
+        M3eSnackbar.open(t("ui.clipboardDisabled"));
+      },
+      options,
+    );
     document.addEventListener("keydown", onKeyDown, options);
     document.addEventListener("pointerdown", onPointerDown, options);
     document.addEventListener(
@@ -279,16 +293,19 @@ export function TextContextMenu() {
     if (target) setMenu({ target, anchor: menu.anchor });
   }
 
-  async function paste() {
-    const field = menu?.target.field;
-    if (!field || field.readOnly) return;
+  async function paste(field: Field | undefined) {
+    if (!field?.isConnected || field.readOnly || field.disabled) return;
+    setMenu(null);
+    if (!useClipboardAccess.getState().allowed) return;
     field.focus({ preventScroll: true });
     const { value, selectionStart, selectionEnd } = field;
-    setMenu(null);
     try {
-      const text = await navigator.clipboard.readText();
+      const text = isTauri()
+        ? await invoke<string>("plugin:clipboard-manager|read_text")
+        : await navigator.clipboard.readText();
       if (
         !text ||
+        !useClipboardAccess.getState().allowed ||
         !field.isConnected ||
         field !== document.activeElement ||
         field.value !== value ||
@@ -331,8 +348,10 @@ export function TextContextMenu() {
         </M3eButton>
         <M3eButton
           variant="tonal"
-          disabled={!menu.target.field || menu.target.field.readOnly}
-          onClick={() => void paste()}
+          disabled={
+            !menu.target.field || menu.target.field.readOnly || !allowed
+          }
+          onClick={() => void paste(menu.target.field)}
         >
           {t("ui.paste")}
         </M3eButton>

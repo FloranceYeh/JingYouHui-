@@ -4,6 +4,7 @@ import { SystemNotificationSettings } from "./SystemNotificationSettings";
 import { useId } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
+import { M3eSwitch } from "@m3e/react/switch";
 import { isTauri } from "@tauri-apps/api/core";
 import {
   M3eSlider,
@@ -11,7 +12,7 @@ import {
   type M3eSliderThumbElement,
 } from "@m3e/react/slider";
 import { queryClient, useCommand } from "../../../lib/api";
-import { useAuth, useTheme } from "../../../lib/store";
+import { useAuth, useClipboardAccess, useTheme } from "../../../lib/store";
 import {
   ErrorNotice,
   PageTitle,
@@ -88,6 +89,7 @@ function AppearanceSlider<T extends string>({
 }
 
 export function SettingsPage() {
+  const { allowed, setAllowed } = useClipboardAccess();
   const user = useAuth((state) => state.user);
   const scheme = useTheme((state) => state.scheme);
   const setScheme = useTheme((state) => state.setScheme);
@@ -124,6 +126,21 @@ export function SettingsPage() {
             value={density}
             onChange={setDensity}
             options={densities}
+          />
+        </div>
+      </Panel>
+      <Panel className="mt-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="clipboard-access-label" className="text-lg font-medium">
+            {t("ui.clipboardAccess")}
+          </h2>
+          <M3eSwitch
+            aria-labelledby="clipboard-access-label"
+            checked={allowed === true}
+            onBeforeInput={(event) => {
+              event.preventDefault();
+              setAllowed(!allowed);
+            }}
           />
         </div>
       </Panel>

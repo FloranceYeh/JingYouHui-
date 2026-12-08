@@ -41,6 +41,16 @@ export const densityScale = {
   comfortable: 1,
 } as const;
 
+export const useClipboardAccess = create<{
+  allowed: boolean | null;
+  setAllowed: (allowed: boolean) => void;
+}>()(
+  persist(
+    (set) => ({ allowed: false, setAllowed: (allowed) => set({ allowed }) }),
+    { name: "ccc-clipboard-access" },
+  ),
+);
+
 interface UiState {
   scheme: "light" | "dark" | "auto";
   setScheme: (scheme: UiState["scheme"]) => void;
