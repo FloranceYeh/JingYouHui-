@@ -87,6 +87,7 @@ export class AdmissionService {
           profile.schoolId,
           "admissionReview",
           existing.id,
+          { name: profile.name, teamworkAnswer: profile.teamworkAnswer },
         );
         return tx.admissionApplication.findUniqueOrThrow({
           where: { id: existing.id },
@@ -105,6 +106,7 @@ export class AdmissionService {
         profile.schoolId,
         "admissionReview",
         application.id,
+        { name: profile.name, teamworkAnswer: profile.teamworkAnswer },
       );
       return application;
     });

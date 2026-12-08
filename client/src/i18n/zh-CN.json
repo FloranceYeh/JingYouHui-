@@ -379,6 +379,15 @@
     "memberProfile": "{{major}} · {{grade}} 级"
   },
   "notifications": {
+    "details": {
+      "name": "申请人\n{{value}}",
+      "teamworkAnswer": "组队意向\n{{value}}",
+      "organizer": "主办方\n{{value}}",
+      "description": "简介\n{{value}}",
+      "requireText": "招募要求\n{{value}}",
+      "intro": "申请说明\n{{value}}",
+      "advantage": "能为队伍带来的优势\n{{value}}"
+    },
     "admissionReview": {
       "title": "有新的入驻申请",
       "content": "请前往管理页审核入驻申请。"

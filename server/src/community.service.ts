@@ -274,13 +274,11 @@ export class CommunityService {
           schoolId,
         },
       });
-      await notifyReviewers(
-        tx,
-        schoolId,
-        "competitionReview",
-        event.id,
-        event.name,
-      );
+      await notifyReviewers(tx, schoolId, "competitionReview", event.id, {
+        name: event.name,
+        organizer: event.organizer,
+        description: event.description,
+      });
       return event;
     });
   }
@@ -426,13 +424,11 @@ export class CommunityService {
         },
         include: teamInclude,
       });
-      await notifyReviewers(
-        tx,
-        schoolId,
-        "recruitReview",
-        team.recruit!.id,
-        team.name,
-      );
+      await notifyReviewers(tx, schoolId, "recruitReview", team.recruit!.id, {
+        name: team.name,
+        description: team.description ?? "",
+        requireText: team.requireText ?? "",
+      });
       return team;
     });
   }
@@ -486,7 +482,11 @@ export class CommunityService {
           schoolId,
           "recruitReview",
           updated.recruit!.id,
-          updated.name,
+          {
+            name: updated.name,
+            description: updated.description ?? "",
+            requireText: updated.requireText ?? "",
+          },
         );
       if (!this.isPublicTeam(team) && this.isPublicTeam(updated))
         await publishRecruitment(tx, team.competition, id);
@@ -512,13 +512,11 @@ export class CommunityService {
         },
       });
       if (team.recruit?.reviewStatus !== "PENDING")
-        await notifyReviewers(
-          tx,
-          schoolId,
-          "recruitReview",
-          recruit.id,
-          team.name,
-        );
+        await notifyReviewers(tx, schoolId, "recruitReview", recruit.id, {
+          name: team.name,
+          description: team.description ?? "",
+          requireText: team.requireText ?? "",
+        });
       return recruit;
     });
   }
@@ -609,7 +607,12 @@ export class CommunityService {
         [team.leaderId],
         "APPLY",
         "notifications.applicationReceived",
-        { name: user.name, team: team.name },
+        {
+          name: user.name,
+          team: team.name,
+          intro: application.intro,
+          advantage: application.advantage ?? "",
+        },
         team.id,
         "teamManagement",
       );

@@ -2,6 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   isPermissionGranted,
   requestPermission,
+  type Options,
 } from "@tauri-apps/plugin-notification";
 import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
@@ -15,6 +16,7 @@ import type { Message } from "./types";
 const recentMessageAge = 24 * 60 * 60 * 1000;
 // A message can commit after a poll even though its creation time precedes it.
 const overlap = 2 * 60 * 1000;
+const notificationPlatform = import.meta.env.TAURI_ENV_PLATFORM;
 
 type NotificationBatch = { items: Message[]; checkedAt: number };
 type Preference = {
@@ -85,6 +87,52 @@ async function requestSystemNotifications(userId: number, token: string) {
   return true;
 }
 
+const notificationDetailFields: Record<string, readonly string[]> = {
+  "notifications.admissionReview": ["name", "teamworkAnswer"],
+  "notifications.competitionReview": ["organizer", "description"],
+  "notifications.recruitReview": ["description", "requireText"],
+  "notifications.applicationReceived": ["intro", "advantage"],
+};
+
+function expandedNotificationBody(message: Message, body: string) {
+  const fields = notificationDetailFields[message.templateKey ?? ""] ?? [];
+  const details = fields.flatMap((field) => {
+    const value = message.templateParams?.[field];
+    return typeof value === "string" && value.trim()
+      ? [t("notifications.details." + field, { value })]
+      : [];
+  });
+  return [body, ...details].join("\n\n");
+}
+
+function notificationOptions(messages: Message[]): Options {
+  const grouped = messages.length > 1;
+  const { title, body } = grouped
+    ? {
+        title: t("notifications.summary.title"),
+        body: t("notifications.summary.content"),
+      }
+    : messageText(messages[0]);
+
+  if (notificationPlatform !== "android" && notificationPlatform !== "ios") {
+    return { title, body };
+  }
+
+  const expandedBody = grouped
+    ? [
+        ...messages.slice(0, 3).map((message) => {
+          const text = messageText(message);
+          return `${text.title}\n${expandedNotificationBody(message, text.body)}`;
+        }),
+        body,
+      ].join("\n\n")
+    : expandedNotificationBody(messages[0], body);
+
+  return notificationPlatform === "android"
+    ? { title, body, largeBody: expandedBody }
+    : { title, body: expandedBody };
+}
+
 async function syncNotifications(
   userId: number,
   schoolId: number,
@@ -124,17 +172,12 @@ async function syncNotifications(
   const { setPreference } = useSystemNotifications.getState();
   for (const group of groups) {
     if (!isCurrent()) return null;
-    const options =
-      group.length === 1
-        ? messageText(group[0])
-        : {
-            title: t("notifications.summary.title"),
-            body: t("notifications.summary.content"),
-          };
 
     // Await the plugin command before recording delivery. The JS convenience
     // function sendNotification returns void and hides IPC errors.
-    await invoke("plugin:notification|notify", { options });
+    await invoke("plugin:notification|notify", {
+      options: notificationOptions(group),
+    });
     const current = currentPreference();
     if (!current) return null;
     setPreference(userId, {

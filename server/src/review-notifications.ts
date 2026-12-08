@@ -13,7 +13,7 @@ export async function notifyReviewers(
   schoolId: number,
   targetType: keyof typeof reviewPermissions,
   relatedId: number,
-  name?: string,
+  templateParams: Record<string, string>,
 ) {
   const reviewers = await tx.user.findMany({
     where: {
@@ -32,7 +32,6 @@ export async function notifyReviewers(
   if (!reviewers.length) return;
 
   const templateKey = "notifications." + targetType;
-  const templateParams: Record<string, string> = name ? { name } : {};
   await tx.message.createMany({
     data: reviewers.map(({ id }) => ({
       userId: id,
