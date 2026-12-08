@@ -177,7 +177,7 @@ export function MessagesPage() {
   }
 
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <PageTitle
         title={
           selecting
@@ -252,7 +252,7 @@ export function MessagesPage() {
       ) : result.data && items.length ? (
         <>
           <M3eSwipeRevealGroup dismissible="trailing">
-            <div className="grid max-w-3xl gap-3">
+            <div className="grid gap-3">
               {items.map((message) => {
                 const variant = message.isRead ? "outlined" : "filled";
                 if (selecting) {
@@ -363,7 +363,7 @@ export function MessagesPage() {
               })}
             </div>
           </M3eSwipeRevealGroup>
-          <p className="muted mt-4 max-w-3xl text-center text-sm leading-relaxed">
+          <p className="muted mt-4 text-center text-sm leading-relaxed">
             {t(
               selecting
                 ? "Account.messageSelectionHint"
@@ -386,6 +386,6 @@ export function MessagesPage() {
           <Empty title={t("Account.noMessages")} icon="notifications_none" />
         )
       )}
-    </>
+    </div>
   );
 }

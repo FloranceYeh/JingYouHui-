@@ -98,7 +98,7 @@ export function SettingsPage() {
   const command = useCommand();
   const navigate = useNavigate();
   return (
-    <div className="max-w-xl">
+    <div className="mx-auto max-w-xl">
       <PageTitle title={t("Account.settingsTitle")} />
       <Panel>
         <h2 className="mb-5 text-lg font-medium">{t("Account.appearance")}</h2>

@@ -35,7 +35,7 @@ export function TeamCreatePage() {
     );
   }
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <PageTitle title={t("Teams.createTitle")} />
       <ErrorNotice error={events.error} />
       <form className="grid gap-5" onSubmit={submit}>

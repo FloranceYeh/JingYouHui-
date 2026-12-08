@@ -18,7 +18,7 @@ export function ProfilePage() {
   const portfolioLoaded =
     user.achievements !== undefined && user.experience !== undefined;
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <PageTitle title={t("Account.profileTitle")} />
       <div className="mb-7 flex items-center gap-5">
         <UserAvatar user={user} size="large" />

@@ -43,7 +43,7 @@ export function TeamManagePage() {
   if (!isLeader && !admin) return <Empty title={t("Teams.leaderRequired")} />;
   const team = teamQuery.data;
   return (
-    <>
+    <div className="mx-auto max-w-2xl">
       <PageTitle title={t("Teams.manageTitle", { name: team.name })} />
       <ErrorNotice error={command.error} />
       {canReviewApplications && (
@@ -156,7 +156,7 @@ export function TeamManagePage() {
           )}
         </section>
       )}
-      <section className="max-w-2xl">
+      <section>
         <h2 className="mb-4 text-xl font-medium">{t("Teams.recruitInfo")}</h2>
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <Status value={team.recruit?.reviewStatus || "PENDING"} />
@@ -235,6 +235,6 @@ export function TeamManagePage() {
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }
