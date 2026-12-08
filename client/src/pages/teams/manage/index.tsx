@@ -161,23 +161,6 @@ export function TeamManagePage() {
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <Status value={team.recruit?.reviewStatus || "PENDING"} />
           <Status value={team.status} />
-          {isLeader && (
-            <M3eButton
-              variant="text"
-              disabled={
-                command.isPending ||
-                ["DISSOLVED", "EXPIRED"].includes(team.status)
-              }
-              onClick={() =>
-                command.mutate(
-                  { path: "/teams/" + id + "/recruit" },
-                  { onSuccess: () => setSaved(true) },
-                )
-              }
-            >
-              {t("Teams.resubmit")}
-            </M3eButton>
-          )}
         </div>
         <form
           className="grid gap-5"
