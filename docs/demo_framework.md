@@ -21,7 +21,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 | 用户     | 入站申请审核、登录、个人信息、技能标签、学生与管理员角色、停用与恢复 | —                            |
 | 赛事     | 提交赛事、审核、列表、详情、检索、编辑资料                           | 通用附件上传                 |
 | 队伍     | 创建队伍、提交招募审核、申请、审核、退出、解散                       | 队伍公告、邀请入队、队长转让 |
-| 消息     | 消息列表（轮询）、未读标记                                           | WebSocket实时推送            |
+| 消息     | 站内收件箱（轮询）、已读与删除、Tauri 系统通知                       | WebSocket 实时推送           |
 | 管理后台 | 本校用户和队伍管理、入站申请审核、赛事审核、招募审核与下架           | 举报管理、标签管理、数据统计 |
 | 通用     | 头像与赛事海报上传                                                   | 证书/作品截图上传            |
 | 后续阶段 | —                                                                    | 成果榜、分享交流             |
@@ -381,10 +381,11 @@ model Message {
   relatedId Int?
   templateKey String?
   followEventKey String? @db.VarChar(80)
-  followSchoolId Int?
+  schoolId Int? @map("followSchoolId")
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
+  isDeleted Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
@@ -441,7 +442,7 @@ enum AuditDecision {
 - 仅在招募满足公开条件时提交或接受申请。申请人已有该赛事的队伍时不可申请。队长只能处理自己队伍的待处理申请，拒绝时填写原因。被拒绝或曾获准加入但已退出的学生可在符合条件时更新原记录，清除驳回原因并重新置为 `PENDING`。
 - 退出后，若队伍原为 `FULL` 且赛事已通过审核、报名未截止，可恢复为 `OPEN`。队长通过解散操作将队伍设为 `DISSOLVED` 并释放成员资格，队伍和申请记录保留。报名截止时间应早于或等于比赛开始时间，统一按 UTC 存储。定时任务将已截止赛事下的 `OPEN` 和 `FULL` 队伍改为 `EXPIRED`。公开查询、申请和入队操作直接校验截止时间。
 - 队伍解散或赛事报名截止时，申请列表为尚未处理的记录返回 `endReason`，界面显示「已解散」或「报名截止」。原申请状态和已审核结果保留。报名截止即时生效，队长无法继续接受或拒绝这些申请。
-- 管理员审核赛事和招募时，在同一事务更新状态并写入 `AuditLog`。招募下架时将队伍改为 `CLOSED`。赛事已通过审核且报名未截止时，队长可重新提交被下架的招募，审核通过后按实际人数恢复为 `OPEN` 或 `FULL`。`DISSOLVED` 和 `EXPIRED` 的队伍禁止重新发布招募。
+- 管理员审核赛事和招募时，在同一事务更新状态并写入 `AuditLog`。招募下架时将队伍改为 `CLOSED`。赛事已通过审核且报名未截止时，队长可在队伍管理页通过「保存并提交审核」重新提交被下架的招募，审核通过后按实际人数恢复为 `OPEN` 或 `FULL`。`DISSOLVED` 和 `EXPIRED` 的队伍禁止重新发布招募。
 - 公开主页展示基本资料、技能标签，以及用户选填的个人成果自述和履历。申请人可查看自己的申请，队长和超级管理员可通过队伍申请接口查看该队的申请内容和联系方式。申请、审核结果和队伍变动产生的消息与对应业务变更一并提交。消息按收件人查询和标记，客户端通过轮询获取。
 
 ---
@@ -518,9 +519,12 @@ GET    /api/applications/team/:id     队长或超级管理员查看指定队伍
 PATCH  /api/applications/:id          队长或超级管理员接受或拒绝申请
 
 # 消息
-GET    /api/messages              轮询消息列表
-PATCH  /api/messages/:id/read     标记已读
-GET    /api/messages/unread-count 查询未读数
+GET    /api/messages               分页查询收件箱
+GET    /api/messages/notifications 获取用于系统通知的新未读消息
+GET    /api/messages/unread-count  查询未读数
+PATCH  /api/messages/:id/read      标记单条已读
+PATCH  /api/messages/batch         批量标记已读或删除
+DELETE /api/messages/:id           删除单条消息
 
 ```
 
@@ -537,6 +541,16 @@ GET    /api/messages/unread-count 查询未读数
 游客先从 `GET /api/schools` 取得学校 ID，访问公开赛事、招募或用户主页时发送 `X-School-Id: 2`。注册和登录在 JSON 请求体传数值型 `schoolId`。登录成功返回 `{ token, user, expiresAt }`，后续请求使用 `Authorization: Bearer <token>`。
 
 学生和校内管理员的请求默认使用账号所属学校，指定其他学校返回 `403 errors.schoolMismatch`。超级管理员可对每次资源请求发送目标学校的 `X-School-Id`，省略时使用账号所属学校。顶栏切换后沿用原会话，`GET /api/auth/me` 仍返回账号本身的 `schoolId`、`role` 和 `permissions`。游客缺少学校或指定无效学校、超级管理员选择不存在的学校时，返回 `400 errors.schoolRequired`。
+
+### 消息与系统通知
+
+入站申请、赛事提交和招募提交产生待审消息，收件人为启用的超级管理员及具有对应权限的本校管理员。队长收到入队申请，申请人收到队长审核结果，赛事提交者和队长分别收到赛事与招募的审核结果。成员变动与赛事关注也会产生消息。消息与对应业务变更在同一事务提交。
+
+收件箱接口按当前收件人与学校筛选。带学校的消息仅在对应学校显示，`schoolId` 为空的消息仍可在该账号的收件箱查看。`GET /api/messages` 接受 `page` 和 `pageSize`，返回 `{ items, total, page, pageSize }`。删除将 `isDeleted` 设为 `true`，并从列表、未读计数和系统通知同步中排除。记录继续保留 `followEventKey`，用于关注事件去重。
+
+`PATCH /api/messages/batch` 接收 `{ "ids": [1, 2], "action": "read" }`，`action` 可为 `read` 或 `delete`，每次接受 1 至 50 个正整数 ID。批量请求仅更新当前收件箱中未删除的记录，返回 `{ "success": true }`。单条标记已读和删除在目标不属于当前收件箱时返回 404。
+
+`GET /api/messages/notifications?since=<毫秒时间戳>` 返回 `{ items, checkedAt }`，其中 `checkedAt` 是本次查询的服务端时间戳。返回范围从 `since` 与过去 24 小时的下限中取较晚者，截止到 `checkedAt`，最多返回 100 条未读且未删除的消息，最新消息在前。省略 `since` 时返回空列表和时间戳，客户端启用系统通知时用它初始化同步起点。[客户端通知行为](../client/README.md#消息与系统通知)
 
 ### 管理接口
 

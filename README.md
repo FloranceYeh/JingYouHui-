@@ -33,6 +33,16 @@ AHNU-CCC/
 
 登录后，点击赛事详情页的铃铛即可关注或取消关注，在「我的 → 我的关注」查看当前学校已关注的赛事。已下架赛事可直接在「我的关注」中取消关注。在赛事列表或招募广场，点击右下角的「+」可提交赛事或创建队伍。
 
+点击赛事或队伍卡片即可打开详情。队长在「我的 → 我的队伍 → 管理队伍」处理入队申请，修改招募信息后通过「保存并提交审核」重新送审。
+
+## 消息与设置
+
+在「消息」中，点击通知会标记已读并打开关联业务页面。右滑未读通知可标记已读，左滑可删除。右上角菜单提供多选，可批量标记已读或删除。
+
+打开 Tauri 客户端的「消息」页时，应用会检查系统通知授权，必要时发出请求。「我的 → 设置 → 系统通知权限」可开关本机通知。移动端可在系统通知面板展开查看审核或申请详情。[消息与系统通知](client/README.md#消息与系统通知)
+
+「我的 → 设置」提供主题、文字大小、页面密度和剪贴板权限。桌面右键或移动端长按可打开应用内文本操作。粘贴前需启用「剪贴板权限」，复制和全选可直接使用。[文本操作与剪贴板](client/README.md#文本操作与剪贴板)
+
 ## 单镜像部署后端
 
 在装有 Docker Engine 和 Compose v2 的服务器上，将仓库放到本地，在仓库根目录运行：
@@ -154,6 +164,8 @@ pnpm build:ios
 ```
 
 Intel Mac 调试模拟器使用 `x86_64-apple-ios`。真机调试时，可用 `pnpm dev:ios --host <电脑局域网IP>`，并在设备上允许局域网访问。
+
+`pnpm init:ios`、`pnpm dev:ios` 和 `pnpm build:ios` 会将仓库中的 `client/src-tauri/icons/AppIcon.appiconset/` 同步到生成的 Xcode 工程。现有工程也可用 `pnpm sync:ios-icon` 单独同步。
 
 移动端正式包构建前，请在 `client/.env.production.local` 设置设备可访问的 API，例如 `VITE_API_URL=https://api.example.com/api`。Android 构建会根据同一个地址生成网络安全配置：使用 HTTP 时仅为该 API 主机添加明文访问例外。更换域名后修改 `VITE_API_URL` 并重新打包即可。API 服务的 `CORS_ORIGINS` 需包含对应 WebView 来源，Android 默认是 `http://tauri.localhost`，iOS 默认是 `tauri://localhost`。
 
