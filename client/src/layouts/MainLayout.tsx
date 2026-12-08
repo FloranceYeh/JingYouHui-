@@ -54,6 +54,33 @@ export function MainLayout() {
   const token = useAuth((state) => state.token);
   const setUser = useAuth((state) => state.setUser);
   useSyncSystemNotifications(user?.id, schoolId, !!token);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const root = document.documentElement;
+    let restingHeight = innerHeight;
+    const sync = () => {
+      if (!document.activeElement?.matches("input, textarea"))
+        restingHeight = innerHeight;
+      root.toggleAttribute(
+        "data-keyboard-open",
+        view.scale === 1 && restingHeight - view.height > 100,
+      );
+      root.style.setProperty(
+        "--visible-bottom",
+        `${view.offsetTop + view.height}px`,
+      );
+    };
+    sync();
+    view.addEventListener("resize", sync);
+    view.addEventListener("scroll", sync);
+    return () => {
+      view.removeEventListener("resize", sync);
+      view.removeEventListener("scroll", sync);
+      root.removeAttribute("data-keyboard-open");
+      root.style.removeProperty("--visible-bottom");
+    };
+  }, []);
   const unread = useQuery({
     queryKey: ["unread", user?.id, schoolId],
     queryFn: () => get<{ count: number }>("/messages/unread-count"),

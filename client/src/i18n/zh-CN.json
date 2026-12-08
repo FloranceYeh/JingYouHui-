@@ -69,6 +69,12 @@
     "exportError": "无法导出 WebP 图片，请重试或重新选择。"
   },
   "ui": {
+    "copy": "复制",
+    "copyFailed": "无法复制到剪贴板",
+    "paste": "粘贴",
+    "pasteFailed": "无法粘贴，请检查剪贴板权限",
+    "selectAll": "全选",
+    "textActions": "文本操作",
     "loading": "正在加载",
     "empty": "暂时没有内容",
     "previousPage": "上一页",

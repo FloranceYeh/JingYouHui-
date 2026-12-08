@@ -135,6 +135,7 @@ html[data-text-size="large"] {
   .selectable-text {
     -webkit-user-select: text;
     user-select: text;
+    -webkit-touch-callout: none;
   }
   input,
   textarea {
@@ -278,6 +279,18 @@ html[data-text-size="large"] {
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
       env(safe-area-inset-left, 0px);
     background: var(--md-sys-color-surface-container);
+  }
+  html[data-keyboard-open] .mobile-nav {
+    display: none;
+  }
+  m3e-snackbar {
+    --m3e-snackbar-margin: calc(
+      16px +
+        max(
+          env(safe-area-inset-bottom, 0px),
+          100dvh - var(--visible-bottom, 100dvh)
+        )
+    );
   }
   .mobile-nav m3e-nav-bar {
     @apply w-full overscroll-none;
