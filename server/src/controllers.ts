@@ -361,7 +361,7 @@ export class MessagesController {
   @Get()
   async list(@Req() req: AuthRequest, @Query() query: unknown) {
     const { page, pageSize } = parse(querySchema, query);
-    const where = this.inbox(req);
+    const where = { ...this.inbox(req), isDeleted: false };
     const [items, total] = await this.db.$transaction([
       this.db.message.findMany({
         where,
@@ -383,6 +383,7 @@ export class MessagesController {
       where: {
         ...this.inbox(req),
         isRead: false,
+        isDeleted: false,
         createdAt: {
           gte: new Date(Math.max(since, checkedAt - 86400000)),
           lte: new Date(checkedAt),
@@ -397,15 +398,26 @@ export class MessagesController {
   async unread(@Req() req: AuthRequest) {
     return {
       count: await this.db.message.count({
-        where: { ...this.inbox(req), isRead: false },
+        where: { ...this.inbox(req), isRead: false, isDeleted: false },
       }),
     };
   }
   @Patch(":id/read")
   async read(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const result = await this.db.message.updateMany({
-      where: { id, ...this.inbox(req) },
+      where: { id, ...this.inbox(req), isDeleted: false },
       data: { isRead: true },
+    });
+    if (!result.count) throw new NotFoundException("errors.messageMissing");
+    return { success: true };
+  }
+
+  @Delete(":id")
+  async remove(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
+    // Preserve followEventKey so the same event cannot recreate the message.
+    const result = await this.db.message.updateMany({
+      where: { id, ...this.inbox(req) },
+      data: { isDeleted: true },
     });
     if (!result.count) throw new NotFoundException("errors.messageMissing");
     return { success: true };

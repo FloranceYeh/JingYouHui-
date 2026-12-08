@@ -221,6 +221,7 @@ model Message {
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
+  isDeleted Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
