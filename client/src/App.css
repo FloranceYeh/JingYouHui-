@@ -405,6 +405,51 @@ html[data-text-size="large"] {
   .message-icon {
     @apply flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container;
   }
+  .message-swipe {
+    --m3e-swipe-reveal-actions-container-color: var(
+      --md-sys-color-secondary-container
+    );
+    --m3e-swipe-reveal-actions-container-shape: var(
+      --md-sys-shape-corner-value-medium
+    );
+    --m3e-swipe-reveal-actions-padding: 0px;
+    --m3e-swipe-reveal-actions-underlap: var(
+      --md-sys-shape-corner-value-medium
+    );
+    /* Cover both rounded edges and the 8px M3E overshoot. */
+    --m3e-swipe-reveal-leading-actions-underlap: calc(
+      2 * var(--md-sys-shape-corner-value-medium) + 8px
+    );
+
+    > m3e-icon-button {
+      /* The action takes its height from the card at every density. */
+      --md-sys-density-size: 0px;
+      --m3e-icon-button-container-height: 100%;
+      inline-size: 64px;
+    }
+    > m3e-icon-button[slot="leading"] {
+      margin-inline-end: calc(
+        var(--m3e-swipe-reveal-leading-actions-underlap) -
+          var(--m3e-swipe-reveal-actions-underlap)
+      );
+      --m3e-icon-button-start-start-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-end-start-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-start-end-shape: 0px;
+      --m3e-icon-button-end-end-shape: 0px;
+    }
+    > m3e-icon-button[slot="trailing"] {
+      --m3e-icon-button-start-start-shape: 0px;
+      --m3e-icon-button-end-start-shape: 0px;
+      --m3e-icon-button-start-end-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-end-end-shape: var(--m3e-swipe-reveal-actions-underlap);
+    }
+  }
   .skip-link {
     @apply fixed z-50 bg-primary p-3 text-on-primary;
     top: calc(env(safe-area-inset-top, 0px) + 0.5rem);

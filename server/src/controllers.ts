@@ -56,6 +56,7 @@ import {
   changePasswordSchema,
   profileSchema,
   basicProfileSchema,
+  messageBatchSchema,
   notificationQuerySchema,
   querySchema,
   registerSchema,
@@ -402,6 +403,17 @@ export class MessagesController {
       }),
     };
   }
+
+  @Patch("batch")
+  async batch(@Req() req: AuthRequest, @Body() body: unknown) {
+    const { ids, action } = parse(messageBatchSchema, body);
+    await this.db.message.updateMany({
+      where: { id: { in: ids }, ...this.inbox(req), isDeleted: false },
+      data: action === "read" ? { isRead: true } : { isDeleted: true },
+    });
+    return { success: true };
+  }
+
   @Patch(":id/read")
   async read(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const result = await this.db.message.updateMany({

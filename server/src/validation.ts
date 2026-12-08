@@ -174,6 +174,10 @@ export const querySchema = z.object({
 export const notificationQuerySchema = z.object({
   since: z.coerce.number().int().min(0).optional(),
 });
+export const messageBatchSchema = z.object({
+  ids: z.array(z.number().int().positive().max(2147483647)).min(1).max(50),
+  action: z.enum(["read", "delete"]),
+});
 export type ListQuery = z.infer<typeof querySchema>;
 export type TeamInput = z.infer<typeof teamSchema>;
 export type TeamEditInput = z.infer<typeof teamEditSchema>;
