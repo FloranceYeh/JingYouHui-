@@ -20,7 +20,6 @@ export function EventCard({ event }: { event: Competition }) {
     <M3eCard
       variant="outlined"
       className="h-full min-w-0"
-      actionable
       href={href}
       role="link"
       aria-label={event.name}
@@ -67,7 +66,6 @@ export function TeamCard({
     <M3eCard
       variant="outlined"
       className="h-full min-w-0"
-      actionable
       href={href}
       role="link"
       aria-label={team.name}
