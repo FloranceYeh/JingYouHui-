@@ -54,6 +54,7 @@
     "admissionProcessed": "入站申请状态已变化，请刷新后重试"
   },
   "validation": {
+    "commentBody": "评论须包含 1 至 500 个字符。",
     "passwordConfirmation": "两次输入的新密码不一致。",
     "passwordUnchanged": "新密码须与当前密码不同。",
     "grade": "请输入四位入学年份",

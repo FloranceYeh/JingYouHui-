@@ -116,6 +116,14 @@ export interface Team {
   recruit: Recruit | null;
   members: { id: number; userId: number; user: PublicUser }[];
 }
+export function hasPublicRecruitment(team: Team) {
+  return (
+    team.competition.status === "APPROVED" &&
+    new Date(team.competition.signEnd) > new Date() &&
+    team.recruit?.reviewStatus === "APPROVED" &&
+    team.status === "OPEN"
+  );
+}
 export interface Application {
   id: number;
   teamId: number;

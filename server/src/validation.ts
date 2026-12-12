@@ -179,6 +179,20 @@ export const auditSchema = z
     message: "validation.auditReason",
     path: ["reason"],
   });
+export const commentSchema = z
+  .object({
+    body: z
+      .string()
+      .trim()
+      .min(1, "validation.commentBody")
+      .max(500, "validation.commentBody"),
+  })
+  .strict();
+export const commentCursorSchema = z
+  .object({
+    before: z.coerce.number().int().positive().max(2147483647).optional(),
+  })
+  .strict();
 export const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
