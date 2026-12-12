@@ -1,5 +1,10 @@
 {
   "App": {
+    "windowControls": "窗口控制",
+    "minimizeWindow": "最小化",
+    "maximizeWindow": "最大化",
+    "restoreWindow": "还原窗口",
+    "closeWindow": "关闭窗口",
     "adminRequired": "该页面需要管理员权限",
     "home": "发现",
     "events": "赛事",
@@ -7,7 +12,7 @@
     "messages": "消息",
     "mine": "我的",
     "skipContent": "跳转到内容",
-    "brand": "校园比赛角",
+    "brand": "竞友汇",
     "mainNavigation": "主导航",
     "createMenu": "发布菜单",
     "admin": "管理后台",
@@ -24,7 +29,7 @@
     "notFound": "页面走丢了",
     "back": "返回",
     "backHome": "返回首页",
-    "pageTitle": "{{page}} · 校园比赛角"
+    "pageTitle": "{{page}} · 竞友汇"
   },
   "School": {
     "switchCampus": "切换校区，当前为{{school}}",
@@ -63,12 +68,33 @@
     "unfollowEvent": "取消关注「{{event}}」",
     "closed": "报名已截止",
     "open": "报名进行中",
-    "viewEvent": "查看赛事",
-    "viewTeam": "查看队伍",
     "deadline": "{{date}}截止",
     "members": "{{current}} / {{max}} 人"
   },
+  "imageCrop": {
+    "avatar": "裁剪头像",
+    "poster": "裁剪赛事封面",
+    "choosePoster": "选择封面图片",
+    "free": "自由裁剪",
+    "area": "裁剪区域，可用方向键移动",
+    "ratio": "裁剪比例",
+    "invalidRatio": "请输入宽:高，例如 2:1",
+    "zoom": "缩放",
+    "rotate": "旋转 90°",
+    "original": "原图比例",
+    "readError": "无法读取这张图片，请重新选择。",
+    "sourceTooLarge": "请选择 20 MB 以内的原图。",
+    "exportError": "无法导出 WebP 图片，请重试或重新选择。"
+  },
   "ui": {
+    "copy": "复制",
+    "copyFailed": "无法复制到剪贴板",
+    "paste": "粘贴",
+    "clipboardAccess": "剪贴板权限",
+    "clipboardDisabled": "剪贴板读取已关闭，可在设置中开启",
+    "pasteFailed": "无法粘贴，请检查剪贴板权限",
+    "selectAll": "全选",
+    "textActions": "文本操作",
     "loading": "正在加载",
     "empty": "暂时没有内容",
     "previousPage": "上一页",
@@ -76,7 +102,7 @@
     "pagination": "{{page}} / {{pages}}"
   },
   "api": {
-    "unreachable": "无法连接服务端，请确认服务已启动",
+    "unreachable": "服务暂时不可用，请稍后重试",
     "failed": "操作失败，请重试"
   },
   "types": {
@@ -122,9 +148,25 @@
     "demoAdmin": "管理员 · 20259999",
     "demoPassword": "统一密码 · Demo@12345",
     "profileTitle": "个人资料",
+    "contactTitle": "联系方式",
+    "contactVisibility": "选填，最多 12 条。保存后，选择本校的访客可在你的公开主页查看并复制。",
+    "contactType": "联系方式类型",
+    "contactTypes": {
+      "phone": "手机号",
+      "qq": "QQ",
+      "wechat": "微信",
+      "github": "GitHub",
+      "custom": "自定义"
+    },
+    "contactLabel": "自定义名称",
+    "contactValue": "号码或账号 ID",
+    "contactAdd": "添加联系方式",
+    "contactRemove": "移除",
+    "contactCopy": "复制{{label}}：{{value}}",
+    "contactCopied": "已复制{{label}}",
+    "contactCopyManual": "请长按或选中账号文本，使用系统复制功能。",
     "uploading": "正在上传…",
     "changeAvatar": "更换头像",
-    "avatarHint": "PNG、JPEG、WebP，最大 2 MB",
     "skillTags": "技能标签",
     "portfolioTitle": "公开主页",
     "portfolioVisibility": "以下内容选填，选择本校的访客也可查看。每项最多 5000 字。",
@@ -133,12 +175,20 @@
     "unverifiedPortfolio": "本人填写，未经平台核验",
     "experience": "个人履历",
     "experienceHint": "可以按时间记录项目、社团或实习经历，以及你负责的工作。",
+    "portfolioUpload": "添加{{section}}图片",
+    "portfolioImageHint": "已添加 {{count}}/6 张。支持 PNG、JPEG、WebP，每张最多 5 MB，上传后立即公开。",
+    "portfolioImageAlt": "{{section}}图片 {{number}}",
+    "removeImage": "移除图片",
+    "portfolioSaving": "正在更新图片…",
+    "portfolioRemove": "移除{{name}}",
+    "portfolioLoading": "正在加载图片",
+    "portfolioImageError": "图片加载失败",
     "portfolioEmpty": "暂未填写",
     "skillTagsHint": "用逗号分隔，例如 Python、数据分析、UI设计",
     "profileSaved": "个人资料已保存。",
     "saveProfile": "保存资料",
     "viewPublicProfile": "查看公开主页",
-    "publicProfileTitle": "用户信息：{{name}}",
+    "publicProfileTitle": "用户信息",
     "settingsTitle": "账号设置",
     "appearance": "外观",
     "security": "账号安全",
@@ -178,9 +228,23 @@
     "skillsTitle": "技能与兴趣",
     "noSkills": "还未填写技能标签",
     "messagesTitle": "消息中心",
+    "messageActions": "通知操作",
+    "messageActionsHint": "通知右滑标记已读，左滑可删除。",
+    "messageSelectionHint": "选择通知后，可在右上角菜单中批量标记已读或删除。",
+    "selectMessages": "多选",
+    "selectMessage": "选择通知 {{title}}",
+    "selectMessagePage": "全选本页",
+    "clearMessageSelection": "取消本页全选",
+    "exitMessageSelection": "退出多选",
+    "selectedMessageCount": "已选 {{count}} 条",
+    "batchReadMessages": "批量标记已读",
+    "batchDeleteMessages": "批量删除",
+    "systemNotifications": "系统通知权限",
+    "systemNotificationDenied": "请在系统设置中允许应用发送通知。",
+    "systemNotificationError": "无法开启系统通知，请重试。",
     "unread": "未读",
     "markRead": "标记已读",
-    "viewRelated": "查看相关记录",
+    "deleteMessage": "删除通知",
     "noMessages": "还没有新消息",
     "avatarAlt": "{{name}}的头像",
     "rejectionValue": "拒绝原因 · {{reason}}",
@@ -234,6 +298,7 @@
     "eventDeadline": "{{organizer}} · {{date}}截止"
   },
   "Discover": {
+    "eventInfoTitle": "赛事信息",
     "community": "{{school}} · 竞赛组队社区",
     "heroFirst": "让好点子，",
     "heroSecond": "找到同行的人。",
@@ -288,9 +353,9 @@
     "recruitTotal": "{{count}} 支队伍正在招募"
   },
   "Teams": {
+    "teamInfoTitle": "队伍信息",
     "eventSubmitTitle": "提交新赛事",
     "poster": "赛事海报（选填）",
-    "posterHint": "支持 PNG、JPEG、WebP，最大 5 MB。列表展示横向缩略图，详情页展示完整海报。",
     "posterPreview": "赛事海报预览",
     "removePoster": "移除海报",
     "restorePoster": "恢复原海报",
@@ -348,7 +413,6 @@
     "reject": "拒绝",
     "noApplications": "暂时没有收到申请",
     "recruitInfo": "招募信息",
-    "resubmit": "重新提交审核",
     "editReviewHint": "修改招募信息后将重新进入审核。",
     "submitted": "已提交，等待管理员审核。",
     "saveAndReview": "保存并提交审核",
@@ -365,6 +429,31 @@
     "memberProfile": "{{major}} · {{grade}} 级"
   },
   "notifications": {
+    "details": {
+      "name": "申请人\n{{value}}",
+      "teamworkAnswer": "组队意向\n{{value}}",
+      "organizer": "主办方\n{{value}}",
+      "description": "简介\n{{value}}",
+      "requireText": "招募要求\n{{value}}",
+      "intro": "申请说明\n{{value}}",
+      "advantage": "能为队伍带来的优势\n{{value}}"
+    },
+    "admissionReview": {
+      "title": "有新的入驻申请",
+      "content": "请前往管理页审核入驻申请。"
+    },
+    "competitionReview": {
+      "title": "有赛事待审核",
+      "content": "「{{name}}」已提交，请前往管理页审核。"
+    },
+    "recruitReview": {
+      "title": "有招募待审核",
+      "content": "「{{name}}」的招募已提交，请前往管理页审核。"
+    },
+    "summary": {
+      "title": "你有多条新消息",
+      "content": "打开消息中心查看最新消息。"
+    },
     "followRecruit": {
       "title": "关注的赛事有队伍招募",
       "content": "「{{competition}}」的「{{team}}」正在招募队员。"
@@ -446,9 +535,15 @@
     "userMissing": "用户不存在",
     "messageMissing": "消息不存在",
     "avatarRequired": "请选择头像文件",
-    "posterType": "海报仅支持 PNG、JPEG 或 WebP",
+    "imagePixels": "图片不能超过 5000 万像素，请先缩小图片。",
+    "posterType": "请选择可正常读取的 PNG、JPEG 或 WebP 海报",
     "posterTooLarge": "海报大小不能超过 5 MB",
-    "avatarType": "头像仅支持 PNG、JPEG 或 WebP",
+    "portfolioSection": "请选择个人成果或个人履历栏目",
+    "portfolioFileRequired": "请选择图片",
+    "portfolioType": "图片仅支持 PNG、JPEG 或 WebP",
+    "portfolioTooLarge": "每张图片不能超过 5 MB",
+    "portfolioLimit": "每个栏目最多上传 6 张图片",
+    "avatarType": "请选择可正常读取的 PNG、JPEG 或 WebP 头像",
     "avatarTooLarge": "头像大小不能超过 2 MB",
     "recordMissing": "记录不存在",
     "conflict": "数据已变化，请刷新后重试",
@@ -473,7 +568,7 @@
     "skills": "请至少选择或补充一项擅长技能"
   },
   "Admission": {
-    "title": "校园比赛角入站申请",
+    "title": "竞友汇入站申请",
     "grade": "年级（入学年份）",
     "skills": "擅长技能",
     "skillsHint": "可多选，也可补充其他技能，至少填写一项。",

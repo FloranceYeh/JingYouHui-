@@ -1,11 +1,12 @@
 import { t } from "../../../i18n";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3eButton } from "@m3e/react/button";
 import type { M3eDateInputElement } from "@m3e/react/date-input";
 import { assetUrl, useCommand } from "../../../lib/api";
 import { eventTypes, levels, type Competition } from "../../../lib/types";
 import { EventDateTimeFields } from "./EventDateTimeFields";
+import { ImageCropInput } from "../../../components/ImageCropInput";
 import {
   ErrorNotice,
   Field,
@@ -24,19 +25,15 @@ export function EventSubmitPage({
   const navigate = useNavigate();
   const [level, setLevel] = useState<string>(competition?.level ?? "SCHOOL");
   const [type, setType] = useState(competition?.type ?? "PROGRAMMING");
-  const posterInput = useRef<HTMLInputElement>(null);
+  const [poster, setPoster] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [posterError, setPosterError] = useState("");
   const [removePoster, setRemovePoster] = useState(false);
   const posterSrc =
     preview ||
     (!removePoster && assetUrl(competition?.poster ?? null)) ||
     undefined;
   function resetSelection() {
-    const input = posterInput.current!;
-    input.value = "";
-    input.setCustomValidity("");
-    setPosterError("");
+    setPoster(null);
     setPreview("");
   }
   useEffect(
@@ -72,7 +69,7 @@ export function EventSubmitPage({
       form.set(key, date.toISOString());
       form.delete(key + "Time");
     }
-    if (!posterInput.current?.files?.length) form.delete("poster");
+    if (poster) form.set("poster", poster);
     if (removePoster) form.set("removePoster", "true");
     command.mutate(
       {
@@ -86,7 +83,7 @@ export function EventSubmitPage({
     );
   }
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <PageTitle
         title={competition ? t("Admin.editEvent") : t("Teams.eventSubmitTitle")}
       />
@@ -143,41 +140,19 @@ export function EventSubmitPage({
         />
         <Panel>
           <div className="grid min-w-0 gap-3">
-            <label htmlFor="event-poster" className="font-medium">
-              {t("Teams.poster")}
-            </label>
-            <input
-              ref={posterInput}
-              id="event-poster"
-              className="w-full cursor-pointer text-sm file:me-3 file:cursor-pointer file:rounded-full file:bg-primary-container file:px-4 file:py-2 file:text-on-primary-container"
-              type="file"
-              name="poster"
-              accept="image/png,image/jpeg,image/webp"
-              aria-describedby="poster-hint"
-              onChange={({ currentTarget }) => {
-                const file = currentTarget.files?.[0];
-                if (file) setRemovePoster(false);
-                const error =
-                  file && file.size > 5 * 1024 * 1024
-                    ? t("errors.posterTooLarge")
-                    : "";
-                setPosterError(error);
-                currentTarget.setCustomValidity(error);
-                if (error) currentTarget.reportValidity();
-                setPreview(file && !error ? URL.createObjectURL(file) : "");
-              }}
-            />
-            <p id="poster-hint" className="muted text-sm">
-              {t("Teams.posterHint")}
-            </p>
-            {posterError && (
-              <p
-                className="text-sm text-[var(--md-sys-color-error)]"
-                role="alert"
-              >
-                {posterError}
-              </p>
-            )}
+            <span className="font-medium">{t("Teams.poster")}</span>
+            <div>
+              <ImageCropInput
+                purpose="poster"
+                label={t("imageCrop.choosePoster")}
+                disabled={command.isPending}
+                onConfirm={(file) => {
+                  setPoster(file);
+                  setRemovePoster(false);
+                  setPreview(URL.createObjectURL(file));
+                }}
+              />
+            </div>
             {posterSrc && (
               <img
                 className="max-h-64 w-full rounded-xl bg-surface-container-low object-contain"
@@ -185,9 +160,9 @@ export function EventSubmitPage({
                 alt={t("Teams.posterPreview")}
               />
             )}
-            {(posterSrc || posterError || removePoster) && (
+            {(posterSrc || removePoster) && (
               <div className="flex flex-wrap gap-2">
-                {(posterSrc || posterError) && (
+                {posterSrc && (
                   <M3eButton
                     type="button"
                     variant="text"
@@ -199,19 +174,18 @@ export function EventSubmitPage({
                     {t("Teams.removePoster")}
                   </M3eButton>
                 )}
-                {competition?.poster &&
-                  (removePoster || preview || posterError) && (
-                    <M3eButton
-                      type="button"
-                      variant="text"
-                      onClick={() => {
-                        resetSelection();
-                        setRemovePoster(false);
-                      }}
-                    >
-                      {t("Teams.restorePoster")}
-                    </M3eButton>
-                  )}
+                {competition?.poster && (removePoster || preview) && (
+                  <M3eButton
+                    type="button"
+                    variant="text"
+                    onClick={() => {
+                      resetSelection();
+                      setRemovePoster(false);
+                    }}
+                  >
+                    {t("Teams.restorePoster")}
+                  </M3eButton>
+                )}
               </div>
             )}
           </div>

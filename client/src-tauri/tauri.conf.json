@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ahnu-ccc",
+  "productName": "竞友汇",
   "version": "0.1.0",
   "identifier": "top.florance.ahnu-ccc",
   "build": {
@@ -12,7 +12,8 @@
   "app": {
     "windows": [
       {
-        "title": "ahnu-ccc",
+        "title": "竞友汇",
+        "decorations": false,
         "width": 800,
         "height": 600
       }
@@ -30,6 +31,12 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "wix": {
+        "language": "zh-CN",
+        "upgradeCode": "eb860dc5-83bf-5e1f-bb0a-f93f9d2c8a6a"
+      }
+    }
   }
 }

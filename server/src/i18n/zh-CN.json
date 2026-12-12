@@ -34,9 +34,15 @@
     "userMissing": "用户不存在",
     "messageMissing": "消息不存在",
     "avatarRequired": "请选择头像文件",
-    "posterType": "海报仅支持 PNG、JPEG 或 WebP",
+    "imagePixels": "图片不能超过 5000 万像素，请先缩小图片。",
+    "posterType": "请选择可正常读取的 PNG、JPEG 或 WebP 海报",
     "posterTooLarge": "海报大小不能超过 5 MB",
-    "avatarType": "头像仅支持 PNG、JPEG 或 WebP",
+    "portfolioSection": "请选择个人成果或个人履历栏目",
+    "portfolioFileRequired": "请选择图片",
+    "portfolioType": "图片仅支持 PNG、JPEG 或 WebP",
+    "portfolioTooLarge": "每张图片不能超过 5 MB",
+    "portfolioLimit": "每个栏目最多上传 6 张图片",
+    "avatarType": "请选择可正常读取的 PNG、JPEG 或 WebP 头像",
     "avatarTooLarge": "头像大小不能超过 2 MB",
     "recordMissing": "记录不存在",
     "conflict": "数据已变化，请刷新后重试",
@@ -61,7 +67,7 @@
     "skills": "请至少选择或补充一项擅长技能"
   },
   "docs": {
-    "title": "校园比赛角 Demo",
+    "title": "竞友汇 Demo",
     "description": "赛事、队伍招募、入队审核与站内消息服务",
     "account": "账号",
     "users": "用户",
@@ -73,6 +79,18 @@
     "upload": "上传"
   },
   "notifications": {
+    "admissionReview": {
+      "title": "有新的入驻申请",
+      "content": "请前往管理页审核入驻申请。"
+    },
+    "competitionReview": {
+      "title": "有赛事待审核",
+      "content": "「{{name}}」已提交，请前往管理页审核。"
+    },
+    "recruitReview": {
+      "title": "有招募待审核",
+      "content": "「{{name}}」的招募已提交，请前往管理页审核。"
+    },
     "followRecruit": {
       "title": "关注的赛事有队伍招募",
       "content": "「{{competition}}」的「{{team}}」正在招募队员。"

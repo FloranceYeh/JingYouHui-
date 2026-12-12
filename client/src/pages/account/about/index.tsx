@@ -8,9 +8,11 @@ export function AppInfoPage() {
       <PageTitle title={t("AppInfo.title")} />
       <Panel className="detail-card" variant="filled">
         <div className="flex flex-col items-center gap-3 py-4 text-center sm:py-6">
-          <div className="bg-primary-container text-on-primary-container grid size-16 place-items-center rounded-[20px] [--m3e-icon-size:32px]">
-            <Icon name="diversity_3" />
-          </div>
+          <img
+            className="size-16"
+            src={import.meta.env.BASE_URL + "app-icon.png"}
+            alt=""
+          />
           <h2 className="selectable-text text-xl font-semibold sm:text-2xl">
             {t("App.brand")}
           </h2>

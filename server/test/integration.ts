@@ -1,18 +1,21 @@
 import "dotenv/config";
 import { checkCardComments } from "./card-comments";
 import { checkProfilePortfolio } from "./profile-portfolio";
+import { checkProfileContacts } from "./profile-contacts";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
+import sharp from "sharp";
 import { checkCompetitionFollows } from "./competition-follows";
+import { checkPortfolioImages } from "./portfolio-images";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
 const createdUsers: number[] = [];
 const createdEvents: number[] = [];
-const createdPosters: string[] = [];
+const createdImages: string[] = [];
 const createdAdmissions: number[] = [];
 const suffix = String(Date.now());
 const password = "Test@12345";
@@ -241,6 +244,12 @@ async function run() {
     403,
   );
   assert.equal((await request("/teams/my")).status, 401);
+  await checkPortfolioImages(
+    origin,
+    applicant.user.id,
+    applicant.token,
+    leader.token,
+  );
   const invalidProfile = await request(
     "/users/profile",
     applicant.token,
@@ -256,6 +265,12 @@ async function run() {
   assert.equal(invalidProfile.status, 400);
   assert.equal(invalidProfile.data.code, "validation.invalid");
   assert.equal(invalidProfile.data.issues[0].code, "validation.grade");
+  await checkProfileContacts(
+    request,
+    applicant.token,
+    applicant.user.id,
+    admin.token,
+  );
   const oversizedAvatar = new FormData();
   oversizedAvatar.append(
     "file",
@@ -271,6 +286,40 @@ async function run() {
   });
   assert.equal(uploadResponse.status, 413);
   assert.equal((await uploadResponse.json()).code, "errors.avatarTooLarge");
+  const picture = sharp({
+    create: { width: 800, height: 400, channels: 3, background: "green" },
+  });
+  const jpeg = await picture.clone().withMetadata().jpeg().toBuffer();
+  const uploadAvatar = (blob: Blob) => {
+    const form = new FormData();
+    form.set("file", blob, "avatar.jpg");
+    return fetch(origin + "/uploads/avatar", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + applicant.token },
+      body: form,
+    });
+  };
+  const badAvatar = await uploadAvatar(
+    new Blob([jpeg.subarray(0, 32)], { type: "image/jpeg" }),
+  );
+  assert.equal(badAvatar.status, 400);
+  assert.equal((await badAvatar.json()).code, "errors.avatarType");
+  const avatarResponse = await uploadAvatar(
+    new Blob([new Uint8Array(jpeg)], { type: "application/octet-stream" }),
+  );
+  assert.equal(avatarResponse.status, 201);
+  const { avatar } = await avatarResponse.json();
+  createdImages.push(basename(avatar));
+  const avatarImage = await fetch(new URL(avatar, origin));
+  assert.equal(avatarImage.headers.get("content-type"), "image/webp");
+  const avatarMeta = await sharp(
+    Buffer.from(await avatarImage.arrayBuffer()),
+  ).metadata();
+  assert.deepEqual(
+    [avatarMeta.format, avatarMeta.width, avatarMeta.height],
+    ["webp", 512, 256],
+  );
+  assert.equal(avatarMeta.exif, undefined);
   assert.equal(
     (
       await request("/auth/register", undefined, "POST", {
@@ -311,8 +360,14 @@ async function run() {
       body: form,
     });
   };
+  const png = new Uint8Array(await picture.clone().png().toBuffer());
   for (const [blob, status, code] of [
     [new Blob(["text"], { type: "image/png" }), 400, "errors.posterType"],
+    [
+      new Blob([png.subarray(0, 40)], { type: "image/png" }),
+      400,
+      "errors.posterType",
+    ],
     [
       new Blob([new Uint8Array(5 * 1024 * 1024 + 1)]),
       413,
@@ -324,16 +379,15 @@ async function run() {
     assert.equal(rejected.status, status, JSON.stringify(error));
     assert.equal(error.code, code);
   }
-  const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Nt8AAAAASUVORK5CYII=",
-    "base64",
+  const trailer = "integration-test-trailing-data";
+  const uploaded = await submitPoster(
+    new Blob([png, trailer], { type: "image/png" }),
   );
-  const uploaded = await submitPoster(new Blob([png], { type: "image/png" }));
   assert.equal(uploaded.status, 201);
   const event = await uploaded.json();
   createdEvents.push(event.id);
-  assert.match(event.poster, /^\/uploads\/[\da-f-]+\.png$/);
-  createdPosters.push(basename(event.poster));
+  createdImages.push(basename(event.poster));
+  assert.match(event.poster, /^\/uploads\/[\da-f-]+\.webp$/);
   const reviewQueue = await ok(
     "/admin/competitions?status=PENDING&keyword=" + suffix,
     admin.token,
@@ -344,8 +398,14 @@ async function run() {
     event.poster,
   );
   const image = await fetch(new URL(event.poster, origin));
-  assert.equal(image.headers.get("content-type"), "image/png");
-  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+  assert.equal(image.headers.get("content-type"), "image/webp");
+  const posterBytes = Buffer.from(await image.arrayBuffer());
+  assert.equal(posterBytes.includes(trailer), false);
+  const posterMeta = await sharp(posterBytes).metadata();
+  assert.deepEqual(
+    [posterMeta.format, posterMeta.width, posterMeta.height],
+    ["webp", 800, 400],
+  );
   assert.equal((await request("/competitions/" + event.id)).status, 404);
   assert.equal(
     (
@@ -780,7 +840,7 @@ async function run() {
       body: form,
     });
   };
-  const validPoster = new Blob([png], { type: "image/png" });
+  const validPoster = new Blob([posterBytes], { type: "image/webp" });
   assert.equal((await editPoster(applicant.token, validPoster)).status, 403);
   assert.equal((await editPoster(otherAdmin.token, validPoster)).status, 404);
   assert.equal(
@@ -803,7 +863,7 @@ async function run() {
   assert.equal(replaced.status, 200);
   const replacement = (await replaced.json()).poster;
   assert.notEqual(replacement, event.poster);
-  createdPosters.push(basename(replacement));
+  createdImages.push(basename(replacement));
   assert.equal((await fetch(new URL(event.poster, origin))).status, 404);
   assert.equal((await fetch(new URL(replacement, origin))).status, 200);
   assert.equal((await ok("/competitions/" + event.id)).poster, replacement);
@@ -824,7 +884,7 @@ async function run() {
     plainEvent.id,
   );
   assert.equal(added.status, 200);
-  createdPosters.push(basename((await added.json()).poster));
+  createdImages.push(basename((await added.json()).poster));
   const { competitionId: _competitionId, ...teamEdit } = teamData(
     event.id,
     "Updated by admin",
@@ -1181,8 +1241,8 @@ async function cleanup() {
     db.competition.deleteMany({ where: { id: { in: createdEvents } } }),
     db.user.deleteMany({ where: { id: { in: createdUsers } } }),
   ]);
-  for (const poster of createdPosters)
-    await rm(join("uploads", poster), { force: true });
+  for (const image of createdImages)
+    await rm(join("uploads", image), { force: true });
 }
 run()
   .catch((error) => {

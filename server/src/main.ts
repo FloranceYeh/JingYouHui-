@@ -43,14 +43,18 @@ class ErrorFilter implements ExceptionFilter {
         typeof body === "string"
           ? { message: body }
           : (body as { message?: string; [key: string]: unknown });
+      const requestPath: string = host
+        .switchToHttp()
+        .getRequest()
+        .originalUrl.split("?")[0];
       const fallbackCodes: Record<number, string> = {
         400: "validation.invalid",
         401: "errors.loginRequired",
         403: "errors.adminRequired",
         404: "errors.recordMissing",
-        413:
-          host.switchToHttp().getRequest().route?.path?.replace(/\/$/, "") ===
-          "/api/uploads/avatar"
+        413: requestPath.startsWith("/api/users/profile/images/")
+          ? "errors.portfolioTooLarge"
+          : requestPath.replace(/\/$/, "") === "/api/uploads/avatar"
             ? "errors.avatarTooLarge"
             : "errors.posterTooLarge",
       };
@@ -144,7 +148,10 @@ async function bootstrap() {
     SwaggerModule.createDocument(app, config),
   );
   app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3000), "127.0.0.1");
+  await app.listen(
+    Number(process.env.PORT ?? 3000),
+    process.env.HOST ?? "127.0.0.1",
+  );
 }
 
 bootstrap().catch((error) => {

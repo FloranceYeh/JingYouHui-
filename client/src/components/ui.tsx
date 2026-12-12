@@ -283,18 +283,28 @@ export const PageTitleTarget = createContext<HTMLDivElement | null>(null);
 export function PageTitle({
   title,
   selectable = false,
+  actions,
 }: {
   title: string;
   selectable?: boolean;
+  actions?: ReactNode;
 }) {
   const target = useContext(PageTitleTarget);
   if (!target) return null;
 
   return createPortal(
-    <div className={`topbar-heading${selectable ? " selectable-text" : ""}`}>
+    <div
+      data-tauri-drag-region={selectable ? "false" : undefined}
+      className={`topbar-heading${selectable ? " selectable-text" : ""}${actions ? " flex items-center justify-between gap-2" : ""}`}
+    >
       <h1 className="text-base font-semibold leading-tight sm:text-xl">
         {title}
       </h1>
+      {actions && (
+        <div data-tauri-drag-region="false" className="shrink-0">
+          {actions}
+        </div>
+      )}
     </div>,
     target,
   );

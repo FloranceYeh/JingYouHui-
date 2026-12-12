@@ -1,11 +1,11 @@
-# 校园比赛角 Demo（仅第一阶段）
+# 竞友汇 Demo（仅第一阶段）
 
 游客先选择学校再浏览公开数据。注册和登录使用学校与学号。学生与校内管理员使用本校数据，超级管理员通过请求头 `X-School-Id` 选择要管理的学校。学校目录由 `GET /api/schools` 提供。
 
 > 目标：用**最小可用产品（MVP）**跑通「赛事库 + 组队招募 + 申请审核」核心链路。
 > Demo 保留[总体设计](./framework_design.md)中的第一阶段核心页面和业务规则，采用本地账号密码登录与消息轮询。
 
-前端位于 `client/`，采用 React 19、M3E 2.13.8、Tailwind CSS 4 和 React Router 7。服务端位于 `server/`，采用 NestJS 11、Prisma 6 和 MySQL 8。根目录使用 pnpm workspace 统一安装、启动和构建，Git 仓库位于根目录。启动命令与演示账号见[项目说明](../README.md)、[前端说明](../client/README.md)和[服务端说明](../server/README.md)。
+前端位于 `client/`，采用 React 19、M3E 2.13.10、Tailwind CSS 4 和 React Router 7。服务端位于 `server/`，采用 NestJS 11、Prisma 6 和 MySQL 8。根目录使用 pnpm workspace 统一安装、启动和构建，Git 仓库位于根目录。启动命令与演示账号见[项目说明](../README.md)、[前端说明](../client/README.md)和[服务端说明](../server/README.md)。
 
 前后端文案均放在各自 `src/i18n/zh-CN.json`，演示数据放在 `server/src/i18n/seed.zh-CN.json`。动态句子使用翻译键及参数插值。接口错误携带稳定的 `code`，通知保存模板键、参数与创建时文案。目前提供简体中文资源。
 
@@ -21,9 +21,9 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 | 用户     | 入站申请审核、登录、个人信息、技能标签、学生与管理员角色、停用与恢复 | —                            |
 | 赛事     | 提交赛事、审核、列表、详情、检索、编辑资料                           | 通用附件上传                 |
 | 队伍     | 创建队伍、提交招募审核、申请、审核、退出、解散                       | 队伍公告、邀请入队、队长转让 |
-| 消息     | 消息列表（轮询）、未读标记                                           | WebSocket实时推送            |
+| 消息     | 站内收件箱（轮询）、已读与删除、Tauri 系统通知                       | WebSocket 实时推送           |
 | 管理后台 | 本校用户和队伍管理、入站申请审核、赛事审核、招募审核与下架           | 举报管理、标签管理、数据统计 |
-| 通用     | 文件上传（头像）                                                     | 证书/作品截图上传            |
+| 通用     | 头像与赛事海报上传                                                   | 证书/作品截图上传            |
 | 后续阶段 | —                                                                    | 成果榜、分享交流             |
 
 普通学生可以创建队伍，创建者自动成为该队队长。学生可以申请其他队伍，名额与赛事资格按申请目标校验。后端用 `Team.leaderId` 校验队长操作，队长可以处理本队的入队申请。管理员负责入站申请、赛事和招募审核及下架。入站申请通过后，服务端创建 `STUDENT` 账号，超级管理员使用独立账号，在顶栏切换学校后可管理该校全部管理资源，也可代处理入队申请。在用户管理页按入站审核、赛事审核、赛事编辑与海报、招募审核、队伍管理、资料编辑和账号停用恢复七项授权。校内管理员仅能操作获授权的本校资源。
@@ -39,7 +39,7 @@ Demo 使用七天有效的随机 Bearer 会话，数据库仅保存令牌的 SHA
 
 /account                我的首页（头像、昵称、学号与栏目入口）
 /account/login          登录
-/account/register       校园比赛角入站申请
+/account/register       竞友汇入站申请
 /account/profile        个人信息
 /account/settings       账号设置
 /account/applications   我的申请
@@ -141,6 +141,7 @@ client/src/
 ### 栏目切换与返回
 
 - 「我的」首页显示头像、昵称和学号，下方的分段动作列表通往个人资料、我的队伍、我的关注、我的申请、账号设置和应用信息。管理首页在列表上方显示待审数量，点击数量可进入对应的待审列表。
+- 赛事、队伍、用户详情的顶栏分别显示「赛事信息」「队伍信息」「用户信息」。名称显示在详情卡片中。
 - 子页顶栏最左侧的返回按钮优先回到上一条站内历史。直接打开子页时，按路由回到相应上级。已登录用户在五个主入口间切换会替换当前历史记录。
 - 超级管理员可在顶栏学校菜单查看当前学校。关注赛事、保存资料等写请求进行时仍可打开菜单，其他学校选项在请求完成后恢复可选。从赛事编辑页切校，会返回目标学校的赛事管理列表。
 
@@ -148,7 +149,7 @@ client/src/
 
 ## 三、Demo版数据库（Prisma，精简表）
 
-示例采用 Prisma 6 和 MySQL 8。技能与专业列表使用 JSON 字段，接口将其校验为去重的字符串数组，并按完整标签值筛选。
+字段与约束见 [Prisma Schema](../server/prisma/schema.prisma)。示例采用 Prisma 6 和 MySQL 8。技能与专业列表使用 JSON 字段，接口将其校验为去重的字符串数组，并按完整标签值筛选。
 
 ```prisma
 generator client {
@@ -180,10 +181,16 @@ model User {
   grade     String
   avatar    String?
   skillTags Json?    // 技能标签数组
+  achievements String? @db.Text
+  experience   String? @db.Text
+  permissions  Json?
+  disabled     Boolean @default(false)
+  sharedDemo   Boolean @default(false)
   role      Role     @default(STUDENT)
   createdAt DateTime @default(now())
 
   submittedCompetitions Competition[]
+  competitionFollows CompetitionFollow[]
   ledTeams     Team[]
   applications Application[]
   teamMembers  TeamMember[]
@@ -206,6 +213,7 @@ model Session {
 enum Role {
   STUDENT
   ADMIN
+  SUPER_ADMIN
 }
 
 model AdmissionApplication {
@@ -248,6 +256,7 @@ model Competition {
   signEnd      DateTime // 报名截止
   contestStart DateTime
   description  String   @db.Text
+  poster       String?
   status       AuditStatus @default(PENDING)
   rejectReason String?
   submitterId  Int
@@ -255,6 +264,19 @@ model Competition {
   createdAt    DateTime @default(now())
 
   teams Team[]
+  follows CompetitionFollow[]
+  @@index([schoolId, status, createdAt])
+}
+
+model CompetitionFollow {
+  competitionId Int
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deadlineNotified Boolean @default(false)
+
+  @@id([competitionId, userId])
+  @@index([userId])
 }
 
 enum Level {
@@ -282,6 +304,7 @@ model Team {
   needSkills   Json?    // 技能要求数组
   requireText  String?  @db.Text
   maxMember    Int      @default(5)
+  recruitmentVersion Int @default(0)
   status       TeamStatus @default(OPEN)
   createdAt    DateTime @default(now())
 
@@ -357,12 +380,16 @@ model Message {
   content String @db.Text
   relatedId Int?
   templateKey String?
+  followEventKey String? @db.VarChar(80)
+  schoolId Int? @map("followSchoolId")
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
+  isDeleted Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
+  @@unique([userId, followEventKey])
 }
 
 enum MsgType {
@@ -370,6 +397,7 @@ enum MsgType {
   AUDIT_RESULT
   TEAM_UPDATE
   SYSTEM
+  COMPETITION_FOLLOW
 }
 
 model AuditLog {
@@ -400,7 +428,7 @@ enum AuditDecision {
 
 ### 入站申请
 
-表单标题为“校园比赛角入站申请”，保留学号、姓名和密码，收集学院、年级（入学年份）、专业、擅长技能（多选与补充）、过往竞赛经历（也可填写正在准备的赛事）和核心审核问答“你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？”。技能至少一项，最多20项，每项40字。经历和问答各最多5000字。
+表单标题为“竞友汇入站申请”，保留学号、姓名和密码，收集学院、年级（入学年份）、专业、擅长技能（多选与补充）、过往竞赛经历（也可填写正在准备的赛事）和核心审核问答“你希望在本平台寻找什么样的竞赛队友，以及你可以为团队提供什么？”。技能至少一项，最多20项，每项40字。经历和问答各最多5000字。
 
 申请独立保存在 `AdmissionApplication`，提交后状态为 `PENDING`，返回申请回执。管理员只能处理待审核申请，通过时在同一事务创建学生账号并更新为 `APPROVED`，驳回时设为 `REJECTED` 并填写意见，两种决定均记录 `AuditLog`。事务锁定申请行以避免重复建号。
 
@@ -414,7 +442,7 @@ enum AuditDecision {
 - 仅在招募满足公开条件时提交或接受申请。申请人已有该赛事的队伍时不可申请。队长只能处理自己队伍的待处理申请，拒绝时填写原因。被拒绝或曾获准加入但已退出的学生可在符合条件时更新原记录，清除驳回原因并重新置为 `PENDING`。
 - 退出后，若队伍原为 `FULL` 且赛事已通过审核、报名未截止，可恢复为 `OPEN`。队长通过解散操作将队伍设为 `DISSOLVED` 并释放成员资格，队伍和申请记录保留。报名截止时间应早于或等于比赛开始时间，统一按 UTC 存储。定时任务将已截止赛事下的 `OPEN` 和 `FULL` 队伍改为 `EXPIRED`。公开查询、申请和入队操作直接校验截止时间。
 - 队伍解散或赛事报名截止时，申请列表为尚未处理的记录返回 `endReason`，界面显示「已解散」或「报名截止」。原申请状态和已审核结果保留。报名截止即时生效，队长无法继续接受或拒绝这些申请。
-- 管理员审核赛事和招募时，在同一事务更新状态并写入 `AuditLog`。招募下架时将队伍改为 `CLOSED`。赛事已通过审核且报名未截止时，队长可重新提交被下架的招募，审核通过后按实际人数恢复为 `OPEN` 或 `FULL`。`DISSOLVED` 和 `EXPIRED` 的队伍禁止重新发布招募。
+- 管理员审核赛事和招募时，在同一事务更新状态并写入 `AuditLog`。招募下架时将队伍改为 `CLOSED`。赛事已通过审核且报名未截止时，队长可在队伍管理页通过「保存并提交审核」重新提交被下架的招募，审核通过后按实际人数恢复为 `OPEN` 或 `FULL`。`DISSOLVED` 和 `EXPIRED` 的队伍禁止重新发布招募。
 - 公开主页展示基本资料、技能标签，以及用户选填的个人成果自述和履历。申请人可查看自己的申请，队长和超级管理员可通过队伍申请接口查看该队的申请内容和联系方式。申请、审核结果和队伍变动产生的消息与对应业务变更一并提交。消息按收件人查询和标记，客户端通过轮询获取。
 
 ---
@@ -426,8 +454,11 @@ server/
 ├── src/
 │   ├── main.ts                # 应用模块、错误处理与 Swagger
 │   ├── auth.ts                # 会话、认证与角色校验
-│   ├── controllers.ts         # HTTP 接口与头像上传
+│   ├── controllers.ts         # HTTP 接口与图片上传
+│   ├── bootstrap-admin.ts     # 首次创建超级管理员
+│   ├── seed-demo.ts           # 按学校导入演示账号、赛事与招募
 │   ├── admission.service.ts   # 入站申请、重提和审核事务
+│   ├── competition-follow.ts  # 赛事关注与通知
 │   ├── community.service.ts   # 赛事、队伍、申请、审核与通知事务
 │   ├── validation.ts          # Zod 请求与查询校验
 │   ├── prisma.service.ts
@@ -488,13 +519,16 @@ GET    /api/applications/team/:id     队长或超级管理员查看指定队伍
 PATCH  /api/applications/:id          队长或超级管理员接受或拒绝申请
 
 # 消息
-GET    /api/messages              轮询消息列表
-PATCH  /api/messages/:id/read     标记已读
-GET    /api/messages/unread-count 查询未读数
+GET    /api/messages               分页查询收件箱
+GET    /api/messages/notifications 获取用于系统通知的新未读消息
+GET    /api/messages/unread-count  查询未读数
+PATCH  /api/messages/:id/read      标记单条已读
+PATCH  /api/messages/batch         批量标记已读或删除
+DELETE /api/messages/:id           删除单条消息
 
 ```
 
-头像上传需鉴权，并校验文件大小和图片类型。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。
+头像上传需登录，通过 `multipart/form-data` 的 `file` 字段提交，最大 2 MiB。头像和海报均接受 PNG、JPEG、WebP；服务端检查文件签名，解码首帧并去除原图元数据后保存为 WebP。输入上限为 5000 万像素，头像与海报输出的最长边分别为 512 和 2560 像素。个人中心通过 `/api/auth/me` 获取当前用户资料，响应中排除密码哈希。
 
 个人中心可选填个人成果（`achievements`）和个人履历（`experience`），其中成果标注为本人自述、未经核验；正式成果榜另行核验并取得队伍授权。两项资料在 `PATCH /api/users/profile` 中随基本资料提交。每项最多 5000 字，保留换行，省略字段保留原值，提交空白可清空。已登录本人和选择本校的公开主页访客可读取这两项，未填写时返回 `null`。入站申请的竞赛经历和组队问答仍仅用于审核。
 
@@ -507,6 +541,16 @@ GET    /api/messages/unread-count 查询未读数
 游客先从 `GET /api/schools` 取得学校 ID，访问公开赛事、招募或用户主页时发送 `X-School-Id: 2`。注册和登录在 JSON 请求体传数值型 `schoolId`。登录成功返回 `{ token, user, expiresAt }`，后续请求使用 `Authorization: Bearer <token>`。
 
 学生和校内管理员的请求默认使用账号所属学校，指定其他学校返回 `403 errors.schoolMismatch`。超级管理员可对每次资源请求发送目标学校的 `X-School-Id`，省略时使用账号所属学校。顶栏切换后沿用原会话，`GET /api/auth/me` 仍返回账号本身的 `schoolId`、`role` 和 `permissions`。游客缺少学校或指定无效学校、超级管理员选择不存在的学校时，返回 `400 errors.schoolRequired`。
+
+### 消息与系统通知
+
+入站申请、赛事提交和招募提交产生待审消息，收件人为启用的超级管理员及具有对应权限的本校管理员。队长收到入队申请，申请人收到队长审核结果，赛事提交者和队长分别收到赛事与招募的审核结果。成员变动与赛事关注也会产生消息。消息与对应业务变更在同一事务提交。
+
+收件箱接口按当前收件人与学校筛选。带学校的消息仅在对应学校显示，`schoolId` 为空的消息仍可在该账号的收件箱查看。`GET /api/messages` 接受 `page` 和 `pageSize`，返回 `{ items, total, page, pageSize }`。删除将 `isDeleted` 设为 `true`，并从列表、未读计数和系统通知同步中排除。记录继续保留 `followEventKey`，用于关注事件去重。
+
+`PATCH /api/messages/batch` 接收 `{ "ids": [1, 2], "action": "read" }`，`action` 可为 `read` 或 `delete`，每次接受 1 至 50 个正整数 ID。批量请求仅更新当前收件箱中未删除的记录，返回 `{ "success": true }`。单条标记已读和删除在目标不属于当前收件箱时返回 404。
+
+`GET /api/messages/notifications?since=<毫秒时间戳>` 返回 `{ items, checkedAt }`，其中 `checkedAt` 是本次查询的服务端时间戳。返回范围从 `since` 与过去 24 小时的下限中取较晚者，截止到 `checkedAt`，最多返回 100 条未读且未删除的消息，最新消息在前。省略 `since` 时返回空列表和时间戳，客户端启用系统通知时用它初始化同步起点。[客户端通知行为](../client/README.md#消息与系统通知)
 
 ### 管理接口
 
@@ -546,11 +590,13 @@ Content-Type: application/json
 
 #### 赛事关注
 
-赛事列表和详情的 `isFollowing` 表示当前账号是否关注。点击赛事卡片上的铃铛后，每支正在公开招募的队伍会产生一条站内消息。之后，招募首次公开、重新上架或满员队伍重新开放时，也会通知关注者。关注、审核与名额变更在同一赛事行上串行执行；重复关注或重新提交相同审核不会为同一轮公开招募重复发信。
+赛事列表和详情的 `isFollowing` 表示当前账号是否关注。在赛事详情页点击铃铛关注后，每支正在公开招募的队伍会产生一条站内消息。之后，招募首次公开、重新上架或满员队伍重新开放时，也会通知关注者。关注、审核与名额变更在同一赛事行上串行执行；重复关注或重新提交相同审核不会为同一轮公开招募重复发信。
 
 进入报名前最后 24 小时后，服务端每分钟检查一次，每名关注者对该赛事最多收到一次截止提醒。此期间新关注会立即收到提醒。「我的 → 我的关注」按学校分页列出本人关注的赛事，返回 `{ items, total, page, pageSize }`。公开赛事与赛事列表使用相同的数据结构和卡片，`isFollowing` 为 `true`。停止公开的赛事仅返回 `{ id, name: null }`，仍可用该 ID 取消关注。取消关注保留已有消息，并停止后续提醒。超级管理员在对应学校的收件箱查看该校的关注消息。
 
 #### 提交赛事与编辑海报
+
+提交和后台编辑赛事使用同一表单。报名截止和比赛开始各有一组并排的日期、时间控件，时间为空时选日期会补为本地 `00:00`。头像和海报都在本地选图、裁剪和旋转，确认裁剪后在本地编码为 WebP。头像随即上传，海报随赛事表单提交。头像按正方形裁剪；海报默认自由裁剪，可拖动边角，也可选择原图比例、`16:9`、`9:16`、`4:3`、`3:4` 或输入自定义比例。客户端选取的原图最大为 20 MiB。
 
 `POST /api/competitions` 和 `PATCH /api/admin/competitions/:id` 均要求完整的七项赛事资料：`name`、`organizer`、`level`（`SCHOOL`、`PROVINCE` 或 `NATIONAL`）、`type`、`signEnd`、`contestStart`、`description`。两个时间字段使用带时区的 ISO 8601 字符串，报名截止时间须早于或等于比赛开始时间。新建时，截止时间还须晚于当前时间。
 

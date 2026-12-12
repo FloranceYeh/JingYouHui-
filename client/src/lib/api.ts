@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useAuth } from "./store";
+import nativeApi from "./native-api.json";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,8 +16,9 @@ export const queryClient = new QueryClient({
 export const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
-    (location.protocol === "tauri:" || location.hostname === "tauri.localhost"
-      ? "http://127.0.0.1:3000/api"
+    (location.protocol === "tauri:" ||
+    location.hostname === nativeApi.webviewHost
+      ? nativeApi.defaultUrl
       : "/api"),
   timeout: 15000,
 });
@@ -24,7 +26,7 @@ api.interceptors.request.use((config) => {
   const { token, school, user } = useAuth.getState();
   if (token) config.headers.Authorization = "Bearer " + token;
   if (school && (!token || user?.role === "SUPER_ADMIN"))
-    config.headers["X-School-Id"] = String(school.id);
+    config.headers["X-School-Id"] ??= String(school.id);
   return config;
 });
 api.interceptors.response.use(

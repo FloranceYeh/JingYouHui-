@@ -12,6 +12,7 @@ import { backFallback } from "../lib/backRoute";
 import { isPrimaryRoute } from "../lib/primaryRoutes";
 import type { Account } from "../lib/types";
 import { Go, Icon } from "./ui";
+import { desktopWindow, WindowControls } from "./WindowControls";
 
 function TopBarLink({
   to,
@@ -64,7 +65,10 @@ export function AppTopBar({
   }
 
   return (
-    <header className="app-topbar">
+    <header
+      className="app-topbar"
+      data-tauri-drag-region={desktopWindow ? "deep" : undefined}
+    >
       {showBack ? (
         <M3eIconButton
           className="topbar-leading topbar-back"
@@ -80,14 +84,21 @@ export function AppTopBar({
           replace
           aria-label={t("App.brand")}
         >
-          <Icon name="diversity_3" />
+          <img
+            className="size-8"
+            src={import.meta.env.BASE_URL + "app-icon.png"}
+            alt=""
+          />
         </Link>
       )}
       <div className="topbar-page" ref={titleRef} />
       <p className="topbar-fallback text-base font-semibold sm:text-xl">
         {t("App.brand")}
       </p>
-      <div className="topbar-account flex items-center gap-1 sm:gap-2">
+      <div
+        className="topbar-account flex items-center gap-1 sm:gap-2"
+        data-tauri-drag-region="false"
+      >
         {!user && (
           <TopBarLink to="/schools" icon="school" label={t("School.change")} />
         )}
@@ -102,6 +113,7 @@ export function AppTopBar({
         {!user && (
           <TopBarLink to="/account/login" icon="login" label={t("App.login")} />
         )}
+        {desktopWindow && <WindowControls />}
       </div>
     </header>
   );

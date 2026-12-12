@@ -18,6 +18,7 @@ import {
   publishRecruitment,
 } from "./competition-follow";
 import { t } from "./i18n";
+import { notifyReviewers } from "./review-notifications";
 import {
   ApplicationDecision,
   AuditInput,
@@ -150,7 +151,8 @@ export class CommunityService {
     key: string,
     values: Record<string, string | number>,
     relatedId: number,
-    target: "team" | "application" | "competition" | "recruit",
+    target:
+      "team" | "application" | "competition" | "recruit" | "teamManagement",
   ) {
     await tx.message.createMany({
       data: [...new Set(userIds)].map((userId) => ({
@@ -365,15 +367,23 @@ export class CommunityService {
     data: z.infer<typeof competitionSchema>,
     poster?: string,
   ) {
-    return this.db.competition.create({
-      data: {
-        ...data,
-        poster,
-        signEnd: new Date(data.signEnd),
-        contestStart: new Date(data.contestStart),
-        submitterId: user.id,
-        schoolId,
-      },
+    return this.db.$transaction(async (tx) => {
+      const event = await tx.competition.create({
+        data: {
+          ...data,
+          poster,
+          signEnd: new Date(data.signEnd),
+          contestStart: new Date(data.contestStart),
+          submitterId: user.id,
+          schoolId,
+        },
+      });
+      await notifyReviewers(tx, schoolId, "competitionReview", event.id, {
+        name: event.name,
+        organizer: event.organizer,
+        description: event.description,
+      });
+      return event;
     });
   }
 
@@ -502,7 +512,7 @@ export class CommunityService {
       });
       this.competitionOpen(competition);
       await this.assertNoTeam(tx, data.competitionId, user.id);
-      return tx.team.create({
+      const team = await tx.team.create({
         data: {
           ...data,
           leaderId: user.id,
@@ -512,6 +522,12 @@ export class CommunityService {
         },
         include: teamInclude,
       });
+      await notifyReviewers(tx, schoolId, "recruitReview", team.recruit!.id, {
+        name: team.name,
+        description: team.description ?? "",
+        requireText: team.requireText ?? "",
+      });
+      return team;
     });
   }
 
@@ -558,6 +574,18 @@ export class CommunityService {
         },
         include: teamInclude,
       });
+      if (!admin && team.recruit?.reviewStatus !== "PENDING")
+        await notifyReviewers(
+          tx,
+          schoolId,
+          "recruitReview",
+          updated.recruit!.id,
+          {
+            name: updated.name,
+            description: updated.description ?? "",
+            requireText: updated.requireText ?? "",
+          },
+        );
       if (!this.isPublicTeam(team) && this.isPublicTeam(updated))
         await publishRecruitment(tx, team.competition, id);
       return updated;
@@ -572,7 +600,7 @@ export class CommunityService {
       this.competitionOpen(team.competition);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
         throw new ConflictException("errors.teamEnded");
-      return tx.recruit.upsert({
+      const recruit = await tx.recruit.upsert({
         where: { teamId: id },
         create: { teamId: id },
         update: {
@@ -581,6 +609,13 @@ export class CommunityService {
           reviewedAt: null,
         },
       });
+      if (team.recruit?.reviewStatus !== "PENDING")
+        await notifyReviewers(tx, schoolId, "recruitReview", recruit.id, {
+          name: team.name,
+          description: team.description ?? "",
+          requireText: team.requireText ?? "",
+        });
+      return recruit;
     });
   }
 
@@ -670,9 +705,14 @@ export class CommunityService {
         [team.leaderId],
         "APPLY",
         "notifications.applicationReceived",
-        { name: user.name, team: team.name },
-        application.id,
-        "application",
+        {
+          name: user.name,
+          team: team.name,
+          intro: application.intro,
+          advantage: application.advantage ?? "",
+        },
+        team.id,
+        "teamManagement",
       );
       return application;
     });

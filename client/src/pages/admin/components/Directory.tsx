@@ -30,7 +30,7 @@ export function Directory<T>({
     queryFn: () => get<Page<T>>(path, { page, keyword }),
   });
   return (
-    <div className="grid max-w-4xl gap-4">
+    <div className="mx-auto grid max-w-4xl gap-4">
       <PageTitle title={title} />
       <Field
         type="search"

@@ -14,6 +14,7 @@ import {
   Go,
   Icon,
   Loading,
+  PageTitle,
   Panel,
   Status,
   Tags,
@@ -43,6 +44,7 @@ export function TeamDetailPage() {
     !isMember;
   return (
     <div className="detail-page max-w-6xl">
+      <PageTitle title={t("Teams.teamInfoTitle")} />
       <Panel className="detail-card" variant="filled">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
@@ -50,9 +52,9 @@ export function TeamDetailPage() {
               <Icon name="groups" />
             </div>
             <div className="min-w-0">
-              <h1 className="selectable-text mb-1 text-2xl leading-snug font-semibold wrap-anywhere sm:text-3xl">
+              <h2 className="selectable-text mb-1 text-2xl leading-snug font-semibold wrap-anywhere sm:text-3xl">
                 {team.name}
-              </h1>
+              </h2>
               <Link
                 className="text-primary selectable-text font-semibold underline-offset-4 hover:underline"
                 to={"/events/" + team.competitionId}
