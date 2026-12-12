@@ -1,5 +1,6 @@
 {
   "errors": {
+    "selfLike": "不能给自己点赞",
     "sharedDemo": "共享演示账号仅支持退出当前会话。",
     "currentPassword": "当前密码不正确，请重新输入。",
     "accountDisabled": "账号已停用，请联系本校管理员",

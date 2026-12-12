@@ -31,6 +31,7 @@ import {
   UploadController,
   UsersController,
 } from "./controllers";
+import { HighlightsController } from "./highlights";
 import { PrismaService } from "./prisma.service";
 
 @Catch()
@@ -95,6 +96,7 @@ class ErrorFilter implements ExceptionFilter {
 @Module({
   imports: [ScheduleModule.forRoot()],
   controllers: [
+    HighlightsController,
     SchoolsController,
     AuthController,
     UsersController,

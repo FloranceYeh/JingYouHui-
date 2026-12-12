@@ -3,6 +3,7 @@ import { useAuth } from "./lib/store";
 import { SchoolPage } from "./pages/schools";
 import { MainLayout } from "./layouts/MainLayout";
 import { PageOutlet } from "./layouts/PageOutlet";
+import { HighlightsPage } from "./pages/highlights";
 import { HomePage } from "./pages/home";
 import { accountRoute } from "./pages/account/routes";
 import { adminRoute } from "./pages/admin/routes";
@@ -45,6 +46,7 @@ export function AppRoutes() {
               element: <PageOutlet />,
               children: [
                 { index: true, element: <HomePage /> },
+                { path: "highlights", element: <HighlightsPage /> },
                 eventsRoute,
                 teamsRoute,
                 usersRoute,

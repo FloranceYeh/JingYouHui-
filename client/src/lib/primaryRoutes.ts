@@ -5,6 +5,12 @@ export const primaryDestinations = [
   { path: "/events", label: "App.events", icon: "emoji_events" },
   { path: "/teams", label: "App.teams", icon: "groups" },
   {
+    path: "/highlights",
+    label: "Highlights.title",
+    icon: "leaderboard",
+    desktopOnly: true,
+  },
+  {
     path: "/messages",
     label: "App.messages",
     icon: "notifications",
