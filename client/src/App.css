@@ -135,6 +135,7 @@ html[data-text-size="large"] {
   .selectable-text {
     -webkit-user-select: text;
     user-select: text;
+    -webkit-touch-callout: none;
   }
   input,
   textarea {
@@ -158,7 +159,7 @@ html[data-text-size="large"] {
   .app-shell {
     @apply flex flex-col overflow-hidden lg:grid lg:grid-cols-[240px_minmax(0,1fr)];
     height: 100vh;
-    height: var(--app-viewport-height, 100dvh);
+    height: 100dvh;
     padding-top: env(safe-area-inset-top, 0px);
     padding-right: env(safe-area-inset-right, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -173,9 +174,6 @@ html[data-text-size="large"] {
   .brand small {
     @apply mt-1 block font-medium tracking-[0.15em] text-on-surface-variant;
     font-size: calc(0.625rem * var(--text-scale));
-  }
-  .brand-mark {
-    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary;
   }
   .sidebar m3e-nav-menu {
     @apply shrink-0 overscroll-none;
@@ -281,6 +279,18 @@ html[data-text-size="large"] {
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
       env(safe-area-inset-left, 0px);
     background: var(--md-sys-color-surface-container);
+  }
+  html[data-keyboard-open] .mobile-nav {
+    display: none;
+  }
+  m3e-snackbar {
+    --m3e-snackbar-margin: calc(
+      16px +
+        max(
+          env(safe-area-inset-bottom, 0px),
+          100dvh - var(--visible-bottom, 100dvh)
+        )
+    );
   }
   .mobile-nav m3e-nav-bar {
     @apply w-full overscroll-none;
@@ -407,6 +417,51 @@ html[data-text-size="large"] {
   }
   .message-icon {
     @apply flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container;
+  }
+  .message-swipe {
+    --m3e-swipe-reveal-actions-container-color: var(
+      --md-sys-color-secondary-container
+    );
+    --m3e-swipe-reveal-actions-container-shape: var(
+      --md-sys-shape-corner-value-medium
+    );
+    --m3e-swipe-reveal-actions-padding: 0px;
+    --m3e-swipe-reveal-actions-underlap: var(
+      --md-sys-shape-corner-value-medium
+    );
+    /* Cover both rounded edges and the 8px M3E overshoot. */
+    --m3e-swipe-reveal-leading-actions-underlap: calc(
+      2 * var(--md-sys-shape-corner-value-medium) + 8px
+    );
+
+    > m3e-icon-button {
+      /* The action takes its height from the card at every density. */
+      --md-sys-density-size: 0px;
+      --m3e-icon-button-container-height: 100%;
+      inline-size: 64px;
+    }
+    > m3e-icon-button[slot="leading"] {
+      margin-inline-end: calc(
+        var(--m3e-swipe-reveal-leading-actions-underlap) -
+          var(--m3e-swipe-reveal-actions-underlap)
+      );
+      --m3e-icon-button-start-start-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-end-start-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-start-end-shape: 0px;
+      --m3e-icon-button-end-end-shape: 0px;
+    }
+    > m3e-icon-button[slot="trailing"] {
+      --m3e-icon-button-start-start-shape: 0px;
+      --m3e-icon-button-end-start-shape: 0px;
+      --m3e-icon-button-start-end-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-end-end-shape: var(--m3e-swipe-reveal-actions-underlap);
+    }
   }
   .skip-link {
     @apply fixed z-50 bg-primary p-3 text-on-primary;

@@ -53,9 +53,32 @@ const portfolioText = z
   .max(5000)
   .transform((value) => value || null)
   .optional();
+const contactValue = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/^[^\p{Cc}]+$/u);
+const contactMethod = z.union([
+  z.strictObject({
+    type: z.enum(["phone", "qq", "wechat", "github"]),
+    value: contactValue,
+  }),
+  z.strictObject({
+    type: z.literal("custom"),
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .max(30)
+      .regex(/^[^\p{Cc}]+$/u),
+    value: contactValue,
+  }),
+]);
 export const profileSchema = basicProfileSchema.extend({
   achievements: portfolioText,
   experience: portfolioText,
+  contactMethods: z.array(contactMethod).max(12).optional(),
 });
 export const admissionQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -170,6 +193,13 @@ export const querySchema = z.object({
   skill: z.string().max(40).optional(),
   status: z.enum(["PENDING", "APPROVED", "REJECTED", "OFFLINE"]).optional(),
   reviewStatus: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
+});
+export const notificationQuerySchema = z.object({
+  since: z.coerce.number().int().min(0).optional(),
+});
+export const messageBatchSchema = z.object({
+  ids: z.array(z.number().int().positive().max(2147483647)).min(1).max(50),
+  action: z.enum(["read", "delete"]),
 });
 export type ListQuery = z.infer<typeof querySchema>;
 export type TeamInput = z.infer<typeof teamSchema>;

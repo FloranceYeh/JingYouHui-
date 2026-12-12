@@ -2,6 +2,7 @@ import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { BrowserRouter } from "react-router-dom";
 import type { M3eThemeElement } from "@m3e/web/theme";
+import { TextContextMenu } from "./components/TextContextMenu";
 import { densityScale, useTheme } from "./lib/store";
 import { AppRoutes } from "./routes";
 import "./App.css";
@@ -22,6 +23,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppRoutes />
+      <TextContextMenu />
     </BrowserRouter>
   );
 }

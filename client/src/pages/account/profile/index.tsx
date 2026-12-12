@@ -4,8 +4,10 @@ import { M3eButton } from "@m3e/react/button";
 import { useCommand } from "../../../lib/api";
 import { PortfolioGallery } from "../../../components/PortfolioGallery";
 import { UserAvatar } from "../../../components/UserAvatar";
+import { ImageCropInput } from "../../../components/ImageCropInput";
 import { useAuth } from "../../../lib/store";
 import { ProfileFields, readProfile } from "../../../components/ProfileFields";
+import { ContactFields, readContacts } from "./ContactFields";
 import type { Account } from "../../../lib/types";
 import { ErrorNotice, Field, Go, PageTitle } from "../../../components/ui";
 
@@ -18,7 +20,7 @@ export function ProfilePage() {
   const portfolioLoaded =
     user.achievements !== undefined && user.experience !== undefined;
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <PageTitle title={t("Account.profileTitle")} />
       <div className="mb-7 flex items-center gap-5">
         <UserAvatar user={user} size="large" />
@@ -27,32 +29,24 @@ export function ProfilePage() {
           <p className="muted selectable-text mb-2 mt-1 text-sm">
             {t("Account.studentIdValue", { studentId: user.studentId })}
           </p>
-          <label className="text-primary cursor-pointer text-sm">
-            {upload.isPending
-              ? t("Account.uploading")
-              : t("Account.changeAvatar")}
-            <input
-              className="sr-only"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={upload.isPending}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                const data = new FormData();
-                data.append("file", file);
-                upload.mutate(
-                  { path: "/uploads/avatar", data },
-                  {
-                    onSuccess: ({ avatar }) =>
-                      setUser({ ...useAuth.getState().user!, avatar }),
-                  },
-                );
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <p className="muted mt-1 text-xs">{t("Account.avatarHint")}</p>
+          <ImageCropInput
+            purpose="avatar"
+            label={t(
+              upload.isPending ? "Account.uploading" : "Account.changeAvatar",
+            )}
+            disabled={upload.isPending}
+            onConfirm={(file) => {
+              const data = new FormData();
+              data.append("file", file);
+              upload.mutate(
+                { path: "/uploads/avatar", data },
+                {
+                  onSuccess: ({ avatar }) =>
+                    setUser({ ...useAuth.getState().user!, avatar }),
+                },
+              );
+            }}
+          />
         </div>
       </div>
       <ErrorNotice error={upload.error} />
@@ -68,6 +62,9 @@ export function ProfilePage() {
               method: "PATCH",
               data: {
                 ...readProfile(form),
+                ...(user.contactMethods !== undefined && {
+                  contactMethods: readContacts(form),
+                }),
                 ...(portfolioLoaded && {
                   achievements: form.get("achievements"),
                   experience: form.get("experience"),
@@ -84,6 +81,9 @@ export function ProfilePage() {
         }}
       >
         <ProfileFields user={user} showSchool />
+        {user.contactMethods !== undefined && (
+          <ContactFields key={user.id} contacts={user.contactMethods ?? []} />
+        )}
         {portfolioLoaded && (
           <fieldset className="min-w-0 border-outline-variant border-t pt-4">
             <legend className="pr-3 font-semibold">

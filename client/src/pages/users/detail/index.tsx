@@ -5,6 +5,7 @@ import { useAuth } from "../../../lib/store";
 import { get } from "../../../lib/api";
 import { PortfolioGallery } from "../../../components/PortfolioGallery";
 import { UserAvatar } from "../../../components/UserAvatar";
+import { ContactList } from "./ContactList";
 import type { ProfilePortfolio, PublicUser } from "../../../lib/types";
 import {
   ErrorNotice,
@@ -27,10 +28,7 @@ export function PublicUserPage() {
   const user = result.data;
   return (
     <div className="detail-page max-w-2xl">
-      <PageTitle
-        title={t("Account.publicProfileTitle", { name: user.name })}
-        selectable
-      />
+      <PageTitle title={t("Account.publicProfileTitle")} />
       <Panel className="detail-card" variant="filled">
         <div className="flex items-center gap-4 sm:gap-5">
           <UserAvatar user={user} size="large" />
@@ -59,6 +57,9 @@ export function PublicUserPage() {
           </div>
         </dl>
       </Panel>
+      {!!user.contactMethods?.length && (
+        <ContactList key={user.id} contacts={user.contactMethods} />
+      )}
       <Panel className="detail-card">
         <section>
           <h2 className="detail-heading mb-3 flex items-center gap-2">

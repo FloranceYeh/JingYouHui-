@@ -1,0 +1,10 @@
+{
+  "identifier": "notifications",
+  "description": "Check, request, and send system notifications from the main window",
+  "windows": ["main"],
+  "permissions": [
+    "notification:allow-is-permission-granted",
+    "notification:allow-request-permission",
+    "notification:allow-notify"
+  ]
+}

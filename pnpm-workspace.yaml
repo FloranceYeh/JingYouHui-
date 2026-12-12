@@ -13,3 +13,7 @@ allowBuilds:
   argon2: true
   esbuild: true
   prisma: true
+
+minimumReleaseAgeExclude:
+  - "@m3e/react@2.13.10"
+  - "@m3e/web@2.13.10"

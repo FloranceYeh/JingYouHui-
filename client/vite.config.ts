@@ -18,7 +18,10 @@ export default defineConfig(({ command, mode }) => {
     .filter(Boolean);
 
   return {
+    envPrefix: ["VITE_", "TAURI_ENV_PLATFORM"],
     plugins: [react(), tailwindcss()],
+    // The fallback encoder resolves its WASM files relative to its module URL.
+    optimizeDeps: { exclude: ["@jsquash/webp"] },
     // Android's WebView origin is tauri.localhost even when Vite serves the app.
     define:
       command === "serve" && mobile && !VITE_API_URL

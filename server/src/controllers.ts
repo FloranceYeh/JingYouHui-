@@ -10,6 +10,7 @@ import {
   Inject,
   NotFoundException,
   Param,
+  PayloadTooLargeException,
   ParseIntPipe,
   Patch,
   Post,
@@ -28,6 +29,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
 import { mkdir, open, unlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import sharp from "sharp";
 import {
   Admin,
   AuthRequest,
@@ -57,14 +59,21 @@ import {
   changePasswordSchema,
   profileSchema,
   basicProfileSchema,
+  messageBatchSchema,
+  notificationQuerySchema,
   querySchema,
   registerSchema,
   teamEditSchema,
   teamSchema,
 } from "./validation";
 
+const imageLimits = {
+  avatar: { bytes: 2 * 1024 ** 2, side: 512 },
+  poster: { bytes: 5 * 1024 ** 2, side: 2560 },
+  portfolio: { bytes: 5 * 1024 ** 2, side: 2560 },
+};
 const competitionPosterUpload = FileInterceptor("poster", {
-  limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 8 },
+  limits: { files: 1, fileSize: imageLimits.poster.bytes, fields: 8 },
 });
 
 const portfolioDirectory = join(process.cwd(), "portfolio-uploads");
@@ -72,12 +81,12 @@ const portfolioLimit = 6;
 
 function withUploadedImage<T>(
   file: Express.Multer.File,
-  typeError: string,
+  purpose: keyof typeof imageLimits,
   save: (path: string) => Promise<T>,
 ) {
   return storeImage(
     file,
-    typeError,
+    purpose,
     join(process.cwd(), "uploads"),
     (filename) => save("/uploads/" + filename),
   );
@@ -85,20 +94,42 @@ function withUploadedImage<T>(
 
 async function storeImage<T>(
   file: Express.Multer.File,
-  typeError: string,
+  purpose: keyof typeof imageLimits,
   directory: string,
   save: (filename: string) => Promise<T>,
 ): Promise<T> {
   const { fileTypeFromBuffer } = await import("file-type");
+  const typeError = `errors.${purpose}Type`;
   const type = await fileTypeFromBuffer(file.buffer).catch(() => undefined);
   if (!type || !["image/png", "image/jpeg", "image/webp"].includes(type.mime)) {
     throw new BadRequestException(typeError);
   }
-  const filename = randomUUID() + "." + type.ext;
+  const { bytes, side } = imageLimits[purpose];
+  // Publish only pixels decoded from the first frame. Sharp drops input metadata
+  // by default, and original container bytes never reach the uploads directory.
+  const encoded = await sharp(file.buffer, {
+    limitInputPixels: 50_000_000,
+    failOn: "warning",
+  })
+    .autoOrient()
+    .resize(side, side, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 90 })
+    .timeout({ seconds: 10 })
+    .toBuffer()
+    .catch((error: Error) => {
+      throw new BadRequestException(
+        error.message === "Input image exceeds pixel limit"
+          ? "errors.imagePixels"
+          : typeError,
+      );
+    });
+  if (encoded.length > bytes)
+    throw new PayloadTooLargeException(`errors.${purpose}TooLarge`);
+  const filename = randomUUID() + ".webp";
   const destination = join(directory, filename);
   await mkdir(directory, { recursive: true });
   try {
-    await writeFile(destination, file.buffer);
+    await writeFile(destination, encoded);
     return await save(filename);
   } catch (error) {
     await unlink(destination).catch((cleanupError: NodeJS.ErrnoException) => {
@@ -173,7 +204,7 @@ export class UsersController {
   @Post("profile/images/:section")
   @UseInterceptors(
     FileInterceptor("file", {
-      limits: { files: 1, fields: 0, fileSize: 5 * 1024 * 1024 },
+      limits: { files: 1, fields: 0, fileSize: imageLimits.portfolio.bytes },
     }),
   )
   async addImage(
@@ -187,7 +218,7 @@ export class UsersController {
     const userId = req.user!.id;
     return storeImage(
       file,
-      "errors.portfolioFileType",
+      "portfolio",
       portfolioDirectory,
       (filename) =>
         this.db.$transaction(async (tx) => {
@@ -310,9 +341,7 @@ export class CompetitionsController {
     const data = parse(competitionSchema, body);
     const save = (path?: string) =>
       this.community.createCompetition(req.user!, req.schoolId, data, path);
-    return poster
-      ? withUploadedImage(poster, "errors.posterType", save)
-      : save();
+    return poster ? withUploadedImage(poster, "poster", save) : save();
   }
   @SchoolPublic()
   @Get(":id/teams")
@@ -428,13 +457,13 @@ export class MessagesController {
   private inbox(req: AuthRequest) {
     return {
       userId: req.user!.id,
-      OR: [{ followSchoolId: null }, { followSchoolId: req.schoolId }],
+      OR: [{ schoolId: null }, { schoolId: req.schoolId }],
     };
   }
   @Get()
   async list(@Req() req: AuthRequest, @Query() query: unknown) {
     const { page, pageSize } = parse(querySchema, query);
-    const where = this.inbox(req);
+    const where = { ...this.inbox(req), isDeleted: false };
     const [items, total] = await this.db.$transaction([
       this.db.message.findMany({
         where,
@@ -446,19 +475,62 @@ export class MessagesController {
     ]);
     return { items, total, page, pageSize };
   }
+  @Get("notifications")
+  async notifications(@Req() req: AuthRequest, @Query() query: unknown) {
+    const { since } = parse(notificationQuerySchema, query);
+    const checkedAt = Date.now();
+    if (since === undefined || since >= checkedAt)
+      return { items: [], checkedAt };
+    const items = await this.db.message.findMany({
+      where: {
+        ...this.inbox(req),
+        isRead: false,
+        isDeleted: false,
+        createdAt: {
+          gte: new Date(Math.max(since, checkedAt - 86400000)),
+          lte: new Date(checkedAt),
+        },
+      },
+      take: 100,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    return { items, checkedAt };
+  }
   @Get("unread-count")
   async unread(@Req() req: AuthRequest) {
     return {
       count: await this.db.message.count({
-        where: { ...this.inbox(req), isRead: false },
+        where: { ...this.inbox(req), isRead: false, isDeleted: false },
       }),
     };
   }
+
+  @Patch("batch")
+  async batch(@Req() req: AuthRequest, @Body() body: unknown) {
+    const { ids, action } = parse(messageBatchSchema, body);
+    await this.db.message.updateMany({
+      where: { id: { in: ids }, ...this.inbox(req), isDeleted: false },
+      data: action === "read" ? { isRead: true } : { isDeleted: true },
+    });
+    return { success: true };
+  }
+
   @Patch(":id/read")
   async read(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const result = await this.db.message.updateMany({
-      where: { id, ...this.inbox(req) },
+      where: { id, ...this.inbox(req), isDeleted: false },
       data: { isRead: true },
+    });
+    if (!result.count) throw new NotFoundException("errors.messageMissing");
+    return { success: true };
+  }
+
+  @Delete(":id")
+  async remove(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
+    // Preserve followEventKey so the same event cannot recreate the message.
+    const result = await this.db.message.updateMany({
+      where: { id, ...this.inbox(req) },
+      data: { isDeleted: true },
     });
     if (!result.count) throw new NotFoundException("errors.messageMissing");
     return { success: true };
@@ -580,7 +652,7 @@ export class AdminController {
     const save = (poster?: string | null) =>
       this.community.editCompetition(id, req.schoolId, data, poster);
     const { event, replacedPoster } = file
-      ? await withUploadedImage(file, "errors.posterType", save)
+      ? await withUploadedImage(file, "poster", save)
       : await save(removePoster ? null : undefined);
     // Demo images are shared seed assets; only remove files allocated by this uploader.
     if (
@@ -670,7 +742,7 @@ export class UploadController {
   @Post("avatar")
   @UseInterceptors(
     FileInterceptor("file", {
-      limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+      limits: { fileSize: imageLimits.avatar.bytes, files: 1 },
     }),
   )
   async avatar(
@@ -678,7 +750,7 @@ export class UploadController {
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException("errors.avatarRequired");
-    return withUploadedImage(file, "errors.avatarType", async (avatar) => {
+    return withUploadedImage(file, "avatar", async (avatar) => {
       await this.db.user.update({
         where: { id: req.user!.id },
         data: { avatar },

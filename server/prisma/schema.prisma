@@ -27,6 +27,7 @@ model User {
   grade     String
   avatar    String?
   skillTags Json?    // 技能标签数组
+  contactMethods Json?    // 个人主动公开的联系方式
   achievements String? @db.Text
   experience   String? @db.Text
   portfolioImages PortfolioImage[]
@@ -233,10 +234,11 @@ model Message {
   relatedId Int?
   templateKey String?
   followEventKey String? @db.VarChar(80)
-  followSchoolId Int?
+  schoolId Int? @map("followSchoolId")
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
+  isDeleted Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
