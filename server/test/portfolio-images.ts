@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import sharp from "sharp";
 
 export async function checkPortfolioImages(
   origin: string,
@@ -54,10 +55,11 @@ export async function checkPortfolioImages(
       new Blob([new Uint8Array(webp)], { type: "image/webp" }),
     );
     assert.equal(second.status, 201);
-    const jpeg = Buffer.from(
-      "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP7//2Q==",
-      "base64",
-    );
+    const jpeg = await sharp({
+      create: { width: 24, height: 12, channels: 3, background: "#345678" },
+    })
+      .jpeg()
+      .toBuffer();
     const third = await upload(
       "experience",
       new Blob([jpeg], { type: "image/jpeg" }),
@@ -75,16 +77,22 @@ export async function checkPortfolioImages(
       await fetch(origin + "/auth/me", { headers: bearer(ownerToken) })
     ).json();
     assert.deepEqual(me.portfolioImages, metadata.portfolioImages);
-    for (const [item, bytes, mime] of [
-      [first, png, "image/png"],
-      [second, webp, "image/webp"],
-      [third, jpeg, "image/jpeg"],
+    for (const [item, bytes] of [
+      [first, png],
+      [second, webp],
+      [third, jpeg],
     ] as const) {
       const url = profile + "/images/" + item.data.id;
       const result = await fetch(url, { headers: school });
       assert.equal(result.status, 200);
-      assert.equal(result.headers.get("content-type"), mime);
-      assert.deepEqual(Buffer.from(await result.arrayBuffer()), bytes);
+      assert.equal(result.headers.get("content-type"), "image/webp");
+      const encoded = await sharp(
+        Buffer.from(await result.arrayBuffer()),
+      ).metadata();
+      const input = await sharp(bytes).metadata();
+      assert.equal(encoded.format, "webp");
+      assert.equal(encoded.width, input.width);
+      assert.equal(encoded.height, input.height);
       assert.equal((await fetch(url)).status, 400);
       assert.equal(
         (await fetch(url, { headers: { "X-School-Id": "2" } })).status,
