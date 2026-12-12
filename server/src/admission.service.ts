@@ -11,6 +11,7 @@ import * as argon2 from "argon2";
 import type { z } from "zod";
 import { PrismaService } from "./prisma.service";
 import type { Account } from "./auth";
+import { notifyReviewers } from "./review-notifications";
 import {
   admissionAuditSchema,
   admissionQuerySchema,
@@ -81,6 +82,13 @@ export class AdmissionService {
         });
         if (!result.count)
           throw new ConflictException("errors.admissionProcessed");
+        await notifyReviewers(
+          tx,
+          profile.schoolId,
+          "admissionReview",
+          existing.id,
+          { name: profile.name, teamworkAnswer: profile.teamworkAnswer },
+        );
         return tx.admissionApplication.findUniqueOrThrow({
           where: { id: existing.id },
           select: receiptSelect,
@@ -88,9 +96,19 @@ export class AdmissionService {
       });
     }
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
-    return this.db.admissionApplication.create({
-      data: { ...profile, passwordHash },
-      select: receiptSelect,
+    return this.db.$transaction(async (tx) => {
+      const application = await tx.admissionApplication.create({
+        data: { ...profile, passwordHash },
+        select: receiptSelect,
+      });
+      await notifyReviewers(
+        tx,
+        profile.schoolId,
+        "admissionReview",
+        application.id,
+        { name: profile.name, teamworkAnswer: profile.teamworkAnswer },
+      );
+      return application;
     });
   }
 

@@ -142,6 +142,9 @@ export async function seedDemo(
               },
             },
           });
+          await tx.competitionActivity.create({
+            data: { competitionId: event.id, userId: leaderId, kind: "JOIN" },
+          });
         }
         if (sampleCompetitionId)
           await seedExchangeRooms(tx, schoolId, users, sampleCompetitionId);

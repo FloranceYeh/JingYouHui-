@@ -9,7 +9,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "test:integration": "tsx test/integration.ts && tsx test/exchange-media-cleanup.ts && tsx test/exchange-seed.ts"
+    "test:integration": "tsx test/integration.ts && tsx test/highlights.ts && tsx test/exchange-media-cleanup.ts && tsx test/exchange-seed.ts",
+    "test:highlights": "tsx test/highlights.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

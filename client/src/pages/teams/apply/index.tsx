@@ -17,7 +17,7 @@ export function TeamApplyPage() {
   if (team.isPending) return <Loading />;
   if (!team.data) return <ErrorNotice error={team.error} />;
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <PageTitle title={t("Teams.applyTitle", { name: team.data.name })} />
       <form
         className="grid gap-5"

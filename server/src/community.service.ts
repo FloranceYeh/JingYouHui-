@@ -18,6 +18,7 @@ import {
   publishRecruitment,
 } from "./competition-follow";
 import { t } from "./i18n";
+import { notifyReviewers } from "./review-notifications";
 import {
   ApplicationDecision,
   AuditInput,
@@ -49,6 +50,17 @@ function applicationEndReason(
   if (team.status === "EXPIRED" || team.competition.signEnd <= now)
     return "EXPIRED";
   return null;
+}
+
+type CommentTarget = "competition" | "team";
+const commentPageSize = 10;
+
+function publicTeamWhere(schoolId: number) {
+  return {
+    competition: { schoolId, status: "APPROVED", signEnd: { gt: new Date() } },
+    recruit: { reviewStatus: "APPROVED" },
+    status: "OPEN",
+  } satisfies Prisma.TeamWhereInput;
 }
 
 function pageOptions(query: ListQuery) {
@@ -139,7 +151,8 @@ export class CommunityService {
     key: string,
     values: Record<string, string | number>,
     relatedId: number,
-    target: "team" | "application" | "competition" | "recruit",
+    target:
+      "team" | "application" | "competition" | "recruit" | "teamManagement",
   ) {
     await tx.message.createMany({
       data: [...new Set(userIds)].map((userId) => ({
@@ -152,6 +165,102 @@ export class CommunityService {
         templateParams: values,
         targetType: target,
       })),
+    });
+  }
+
+  async comments(
+    target: CommentTarget,
+    id: number,
+    schoolId: number,
+    before?: number,
+  ) {
+    const select = {
+      comments: {
+        where: { id: before ? { lt: before } : undefined },
+        orderBy: { id: "desc" as const },
+        take: commentPageSize + 1,
+        select: {
+          id: true,
+          body: true,
+          createdAt: true,
+          author: { select: { id: true, name: true, avatar: true } },
+        },
+      },
+    };
+    const parent =
+      target === "competition"
+        ? await this.db.competition.findUnique({
+            where: { id, schoolId, status: "APPROVED" },
+            select,
+          })
+        : await this.db.team.findUnique({
+            where: { id, ...publicTeamWhere(schoolId) },
+            select,
+          });
+    if (!parent) throw new NotFoundException("errors.recordMissing");
+    const items = parent.comments.slice(0, commentPageSize);
+    return {
+      items,
+      nextBefore:
+        parent.comments.length > commentPageSize
+          ? items[commentPageSize - 1].id
+          : null,
+    };
+  }
+
+  async deleteComment(
+    target: CommentTarget,
+    id: number,
+    schoolId: number,
+    authorId: number,
+    commentId: number,
+  ) {
+    const where = { id: commentId, authorId };
+    const result =
+      target === "competition"
+        ? await this.db.competitionComment.deleteMany({
+            where: {
+              ...where,
+              competitionId: id,
+              competition: { schoolId, status: "APPROVED" },
+            },
+          })
+        : await this.db.teamComment.deleteMany({
+            where: { ...where, teamId: id, team: publicTeamWhere(schoolId) },
+          });
+    if (!result.count) throw new NotFoundException("errors.recordMissing");
+    return { success: true };
+  }
+
+  async addComment(
+    target: CommentTarget,
+    id: number,
+    schoolId: number,
+    authorId: number,
+    body: string,
+  ) {
+    const competitionId =
+      target === "competition" ? id : await this.competitionForTeam(id);
+    // Moderation and roster changes acquire the same competition lock.
+    return this.inCompetition(competitionId, async (tx) => {
+      const create = { body, author: { connect: { id: authorId } } };
+      if (target === "competition") {
+        await tx.competition.update({
+          where: { id, schoolId, status: "APPROVED" },
+          data: { comments: { create } },
+          select: { id: true },
+        });
+        await tx.competitionActivity.create({
+          data: { competitionId: id, userId: authorId, kind: "DISCUSSION" },
+        });
+      } else {
+        await tx.team.update({
+          where: { id, ...publicTeamWhere(schoolId) },
+          data: { comments: { create } },
+          select: { id: true },
+        });
+      }
+      return { success: true };
     });
   }
 
@@ -245,6 +354,9 @@ export class CommunityService {
           skipDuplicates: true,
         });
         if (added.count) {
+          await tx.competitionActivity.create({
+            data: { ...where, kind: "FOLLOW" },
+          });
           await notifyCurrentRecruitments(tx, event, userId);
           await notifyDeadline(tx, event, userId);
         }
@@ -261,15 +373,23 @@ export class CommunityService {
     data: z.infer<typeof competitionSchema>,
     poster?: string,
   ) {
-    return this.db.competition.create({
-      data: {
-        ...data,
-        poster,
-        signEnd: new Date(data.signEnd),
-        contestStart: new Date(data.contestStart),
-        submitterId: user.id,
-        schoolId,
-      },
+    return this.db.$transaction(async (tx) => {
+      const event = await tx.competition.create({
+        data: {
+          ...data,
+          poster,
+          signEnd: new Date(data.signEnd),
+          contestStart: new Date(data.contestStart),
+          submitterId: user.id,
+          schoolId,
+        },
+      });
+      await notifyReviewers(tx, schoolId, "competitionReview", event.id, {
+        name: event.name,
+        organizer: event.organizer,
+        description: event.description,
+      });
+      return event;
     });
   }
 
@@ -316,13 +436,7 @@ export class CommunityService {
         ? [query.matchField]
         : categories;
     const where: Prisma.TeamWhereInput = {
-      status: admin ? undefined : "OPEN",
-      recruit: admin ? undefined : { reviewStatus: "APPROVED" },
-      competition: {
-        schoolId,
-        status: admin ? undefined : "APPROVED",
-        signEnd: admin ? undefined : { gt: new Date() },
-      },
+      ...(admin ? { competition: { schoolId } } : publicTeamWhere(schoolId)),
       competitionId: query.competitionId,
       OR: query.keyword ? active.map((key) => fields[key]) : undefined,
       needMajor: query.major ? { array_contains: query.major } : undefined,
@@ -404,7 +518,7 @@ export class CommunityService {
       });
       this.competitionOpen(competition);
       await this.assertNoTeam(tx, data.competitionId, user.id);
-      return tx.team.create({
+      const team = await tx.team.create({
         data: {
           ...data,
           leaderId: user.id,
@@ -414,6 +528,19 @@ export class CommunityService {
         },
         include: teamInclude,
       });
+      await tx.competitionActivity.create({
+        data: {
+          competitionId: data.competitionId,
+          userId: user.id,
+          kind: "JOIN",
+        },
+      });
+      await notifyReviewers(tx, schoolId, "recruitReview", team.recruit!.id, {
+        name: team.name,
+        description: team.description ?? "",
+        requireText: team.requireText ?? "",
+      });
+      return team;
     });
   }
 
@@ -460,6 +587,18 @@ export class CommunityService {
         },
         include: teamInclude,
       });
+      if (!admin && team.recruit?.reviewStatus !== "PENDING")
+        await notifyReviewers(
+          tx,
+          schoolId,
+          "recruitReview",
+          updated.recruit!.id,
+          {
+            name: updated.name,
+            description: updated.description ?? "",
+            requireText: updated.requireText ?? "",
+          },
+        );
       if (!this.isPublicTeam(team) && this.isPublicTeam(updated))
         await publishRecruitment(tx, team.competition, id);
       return updated;
@@ -474,7 +613,7 @@ export class CommunityService {
       this.competitionOpen(team.competition);
       if (["DISSOLVED", "EXPIRED"].includes(team.status))
         throw new ConflictException("errors.teamEnded");
-      return tx.recruit.upsert({
+      const recruit = await tx.recruit.upsert({
         where: { teamId: id },
         create: { teamId: id },
         update: {
@@ -483,6 +622,13 @@ export class CommunityService {
           reviewedAt: null,
         },
       });
+      if (team.recruit?.reviewStatus !== "PENDING")
+        await notifyReviewers(tx, schoolId, "recruitReview", recruit.id, {
+          name: team.name,
+          description: team.description ?? "",
+          requireText: team.requireText ?? "",
+        });
+      return recruit;
     });
   }
 
@@ -567,14 +713,22 @@ export class CommunityService {
         create: { ...data, userId: user.id },
         update: { ...data, status: "PENDING", rejectReason: null },
       });
+      await tx.competitionActivity.create({
+        data: { competitionId, userId: user.id, kind: "APPLY" },
+      });
       await this.notify(
         tx,
         [team.leaderId],
         "APPLY",
         "notifications.applicationReceived",
-        { name: user.name, team: team.name },
-        application.id,
-        "application",
+        {
+          name: user.name,
+          team: team.name,
+          intro: application.intro,
+          advantage: application.advantage ?? "",
+        },
+        team.id,
+        "teamManagement",
       );
       return application;
     });
@@ -636,6 +790,9 @@ export class CommunityService {
         await this.assertNoTeam(tx, competitionId, application.userId);
         await tx.teamMember.create({
           data: { teamId: team.id, userId: application.userId },
+        });
+        await tx.competitionActivity.create({
+          data: { competitionId, userId: application.userId, kind: "JOIN" },
         });
         if (team.members.length + 1 >= team.maxMember) {
           await tx.team.update({

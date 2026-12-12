@@ -51,7 +51,7 @@ export function AdminReviewPage({ recruits = false }: { recruits?: boolean }) {
       }),
   });
   return (
-    <div className="grid max-w-4xl gap-4">
+    <div className="mx-auto grid max-w-4xl gap-4">
       <PageTitle
         title={recruits ? t("Admin.recruitTitle") : t("Admin.eventTitle")}
       />

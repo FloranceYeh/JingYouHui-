@@ -33,6 +33,7 @@ import {
 } from "./controllers";
 import { ExchangeController } from "./exchange.controller";
 import { ExchangeService } from "./exchange.service";
+import { HighlightsController } from "./highlights";
 import { PrismaService } from "./prisma.service";
 
 @Catch()
@@ -45,18 +46,20 @@ class ErrorFilter implements ExceptionFilter {
         typeof body === "string"
           ? { message: body }
           : (body as { message?: string; [key: string]: unknown });
+      const requestPath: string = host
+        .switchToHttp()
+        .getRequest()
+        .originalUrl.split("?")[0];
       const fallbackCodes: Record<number, string> = {
         400: "validation.invalid",
         401: "errors.loginRequired",
         403: "errors.adminRequired",
         404: "errors.recordMissing",
-        413: host
-          .switchToHttp()
-          .getRequest()
-          .originalUrl?.startsWith("/api/exchanges")
+        413: requestPath.startsWith("/api/exchanges")
           ? "errors.exchangeMediaSize"
-          : host.switchToHttp().getRequest().route?.path?.replace(/\/$/, "") ===
-              "/api/uploads/avatar"
+          : requestPath.startsWith("/api/users/profile/images/")
+            ? "errors.portfolioTooLarge"
+            : requestPath.replace(/\/$/, "") === "/api/uploads/avatar"
             ? "errors.avatarTooLarge"
             : "errors.posterTooLarge",
       };
@@ -97,6 +100,7 @@ class ErrorFilter implements ExceptionFilter {
 @Module({
   imports: [ScheduleModule.forRoot()],
   controllers: [
+    HighlightsController,
     SchoolsController,
     ExchangeController,
     AuthController,

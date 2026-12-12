@@ -17,15 +17,18 @@ import {
   Put,
   Query,
   Req,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type {} from "multer";
+import type { Response } from "express";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, open, unlink, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import sharp from "sharp";
 import {
   Admin,
@@ -48,6 +51,8 @@ import {
   admissionAuditSchema,
   auditSchema,
   competitionSchema,
+  commentSchema,
+  commentCursorSchema,
   adminCompetitionEditSchema,
   accessSchema,
   permissionSchema,
@@ -56,24 +61,52 @@ import {
   changePasswordSchema,
   profileSchema,
   basicProfileSchema,
+  messageBatchSchema,
+  notificationQuerySchema,
   querySchema,
   registerSchema,
   teamEditSchema,
   teamSchema,
 } from "./validation";
 
+// A highlights link always follows the signed-in user's home school, including
+// when a site administrator has selected a different school for management.
+function publicDetailSchool(req: AuthRequest) {
+  return req.query.scope === "campus"
+    ? (req.user?.schoolId ?? req.schoolId)
+    : req.schoolId;
+}
+
 const imageLimits = {
   avatar: { bytes: 2 * 1024 ** 2, side: 512 },
   poster: { bytes: 5 * 1024 ** 2, side: 2560 },
+  portfolio: { bytes: 5 * 1024 ** 2, side: 2560 },
 };
 const competitionPosterUpload = FileInterceptor("poster", {
   limits: { files: 1, fileSize: imageLimits.poster.bytes, fields: 8 },
 });
 
-async function withUploadedImage<T>(
+const portfolioDirectory = join(process.cwd(), "portfolio-uploads");
+const portfolioLimit = 6;
+
+function withUploadedImage<T>(
   file: Express.Multer.File,
   purpose: keyof typeof imageLimits,
   save: (path: string) => Promise<T>,
+) {
+  return storeImage(
+    file,
+    purpose,
+    join(process.cwd(), "uploads"),
+    (filename) => save("/uploads/" + filename),
+  );
+}
+
+async function storeImage<T>(
+  file: Express.Multer.File,
+  purpose: keyof typeof imageLimits,
+  directory: string,
+  save: (filename: string) => Promise<T>,
 ): Promise<T> {
   const { fileTypeFromBuffer } = await import("file-type");
   const typeError = `errors.${purpose}Type`;
@@ -102,15 +135,17 @@ async function withUploadedImage<T>(
     });
   if (encoded.length > bytes)
     throw new PayloadTooLargeException(`errors.${purpose}TooLarge`);
-  const directory = join(process.cwd(), "uploads");
   const filename = randomUUID() + ".webp";
   const destination = join(directory, filename);
   await mkdir(directory, { recursive: true });
-  await writeFile(destination, encoded);
   try {
-    return await save("/uploads/" + filename);
+    await writeFile(destination, encoded);
+    return await save(filename);
   } catch (error) {
-    await unlink(destination);
+    await unlink(destination).catch((cleanupError: NodeJS.ErrnoException) => {
+      if (cleanupError.code !== "ENOENT")
+        Logger.warn(cleanupError.message, "Upload cleanup");
+    });
     throw error;
   }
 }
@@ -176,6 +211,84 @@ export class AuthController {
 @Controller("users")
 export class UsersController {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
+  @Post("profile/images/:section")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { files: 1, fields: 0, fileSize: imageLimits.portfolio.bytes },
+    }),
+  )
+  async addImage(
+    @Req() req: AuthRequest,
+    @Param("section") section: string,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (section !== "achievements" && section !== "experience")
+      throw new BadRequestException("errors.portfolioSection");
+    if (!file) throw new BadRequestException("errors.portfolioFileRequired");
+    const userId = req.user!.id;
+    return storeImage(
+      file,
+      "portfolio",
+      portfolioDirectory,
+      (filename) =>
+        this.db.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+          if (
+            (await tx.portfolioImage.count({ where: { userId, section } })) >=
+            portfolioLimit
+          )
+            throw new BadRequestException("errors.portfolioLimit");
+          return tx.portfolioImage.create({
+            data: { userId, section, filename },
+            select: { id: true, section: true },
+          });
+        }),
+    );
+  }
+
+  @Delete("profile/images/:imageId")
+  async removeImage(
+    @Req() req: AuthRequest,
+    @Param("imageId", ParseIntPipe) id: number,
+  ) {
+    const { filename } = await this.db.portfolioImage.delete({
+      where: { id, userId: req.user!.id },
+      select: { filename: true },
+    });
+    await unlink(join(portfolioDirectory, basename(filename))).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT")
+          Logger.warn(error.message, "Portfolio image cleanup");
+      },
+    );
+    return { success: true };
+  }
+
+  @SchoolPublic()
+  @Get(":id/images/:imageId")
+  async image(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) userId: number,
+    @Param("imageId", ParseIntPipe) id: number,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const image = await this.db.portfolioImage.findFirstOrThrow({
+      where: { id, userId, user: { schoolId: req.schoolId } },
+      select: { filename: true },
+    });
+    const file = await open(
+      join(portfolioDirectory, basename(image.filename)),
+      "r",
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT")
+        throw new NotFoundException("errors.recordMissing");
+      throw error;
+    });
+    res.set("Cache-Control", "private, no-store");
+    res.type(image.filename);
+    return new StreamableFile(file.createReadStream());
+  }
+
   @Patch("profile")
   update(@Req() req: AuthRequest, @Body() body: unknown) {
     return this.db.user.update({
@@ -188,11 +301,23 @@ export class UsersController {
   @Get(":id")
   async detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const user = await this.db.user.findUnique({
-      where: { id, schoolId: req.schoolId },
+      where: { id, schoolId: publicDetailSchool(req) },
       select: { ...publicUserSelect, ...portfolioSelect },
     });
     if (!user) throw new NotFoundException("errors.userMissing");
-    return user;
+    const [score, like] = await this.db.$transaction([
+      this.db.profileLike.aggregate({
+        where: { targetId: id, actor: { schoolId: user.schoolId } },
+        _sum: { weight: true },
+      }),
+      this.db.profileLike.findUnique({
+        where: {
+          actorId_targetId: { actorId: req.user?.id ?? 0, targetId: id },
+        },
+        select: { weight: true },
+      }),
+    ]);
+    return { ...user, popularity: score._sum.weight ?? 0, liked: !!like };
   }
 }
 
@@ -222,11 +347,21 @@ export class CompetitionsController {
   }
   @Put(":id/follow")
   follow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.setFollow(id, req.schoolId, req.user!.id, true);
+    return this.community.setFollow(
+      id,
+      publicDetailSchool(req),
+      req.user!.id,
+      true,
+    );
   }
   @Delete(":id/follow")
   unfollow(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.setFollow(id, req.schoolId, req.user!.id, false);
+    return this.community.setFollow(
+      id,
+      publicDetailSchool(req),
+      req.user!.id,
+      false,
+    );
   }
   @Post()
   @UseInterceptors(competitionPosterUpload)
@@ -255,7 +390,49 @@ export class CompetitionsController {
   @SchoolPublic()
   @Get(":id")
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
-    return this.community.competition(id, req.schoolId, req.user);
+    return this.community.competition(id, publicDetailSchool(req), req.user);
+  }
+  @SchoolPublic()
+  @Get(":id/comments")
+  comments(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Query() query: unknown,
+  ) {
+    return this.community.comments(
+      "competition",
+      id,
+      req.schoolId,
+      parse(commentCursorSchema, query).before,
+    );
+  }
+  @Delete(":id/comments/:commentId")
+  deleteComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Param("commentId", ParseIntPipe) commentId: number,
+  ) {
+    return this.community.deleteComment(
+      "competition",
+      id,
+      req.schoolId,
+      req.user!.id,
+      commentId,
+    );
+  }
+  @Post(":id/comments")
+  addComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    return this.community.addComment(
+      "competition",
+      id,
+      req.schoolId,
+      req.user!.id,
+      parse(commentSchema, body).body,
+    );
   }
 }
 
@@ -286,6 +463,48 @@ export class TeamsController {
   @Get(":id")
   detail(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     return this.community.team(id, req.schoolId, req.user);
+  }
+  @SchoolPublic()
+  @Get(":id/comments")
+  comments(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Query() query: unknown,
+  ) {
+    return this.community.comments(
+      "team",
+      id,
+      req.schoolId,
+      parse(commentCursorSchema, query).before,
+    );
+  }
+  @Delete(":id/comments/:commentId")
+  deleteComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Param("commentId", ParseIntPipe) commentId: number,
+  ) {
+    return this.community.deleteComment(
+      "team",
+      id,
+      req.schoolId,
+      req.user!.id,
+      commentId,
+    );
+  }
+  @Post(":id/comments")
+  addComment(
+    @Req() req: AuthRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    return this.community.addComment(
+      "team",
+      id,
+      req.schoolId,
+      req.user!.id,
+      parse(commentSchema, body).body,
+    );
   }
   @Patch(":id")
   update(
@@ -354,13 +573,13 @@ export class MessagesController {
   private inbox(req: AuthRequest) {
     return {
       userId: req.user!.id,
-      OR: [{ followSchoolId: null }, { followSchoolId: req.schoolId }],
+      OR: [{ schoolId: null }, { schoolId: req.schoolId }],
     };
   }
   @Get()
   async list(@Req() req: AuthRequest, @Query() query: unknown) {
     const { page, pageSize } = parse(querySchema, query);
-    const where = this.inbox(req);
+    const where = { ...this.inbox(req), isDeleted: false };
     const [items, total] = await this.db.$transaction([
       this.db.message.findMany({
         where,
@@ -372,19 +591,62 @@ export class MessagesController {
     ]);
     return { items, total, page, pageSize };
   }
+  @Get("notifications")
+  async notifications(@Req() req: AuthRequest, @Query() query: unknown) {
+    const { since } = parse(notificationQuerySchema, query);
+    const checkedAt = Date.now();
+    if (since === undefined || since >= checkedAt)
+      return { items: [], checkedAt };
+    const items = await this.db.message.findMany({
+      where: {
+        ...this.inbox(req),
+        isRead: false,
+        isDeleted: false,
+        createdAt: {
+          gte: new Date(Math.max(since, checkedAt - 86400000)),
+          lte: new Date(checkedAt),
+        },
+      },
+      take: 100,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    return { items, checkedAt };
+  }
   @Get("unread-count")
   async unread(@Req() req: AuthRequest) {
     return {
       count: await this.db.message.count({
-        where: { ...this.inbox(req), isRead: false },
+        where: { ...this.inbox(req), isRead: false, isDeleted: false },
       }),
     };
   }
+
+  @Patch("batch")
+  async batch(@Req() req: AuthRequest, @Body() body: unknown) {
+    const { ids, action } = parse(messageBatchSchema, body);
+    await this.db.message.updateMany({
+      where: { id: { in: ids }, ...this.inbox(req), isDeleted: false },
+      data: action === "read" ? { isRead: true } : { isDeleted: true },
+    });
+    return { success: true };
+  }
+
   @Patch(":id/read")
   async read(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
     const result = await this.db.message.updateMany({
-      where: { id, ...this.inbox(req) },
+      where: { id, ...this.inbox(req), isDeleted: false },
       data: { isRead: true },
+    });
+    if (!result.count) throw new NotFoundException("errors.messageMissing");
+    return { success: true };
+  }
+
+  @Delete(":id")
+  async remove(@Req() req: AuthRequest, @Param("id", ParseIntPipe) id: number) {
+    // Preserve followEventKey so the same event cannot recreate the message.
+    const result = await this.db.message.updateMany({
+      where: { id, ...this.inbox(req) },
+      data: { isDeleted: true },
     });
     if (!result.count) throw new NotFoundException("errors.messageMissing");
     return { success: true };

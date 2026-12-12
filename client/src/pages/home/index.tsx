@@ -49,6 +49,11 @@ export function HomePage() {
             <Go to="/teams" icon="group_add">
               {t("Discover.findMates")}
             </Go>
+            <div className="lg:hidden">
+              <Go to="/highlights" variant="outlined" icon="leaderboard">
+                {t("Highlights.title")}
+              </Go>
+            </div>
             <Go to="/events" variant="outlined" icon="explore">
               {t("Discover.browseEvents")}
             </Go>

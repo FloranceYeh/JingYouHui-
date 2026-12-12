@@ -8,7 +8,13 @@ import { useAuth } from "../lib/store";
 import type { Competition } from "../lib/types";
 import { ErrorNotice, Icon } from "./ui";
 
-export function EventFollowButton({ event }: { event: Competition }) {
+export function EventFollowButton({
+  event,
+  campus = false,
+}: {
+  event: Competition;
+  campus?: boolean;
+}) {
   const buttonId = useId();
   const user = useAuth((state) => state.user);
   const command = useCommand();
@@ -27,7 +33,11 @@ export function EventFollowButton({ event }: { event: Competition }) {
       return;
     }
     command.mutate({
-      path: "/competitions/" + event.id + "/follow",
+      path:
+        "/competitions/" +
+        event.id +
+        "/follow" +
+        (campus ? "?scope=campus" : ""),
       method: event.isFollowing ? "DELETE" : "PUT",
     });
   }

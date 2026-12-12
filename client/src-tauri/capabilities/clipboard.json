@@ -1,0 +1,6 @@
+{
+  "identifier": "clipboard",
+  "description": "Read plain text for paste actions in the main window",
+  "windows": ["main"],
+  "permissions": ["clipboard-manager:allow-read-text"]
+}

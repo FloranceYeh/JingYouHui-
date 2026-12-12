@@ -135,6 +135,7 @@ html[data-text-size="large"] {
   .selectable-text {
     -webkit-user-select: text;
     user-select: text;
+    -webkit-touch-callout: none;
   }
   input,
   textarea {
@@ -155,6 +156,77 @@ html[data-text-size="large"] {
 }
 
 @layer components {
+  .event-cover {
+    @apply relative isolate aspect-video w-full overflow-hidden rounded-xl;
+    --cover-ink: #344962;
+    --cover-paper: #d1e4fa;
+  }
+  .event-cover[data-category="DESIGN"] {
+    --cover-ink: #774458;
+    --cover-paper: #f5dce4;
+  }
+  .event-cover[data-category="ACADEMIC"] {
+    --cover-ink: #355653;
+    --cover-paper: #d1e8e0;
+  }
+  .event-cover[data-category="INNOVATION"] {
+    --cover-ink: #795237;
+    --cover-paper: #f7e6c7;
+  }
+  .event-cover img {
+    @apply block size-full object-cover;
+  }
+  .event-cover-art {
+    @apply absolute inset-0 flex items-center justify-center overflow-hidden;
+    container-type: inline-size;
+    color: var(--cover-ink);
+    background-color: var(--cover-paper);
+    background-image:
+      radial-gradient(
+        color-mix(in srgb, var(--cover-ink) 22%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        120deg,
+        transparent 42%,
+        color-mix(in srgb, var(--cover-ink) 14%, transparent)
+      );
+    background-size:
+      9px 9px,
+      cover;
+  }
+  .event-cover-art::before,
+  .event-cover-art::after {
+    content: "";
+    position: absolute;
+    width: 74%;
+    aspect-ratio: 1;
+    border: 1px solid color-mix(in srgb, var(--cover-ink) 30%, transparent);
+    border-radius: 50%;
+  }
+  .event-cover-art::before {
+    left: -42%;
+    top: 13%;
+  }
+  .event-cover-art::after {
+    right: -35%;
+    bottom: -53%;
+    border-width: 8px;
+  }
+  .event-cover-art m3e-icon {
+    @apply relative z-10;
+    font-size: clamp(1.65rem, 18cqw, 4.25rem);
+    --m3e-icon-size: 1em;
+  }
+  .rank-cover {
+    @apply relative;
+  }
+  .rank-cover .event-cover {
+    @apply aspect-[4/3] sm:aspect-[16/10];
+  }
+  .rank-position {
+    @apply absolute top-1.5 left-1.5 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-on-surface tabular-nums shadow-sm;
+  }
   .app-shell {
     @apply flex flex-col overflow-hidden lg:grid lg:grid-cols-[240px_minmax(0,1fr)];
     height: 100vh;
@@ -173,9 +245,6 @@ html[data-text-size="large"] {
   .brand small {
     @apply mt-1 block font-medium tracking-[0.15em] text-on-surface-variant;
     font-size: calc(0.625rem * var(--text-scale));
-  }
-  .brand-mark {
-    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary;
   }
   .sidebar m3e-nav-menu {
     @apply shrink-0 overscroll-none;
@@ -281,6 +350,18 @@ html[data-text-size="large"] {
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
       env(safe-area-inset-left, 0px);
     background: var(--md-sys-color-surface-container);
+  }
+  html[data-keyboard-open] .mobile-nav {
+    display: none;
+  }
+  m3e-snackbar {
+    --m3e-snackbar-margin: calc(
+      16px +
+        max(
+          env(safe-area-inset-bottom, 0px),
+          100dvh - var(--visible-bottom, 100dvh)
+        )
+    );
   }
   .mobile-nav m3e-nav-bar {
     @apply w-full overscroll-none;
@@ -407,6 +488,51 @@ html[data-text-size="large"] {
   }
   .message-icon {
     @apply flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container;
+  }
+  .message-swipe {
+    --m3e-swipe-reveal-actions-container-color: var(
+      --md-sys-color-secondary-container
+    );
+    --m3e-swipe-reveal-actions-container-shape: var(
+      --md-sys-shape-corner-value-medium
+    );
+    --m3e-swipe-reveal-actions-padding: 0px;
+    --m3e-swipe-reveal-actions-underlap: var(
+      --md-sys-shape-corner-value-medium
+    );
+    /* Cover both rounded edges and the 8px M3E overshoot. */
+    --m3e-swipe-reveal-leading-actions-underlap: calc(
+      2 * var(--md-sys-shape-corner-value-medium) + 8px
+    );
+
+    > m3e-icon-button {
+      /* The action takes its height from the card at every density. */
+      --md-sys-density-size: 0px;
+      --m3e-icon-button-container-height: 100%;
+      inline-size: 64px;
+    }
+    > m3e-icon-button[slot="leading"] {
+      margin-inline-end: calc(
+        var(--m3e-swipe-reveal-leading-actions-underlap) -
+          var(--m3e-swipe-reveal-actions-underlap)
+      );
+      --m3e-icon-button-start-start-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-end-start-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-start-end-shape: 0px;
+      --m3e-icon-button-end-end-shape: 0px;
+    }
+    > m3e-icon-button[slot="trailing"] {
+      --m3e-icon-button-start-start-shape: 0px;
+      --m3e-icon-button-end-start-shape: 0px;
+      --m3e-icon-button-start-end-shape: var(
+        --m3e-swipe-reveal-actions-underlap
+      );
+      --m3e-icon-button-end-end-shape: var(--m3e-swipe-reveal-actions-underlap);
+    }
   }
   .skip-link {
     @apply fixed z-50 bg-primary p-3 text-on-primary;

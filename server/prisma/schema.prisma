@@ -28,8 +28,10 @@ model User {
   grade     String
   avatar    String?
   skillTags Json?    // 技能标签数组
+  contactMethods Json?    // 个人主动公开的联系方式
   achievements String? @db.Text
   experience   String? @db.Text
+  portfolioImages PortfolioImage[]
   permissions Json?
   role      Role     @default(STUDENT)
   disabled  Boolean  @default(false)
@@ -43,6 +45,11 @@ model User {
   micRequests ExchangeMicRequest[]
   submittedCompetitions Competition[]
   competitionFollows CompetitionFollow[]
+  givenLikes ProfileLike[] @relation("givenLikes")
+  receivedLikes ProfileLike[] @relation("receivedLikes")
+  activities CompetitionActivity[]
+  competitionComments CompetitionComment[]
+  teamComments TeamComment[]
   ledTeams     Team[]
   applications Application[]
   teamMembers  TeamMember[]
@@ -50,6 +57,21 @@ model User {
   auditActions AuditLog[]
   sessions Session[]
   @@unique([schoolId, studentId])
+}
+
+enum PortfolioSection {
+  achievements
+  experience
+}
+
+model PortfolioImage {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section   PortfolioSection
+  filename  String           @unique
+
+  @@index([userId, section, id])
 }
 
 enum Role {
@@ -107,7 +129,9 @@ model Competition {
 
   teams Team[]
   linkedExchanges ExchangeRoom[]
+  activities CompetitionActivity[]
   follows CompetitionFollow[]
+  comments CompetitionComment[]
   @@index([schoolId, status, createdAt])
 }
 
@@ -152,6 +176,7 @@ model Team {
   createdAt    DateTime @default(now())
 
   members      TeamMember[]
+  comments     TeamComment[]
   recruit      Recruit?
   applications Application[]
 }
@@ -224,10 +249,11 @@ model Message {
   relatedId Int?
   templateKey String?
   followEventKey String? @db.VarChar(80)
-  followSchoolId Int?
+  schoolId Int? @map("followSchoolId")
   templateParams Json?
   targetType String?
   isRead  Boolean @default(false)
+  isDeleted Boolean @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
@@ -350,4 +376,62 @@ model ExchangeRegistration {
   createdAt DateTime @default(now())
   @@id([roomId,userId])
   @@index([userId])
+}
+
+model ProfileLike {
+  actorId Int
+  targetId Int
+  weight Int
+  actor User @relation("givenLikes", fields: [actorId], references: [id], onDelete: Cascade)
+  target User @relation("receivedLikes", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@id([actorId, targetId])
+  @@index([targetId])
+}
+
+enum ActivityKind {
+  VIEW
+  DISCUSSION
+  FOLLOW
+  APPLY
+  JOIN
+}
+
+model CompetitionActivity {
+  id Int @id @default(autoincrement())
+  competitionId Int
+  userId Int
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind ActivityKind
+  body String? @db.Text
+  createdAt DateTime? @default(now())
+  @@index([competitionId, kind, createdAt])
+  @@index([userId])
+}
+
+model CompetitionComment {
+  id            Int @id @default(autoincrement())
+  competitionId Int
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  authorId      Int
+  author        User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body          String @db.VarChar(500)
+  createdAt     DateTime @default(now())
+
+  @@index([competitionId, id])
+  @@index([authorId])
+}
+
+model TeamComment {
+  id        Int @id @default(autoincrement())
+  teamId    Int
+  team      Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId  Int
+  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  @@index([teamId, id])
+  @@index([authorId])
 }

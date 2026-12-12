@@ -1,5 +1,7 @@
 import "dotenv/config";
+import { checkCardComments } from "./card-comments";
 import { checkProfilePortfolio } from "./profile-portfolio";
+import { checkProfileContacts } from "./profile-contacts";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -8,6 +10,7 @@ import * as argon2 from "argon2";
 import sharp from "sharp";
 import { checkExchanges } from "./exchanges";
 import { checkCompetitionFollows } from "./competition-follows";
+import { checkPortfolioImages } from "./portfolio-images";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
@@ -242,6 +245,12 @@ async function run() {
     403,
   );
   assert.equal((await request("/teams/my")).status, 401);
+  await checkPortfolioImages(
+    origin,
+    applicant.user.id,
+    applicant.token,
+    leader.token,
+  );
   const invalidProfile = await request(
     "/users/profile",
     applicant.token,
@@ -257,6 +266,12 @@ async function run() {
   assert.equal(invalidProfile.status, 400);
   assert.equal(invalidProfile.data.code, "validation.invalid");
   assert.equal(invalidProfile.data.issues[0].code, "validation.grade");
+  await checkProfileContacts(
+    request,
+    applicant.token,
+    applicant.user.id,
+    admin.token,
+  );
   const oversizedAvatar = new FormData();
   oversizedAvatar.append(
     "file",
@@ -419,6 +434,16 @@ async function run() {
     ok("/teams", leader.token, "POST", teamData(event.id, "One")),
     ok("/teams", otherLeader.token, "POST", teamData(event.id, "Two")),
   ]);
+  for (const path of [
+    "/competitions/" + plainEvent.id + "/comments",
+    "/teams/" + team.id + "/comments",
+  ]) {
+    assert.equal((await request(path)).status, 404);
+    assert.equal(
+      (await request(path, leader.token, "POST", { body: "Pending" })).status,
+      404,
+    );
+  }
   assert.equal(team.members.length, 1);
   assert.equal(team.recruit.reviewStatus, "PENDING");
   assert.equal((await request("/teams/" + team.id)).status, 404);
@@ -526,6 +551,14 @@ async function run() {
     password,
   });
   createdUsers.push(otherStudent.user.id);
+  await checkCardComments(request, {
+    eventId: event.id,
+    teamId: team.id,
+    otherTeamId: otherTeam.id,
+    author: applicant,
+    peerToken: leader.token,
+    foreignToken: otherStudent.token,
+  });
   assert.notEqual(otherStudent.user.id, leader.user.id);
   assert.equal(otherStudent.user.schoolId, 2);
   assert.equal((await fetch(origin + "/competitions")).status, 400);
@@ -1023,6 +1056,22 @@ async function run() {
     data: { signEnd: new Date(Date.now() - 1000) },
   });
   assert.equal((await ok("/teams?competitionId=" + event.id)).total, 0);
+  for (const id of [team.id, otherTeam.id]) {
+    const comments = "/teams/" + id + "/comments";
+    assert.equal((await request(comments)).status, 404);
+    assert.equal(
+      (
+        await request(comments, applicant.token, "POST", {
+          body: "Late recruitment",
+        })
+      ).status,
+      404,
+    );
+  }
+  assert.equal(
+    (await request("/competitions/" + event.id + "/comments")).status,
+    200,
+  );
   const expiredApplication = (
     await ok("/applications/my", losingApplicant.token)
   ).find((record: { id: number }) => record.id === pendingApplication.id);

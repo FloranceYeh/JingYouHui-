@@ -32,7 +32,7 @@ export function AdmissionReviewPage() {
     placeholderData: keepPreviousData,
   });
   return (
-    <div className="grid max-w-4xl gap-4">
+    <div className="mx-auto grid max-w-4xl gap-4">
       <PageTitle title={t("Admission.reviewTitle")} />
       <SelectField
         label={t("Admin.status")}

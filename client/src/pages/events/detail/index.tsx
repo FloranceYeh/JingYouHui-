@@ -1,7 +1,10 @@
+import { CommentThread } from "../../../components/CardComments";
 import { t } from "../../../i18n";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
-import { get } from "../../../lib/api";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { useAuth } from "../../../lib/store";
+import { api, get, queryClient } from "../../../lib/api";
 import { EventPoster } from "../../../components/EventPoster";
 import { EventFollowButton } from "../../../components/EventFollowButton";
 import { date, eventTypes, levels, type Competition } from "../../../lib/types";
@@ -16,10 +19,33 @@ import {
 
 export function EventDetailPage() {
   const { id } = useParams();
+  const viewer = useAuth((s) => s.user);
+  const [search] = useSearchParams();
+  const campus = search.get("scope") === "campus";
+  const school = useAuth((s) =>
+    campus ? (s.user?.schoolId ?? s.school?.id) : s.school?.id,
+  );
+  const homeSchool = !viewer || school === viewer.schoolId;
   const result = useQuery({
-    queryKey: ["event", id],
-    queryFn: () => get<Competition>("/competitions/" + id),
+    queryKey: ["event", school, viewer?.id, id],
+    queryFn: () =>
+      get<Competition>("/competitions/" + id, {
+        scope: campus ? "campus" : undefined,
+      }),
   });
+  const viewedId =
+    result.data?.status === "APPROVED" ? result.data.id : undefined;
+  useEffect(() => {
+    if (viewer && viewedId && homeSchool)
+      void api
+        .post("/highlights/events/" + viewedId + "/view")
+        .then(() =>
+          queryClient.invalidateQueries({
+            queryKey: ["highlights", school, "events"],
+          }),
+        )
+        .catch(() => undefined);
+  }, [viewer?.id, viewedId, school, homeSchool]);
   if (result.isPending) return <Loading />;
   if (!result.data) return <ErrorNotice error={result.error} />;
   const event = result.data;
@@ -71,7 +97,7 @@ export function EventDetailPage() {
           </div>
         </dl>
         <div className="mt-5 flex items-center gap-2">
-          <EventFollowButton event={event} />
+          <EventFollowButton event={event} campus={campus} />
           <Go to={"/events/" + id + "/teams"} icon="groups">
             {t("Discover.viewEventTeams")}
           </Go>
@@ -83,6 +109,12 @@ export function EventDetailPage() {
           <p className="detail-copy selectable-text">{event.description}</p>
         </section>
       </Panel>
+      {event.status === "APPROVED" && (
+        <Panel className="detail-card">
+          <h2 className="detail-heading">{t("Comments.title")}</h2>
+          <CommentThread target="competitions" id={event.id} />
+        </Panel>
+      )}
     </div>
   );
 }

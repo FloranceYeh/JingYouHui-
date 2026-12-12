@@ -14,9 +14,29 @@ export interface PublicUser {
   avatar: string | null;
   skillTags: string[] | null;
 }
+export type PortfolioSection = "achievements" | "experience";
+export interface PortfolioImage {
+  id: number;
+  section: PortfolioSection;
+}
 export interface ProfilePortfolio {
+  portfolioImages: PortfolioImage[];
   achievements: string | null;
   experience: string | null;
+  contactMethods: ContactMethod[] | null;
+}
+export const contactTypes = [
+  "phone",
+  "qq",
+  "wechat",
+  "github",
+  "custom",
+] as const;
+export type ContactType = (typeof contactTypes)[number];
+export interface ContactMethod {
+  type: ContactType;
+  value: string;
+  label?: string;
 }
 export const adminPermissions = [
   "ADMISSIONS",
@@ -95,6 +115,14 @@ export interface Team {
   status: string;
   recruit: Recruit | null;
   members: { id: number; userId: number; user: PublicUser }[];
+}
+export function hasPublicRecruitment(team: Team) {
+  return (
+    team.competition.status === "APPROVED" &&
+    new Date(team.competition.signEnd) > new Date() &&
+    team.recruit?.reviewStatus === "APPROVED" &&
+    team.status === "OPEN"
+  );
 }
 export interface Application {
   id: number;

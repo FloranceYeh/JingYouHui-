@@ -81,7 +81,7 @@ export function PrimaryNavigation({
   const current = currentDestination(pathname);
   const onPrimaryRoute = isPrimaryRoute(pathname);
   const items = primaryDestinations
-    .filter((d) => desktop || !d.desktopOnly)
+    .filter((destination) => desktop || !destination.desktopOnly)
     .map((destination) => (
       <NavigationItem
         key={destination.path}

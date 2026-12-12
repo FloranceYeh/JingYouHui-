@@ -15,16 +15,24 @@ export const desktopWindow =
 function WindowButton({
   label,
   icon,
+  className,
   onClick,
 }: {
   label: string;
   icon: string;
+  className?: string;
   onClick: () => Promise<void>;
 }) {
   const id = useId();
   return (
     <>
-      <M3eIconButton id={id} type="button" aria-label={label} onClick={onClick}>
+      <M3eIconButton
+        id={id}
+        type="button"
+        className={className}
+        aria-label={label}
+        onClick={onClick}
+      >
         <Icon name={icon} />
       </M3eIconButton>
       <M3eTooltip htmlFor={id}>{label}</M3eTooltip>
@@ -64,6 +72,7 @@ export function WindowControls() {
         onClick={() => desktopWindow.minimize()}
       />
       <WindowButton
+        className="[--m3e-icon-button-icon-size:18px]"
         icon={maximized ? "filter_none" : "crop_square"}
         label={t(maximized ? "App.restoreWindow" : "App.maximizeWindow")}
         onClick={() => desktopWindow.toggleMaximize()}
