@@ -2,6 +2,7 @@ import { t } from "../../../i18n";
 import { useState } from "react";
 import { M3eButton } from "@m3e/react/button";
 import { useCommand } from "../../../lib/api";
+import { PortfolioGallery } from "../../../components/PortfolioGallery";
 import { UserAvatar } from "../../../components/UserAvatar";
 import { ImageCropInput } from "../../../components/ImageCropInput";
 import { useAuth } from "../../../lib/store";
@@ -92,22 +93,28 @@ export function ProfilePage() {
               {t("Account.portfolioVisibility")}
             </p>
             <div className="grid gap-5">
-              <Field
-                multiline
-                name="achievements"
-                label={t("Account.achievements")}
-                hint={t("Account.achievementsHint")}
-                defaultValue={user.achievements ?? ""}
-                maxLength={5000}
-              />
-              <Field
-                multiline
-                name="experience"
-                label={t("Account.experience")}
-                hint={t("Account.experienceHint")}
-                defaultValue={user.experience ?? ""}
-                maxLength={5000}
-              />
+              {(["achievements", "experience"] as const).map((section) => (
+                <div key={section} className="grid gap-3">
+                  <Field
+                    multiline
+                    name={section}
+                    label={t(`Account.${section}`)}
+                    hint={t(`Account.${section}Hint`)}
+                    defaultValue={user[section] ?? ""}
+                    maxLength={5000}
+                  />
+                  {user.portfolioImages && (
+                    <PortfolioGallery
+                      owner={user}
+                      section={section}
+                      images={user.portfolioImages.filter(
+                        (image) => image.section === section,
+                      )}
+                      editable
+                    />
+                  )}
+                </div>
+              ))}
             </div>
           </fieldset>
         )}

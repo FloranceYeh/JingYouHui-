@@ -8,6 +8,7 @@ import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 import sharp from "sharp";
 import { checkCompetitionFollows } from "./competition-follows";
+import { checkPortfolioImages } from "./portfolio-images";
 
 const db = new PrismaClient();
 const origin = process.env.TEST_API_URL ?? "http://127.0.0.1:3000/api";
@@ -242,6 +243,12 @@ async function run() {
     403,
   );
   assert.equal((await request("/teams/my")).status, 401);
+  await checkPortfolioImages(
+    origin,
+    applicant.user.id,
+    applicant.token,
+    leader.token,
+  );
   const invalidProfile = await request(
     "/users/profile",
     applicant.token,

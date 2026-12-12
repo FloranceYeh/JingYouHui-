@@ -30,6 +30,7 @@ model User {
   contactMethods Json?    // 个人主动公开的联系方式
   achievements String? @db.Text
   experience   String? @db.Text
+  portfolioImages PortfolioImage[]
   permissions Json?
   role      Role     @default(STUDENT)
   disabled  Boolean  @default(false)
@@ -45,6 +46,21 @@ model User {
   auditActions AuditLog[]
   sessions Session[]
   @@unique([schoolId, studentId])
+}
+
+enum PortfolioSection {
+  achievements
+  experience
+}
+
+model PortfolioImage {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section   PortfolioSection
+  filename  String           @unique
+
+  @@index([userId, section, id])
 }
 
 enum Role {
