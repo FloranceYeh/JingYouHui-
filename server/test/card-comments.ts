@@ -76,10 +76,12 @@ export async function checkCardComments(
   const teamComments = (await request(teamPath)).data.items;
   assert.equal(teamComments.length, 1);
   assert.equal(teamComments[0].body, body);
+  const profile = await request("/users/" + author.user.id, author.token);
+  assert.equal(profile.status, 200);
   assert.deepEqual(teamComments[0].author, {
     id: author.user.id,
     name: author.user.name,
-    avatar: null,
+    avatar: profile.data.avatar,
   });
   assert.deepEqual(
     (await request("/teams/" + otherTeamId + "/comments")).data.items,
