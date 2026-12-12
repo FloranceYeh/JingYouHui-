@@ -14,7 +14,7 @@ export async function checkPortfolioImages(
   const school = { "X-School-Id": "1" };
   const created = new Set<number>();
   const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Nt8AAAAASUVORK5CYII=",
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWMwCaswCatggFAAGzYECdrSN2wAAAAASUVORK5CYII=",
     "base64",
   );
   const upload = async (section: string, blob: Blob, token = ownerToken) => {
