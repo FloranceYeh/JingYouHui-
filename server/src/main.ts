@@ -60,8 +60,8 @@ class ErrorFilter implements ExceptionFilter {
           : requestPath.startsWith("/api/users/profile/images/")
             ? "errors.portfolioTooLarge"
             : requestPath.replace(/\/$/, "") === "/api/uploads/avatar"
-            ? "errors.avatarTooLarge"
-            : "errors.posterTooLarge",
+              ? "errors.avatarTooLarge"
+              : "errors.posterTooLarge",
       };
       const code =
         typeof raw.code === "string"

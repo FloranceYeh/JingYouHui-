@@ -28,9 +28,9 @@ COPY server/prisma/schema.prisma prisma/schema.prisma
 COPY server/prisma/migrations prisma/migrations
 COPY server/prisma/posters prisma/posters
 COPY --chmod=755 server/docker-entrypoint.sh /usr/local/bin/ccc-start
-RUN useradd --system --create-home ccc && mkdir uploads private-exchange-media && chown ccc:ccc uploads private-exchange-media
+RUN useradd --system --create-home ccc && mkdir uploads private-exchange-media portfolio-uploads && chown ccc:ccc uploads private-exchange-media portfolio-uploads
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
-VOLUME ["/app/server/uploads", "/app/server/private-exchange-media"]
+VOLUME ["/app/server/uploads", "/app/server/private-exchange-media", "/app/server/portfolio-uploads"]
 EXPOSE 3000
 HEALTHCHECK --start-period=120s --interval=10s --timeout=5s \
   CMD curl -fsS "http://127.0.0.1:${PORT}/api/schools" >/dev/null || exit 1

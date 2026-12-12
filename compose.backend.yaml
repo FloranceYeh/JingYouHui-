@@ -15,9 +15,11 @@ services:
     volumes:
       - database:/var/lib/mysql
       - uploads:/app/server/uploads
+      - portfolio-media:/app/server/portfolio-uploads
       - exchange-media:/app/server/private-exchange-media
 
 volumes:
   database:
   uploads:
+  portfolio-media:
   exchange-media:

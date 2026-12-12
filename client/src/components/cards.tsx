@@ -28,7 +28,10 @@ export function EventCard({ event }: { event: Competition }) {
         aria-label={event.name}
         onClickCapture={openEvent}
       >
-        <div slot="content" className="flex h-full flex-col gap-(--content-gap)">
+        <div
+          slot="content"
+          className="flex h-full flex-col gap-(--content-gap)"
+        >
           <EventPoster event={event} thumbnail />
           <span className="eyebrow">
             {t(levels[event.level])} ·{" "}
@@ -98,7 +101,9 @@ export function TeamCard({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-(--content-gap) text-sm">
             <span className="flex min-w-0 items-center gap-2">
               <UserAvatar user={team.leader} />
-              <span className="selectable-text min-w-0">{team.leader.name}</span>
+              <span className="selectable-text min-w-0">
+                {team.leader.name}
+              </span>
             </span>
             <span className="muted">
               {t("cards.members", {

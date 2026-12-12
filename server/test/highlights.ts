@@ -160,8 +160,7 @@ async function test() {
     await request(comments, observer, "POST", { body });
   assert.equal((await rank()).heat, 3);
   assert.equal(
-    (await request(comments, undefined, "GET", undefined, home))
-      .items.length,
+    (await request(comments, undefined, "GET", undefined, home)).items.length,
     2,
   );
   await request(
