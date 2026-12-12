@@ -209,4 +209,4 @@ pnpm test:integration
 
 集成测试使用开发种子中的管理员账号进行审核，需要运行中的开发 API 和已初始化的开发数据库，覆盖权限、审核、隐私、申请、并发名额、同赛事入队限制、消息和队伍生命周期。
 
-更多说明见[前端 README](client/README.md)、[服务端 README](server/README.md)、[总体设计](docs/framework_design.md)与[Demo 设计](docs/demo_framework.md)。
+更多说明见[前端 README](client/README.md)、[服务端 README](server/README.md)、[发布与 Cloudflare Pages 部署指南](docs/release-deployment.md)、[总体设计](docs/framework_design.md)与[Demo 设计](docs/demo_framework.md)。

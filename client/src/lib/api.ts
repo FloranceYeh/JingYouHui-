@@ -30,7 +30,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const contentType = String(response.headers?.["content-type"] ?? "");
+    if (contentType.toLowerCase().includes("text/html")) {
+      return Promise.reject(
+        new axios.AxiosError(
+          t("api.unreachable"),
+          "ERR_BAD_RESPONSE",
+          response.config,
+          response.request,
+          response,
+        ),
+      );
+    }
+    return response;
+  },
   (error: unknown) => {
     if (
       axios.isAxiosError(error) &&

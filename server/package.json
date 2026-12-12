@@ -1,7 +1,7 @@
 {
   "name": "ahnu-ccc-server",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc -p tsconfig.json",
@@ -9,7 +9,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "test:integration": "tsx test/integration.ts && tsx test/highlights.ts && tsx test/exchange-media-cleanup.ts && tsx test/exchange-seed.ts",
+    "test:cors": "tsx test/cors.ts",
+    "test:integration": "tsx test/cors.ts && tsx test/integration.ts && tsx test/highlights.ts && tsx test/exchange-media-cleanup.ts && tsx test/exchange-seed.ts",
     "test:highlights": "tsx test/highlights.ts"
   },
   "dependencies": {

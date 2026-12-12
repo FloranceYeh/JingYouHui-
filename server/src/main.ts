@@ -31,6 +31,7 @@ import {
   UploadController,
   UsersController,
 } from "./controllers";
+import { parseCorsOrigins } from "./cors";
 import { ExchangeController } from "./exchange.controller";
 import { ExchangeService } from "./exchange.service";
 import { HighlightsController } from "./highlights";
@@ -140,10 +141,7 @@ async function bootstrap() {
     }),
   );
   app.enableCors({
-    origin: (
-      process.env.CORS_ORIGINS ??
-      "http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost"
-    ).split(","),
+    origin: parseCorsOrigins(process.env.CORS_ORIGINS),
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
   app.useGlobalFilters(new ErrorFilter());
@@ -154,7 +152,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle(t("docs.title"))
     .setDescription(t("docs.description"))
-    .setVersion("0.1.0")
+    .setVersion("0.2.0")
     .addBearerAuth()
     .build();
   SwaggerModule.setup(
