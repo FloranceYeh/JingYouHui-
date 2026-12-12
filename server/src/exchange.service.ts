@@ -373,7 +373,7 @@ export class ExchangeService {
         data: {
           userId: uid,
           type: "SYSTEM",
-          followSchoolId: room.schoolId,
+          schoolId: room.schoolId,
           targetType: "EXCHANGE",
           relatedId: id,
           title: t("exchangeNotice.title"),
