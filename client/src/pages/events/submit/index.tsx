@@ -83,7 +83,7 @@ export function EventSubmitPage({
     );
   }
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <PageTitle
         title={competition ? t("Admin.editEvent") : t("Teams.eventSubmitTitle")}
       />

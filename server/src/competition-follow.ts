@@ -29,7 +29,7 @@ function followMessage(
     templateParams: values,
     title: t(key + ".title"),
     content: t(key + ".content", values),
-    followSchoolId: event.schoolId,
+    schoolId: event.schoolId,
     followEventKey: eventKey,
   };
 }

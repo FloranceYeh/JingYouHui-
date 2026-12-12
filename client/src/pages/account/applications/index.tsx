@@ -20,13 +20,13 @@ export function MyApplicationsPage() {
     queryFn: () => get<Application[]>("/applications/my"),
   });
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <PageTitle title={t("Account.myApplicationsTitle")} />
       <ErrorNotice error={result.error} />
       {result.isPending ? (
         <Loading />
       ) : result.data?.length ? (
-        <div className="grid max-w-3xl gap-4">
+        <div className="grid gap-4">
           {result.data.map((application) => (
             <Panel key={application.id}>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -68,6 +68,6 @@ export function MyApplicationsPage() {
           </Empty>
         )
       )}
-    </>
+    </div>
   );
 }

@@ -155,23 +155,24 @@ async function test() {
   await request(detail + "/view", observer, "POST");
   await request(detail + "/view", observer, "POST");
   assert.equal((await rank()).heat, 1);
+  const comments = "/competitions/" + event.id + "/comments";
   for (const body of ["Hello", "Great event"])
-    await request(detail + "/discussion", observer, "POST", { body });
+    await request(comments, observer, "POST", { body });
   assert.equal((await rank()).heat, 3);
   assert.equal(
-    (await request(detail + "/discussion", undefined, "GET", undefined, home))
-      .total,
+    (await request(comments, undefined, "GET", undefined, home))
+      .items.length,
     2,
   );
   await request(
-    detail + "/discussion",
+    comments,
     outside.token,
     "POST",
     { body: "wrong school" },
     undefined,
     404,
   );
-  await request(detail + "/discussion", undefined, "GET", undefined, away, 404);
+  await request(comments, undefined, "GET", undefined, away, 404);
   await request(
     detail + "/view",
     outside.token,
