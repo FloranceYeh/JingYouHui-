@@ -97,6 +97,7 @@
     {
       "schoolId": 2,
       "name": "江淮方言声音地图设计赛",
+      "poster": "/uploads/demo/exchange-sound-poster.webp",
       "organizer": "数字人文学生社团",
       "type": "DESIGN",
       "level": "SCHOOL",
@@ -141,6 +142,7 @@
     {
       "schoolId": 3,
       "name": "智能小车路径规划赛",
+      "poster": "/uploads/demo/exchange-track-poster.webp",
       "organizer": "机器人学生社团",
       "type": "PROGRAMMING",
       "level": "SCHOOL",

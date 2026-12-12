@@ -30,6 +30,8 @@ import {
 } from "../../components/ui";
 
 function relatedPath(message: Message) {
+  if (message.targetType?.toLowerCase() === "exchange" && message.relatedId)
+    return "/exchanges/" + message.relatedId;
   switch (message.targetType) {
     case "admissionReview":
       return "/admin/admissions";

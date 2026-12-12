@@ -14,7 +14,7 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import { ScheduleModule } from "@nestjs/schedule";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { Prisma } from "@prisma/client";
-import type { Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
 import { join } from "node:path";
 import { AuthGuard, AuthService } from "./auth";
@@ -31,6 +31,8 @@ import {
   UploadController,
   UsersController,
 } from "./controllers";
+import { ExchangeController } from "./exchange.controller";
+import { ExchangeService } from "./exchange.service";
 import { HighlightsController } from "./highlights";
 import { PrismaService } from "./prisma.service";
 
@@ -53,11 +55,13 @@ class ErrorFilter implements ExceptionFilter {
         401: "errors.loginRequired",
         403: "errors.adminRequired",
         404: "errors.recordMissing",
-        413: requestPath.startsWith("/api/users/profile/images/")
-          ? "errors.portfolioTooLarge"
-          : requestPath.replace(/\/$/, "") === "/api/uploads/avatar"
-            ? "errors.avatarTooLarge"
-            : "errors.posterTooLarge",
+        413: requestPath.startsWith("/api/exchanges")
+          ? "errors.exchangeMediaSize"
+          : requestPath.startsWith("/api/users/profile/images/")
+            ? "errors.portfolioTooLarge"
+            : requestPath.replace(/\/$/, "") === "/api/uploads/avatar"
+              ? "errors.avatarTooLarge"
+              : "errors.posterTooLarge",
       };
       const code =
         typeof raw.code === "string"
@@ -98,6 +102,7 @@ class ErrorFilter implements ExceptionFilter {
   controllers: [
     HighlightsController,
     SchoolsController,
+    ExchangeController,
     AuthController,
     UsersController,
     CompetitionsController,
@@ -111,6 +116,7 @@ class ErrorFilter implements ExceptionFilter {
     PrismaService,
     AuthService,
     CommunityService,
+    ExchangeService,
     AdmissionService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
@@ -120,6 +126,13 @@ class AppModule {}
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix("api");
+  app.use(
+    "/api/exchanges",
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.setHeader("Cache-Control", "private, no-store");
+      next();
+    },
+  );
   app.use(
     helmet({
       contentSecurityPolicy: false,

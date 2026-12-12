@@ -78,7 +78,7 @@ if [[ ! -d "$datadir" ]]; then
 fi
 start_db "$datadir"
 unset MYSQL_PASSWORD MYSQL_ROOT_PASSWORD
-chown ccc:ccc uploads portfolio-uploads
+chown ccc:ccc uploads private-exchange-media portfolio-uploads
 gosu ccc ./node_modules/.bin/prisma migrate deploy &
 worker_pid=$!
 wait "$worker_pid"

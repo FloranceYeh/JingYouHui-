@@ -1,0 +1,296 @@
+.ex-editor,
+.ex-setup,
+.ex-content {
+  --ex-border: var(--md-sys-color-outline-variant);
+  --ex-muted: var(--md-sys-color-on-surface-variant);
+}
+.ex-editor {
+  max-width: 76rem;
+  margin-inline: auto;
+}
+.ex-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.ex-compose,
+.ex-preview {
+  min-width: 0;
+  border: 1px solid var(--ex-border);
+  background: var(--md-sys-color-surface);
+  border-radius: 1.25rem;
+}
+.ex-compose fieldset {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 2.6vw, 1.75rem);
+  border: 0;
+}
+.ex-compose fieldset:disabled {
+  opacity: 0.7;
+}
+.ex-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--md-sys-color-primary);
+}
+.ex-heading h2,
+.ex-heading h3 {
+  font-size: 1.075rem;
+  font-weight: 650;
+  color: var(--md-sys-color-on-surface);
+}
+.ex-field,
+.ex-setup label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+  min-width: 0;
+}
+.ex-field input,
+.ex-setup input:not([type="checkbox"]),
+.ex-setup select,
+.ex-link input {
+  display: block;
+  inline-size: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ex-border);
+  border-radius: 0.65rem;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-weight: 400;
+}
+.ex-editor :is(input, textarea, button):focus-visible,
+.ex-setup :is(input, select, button):focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+.ex-writing {
+  border: 1px solid var(--ex-border);
+  border-radius: 0.85rem;
+  overflow: hidden;
+}
+.ex-toolbar,
+.ex-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.35rem 0.65rem;
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--ex-border);
+}
+.ex-toolbar button,
+.ex-files button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--ex-muted);
+}
+.ex-toolbar button:hover,
+.ex-files button:hover {
+  background: var(--md-sys-color-secondary-container);
+}
+.ex-link input {
+  flex: 1 1 10rem;
+}
+.ex-link button,
+.ex-text-link {
+  padding: 0.35rem 0.6rem;
+  color: var(--md-sys-color-primary);
+}
+.ex-writing textarea {
+  display: block;
+  min-height: 13rem;
+  width: 100%;
+  padding: 1rem;
+  resize: vertical;
+  background: transparent;
+  line-height: 1.65;
+  color: inherit;
+}
+.ex-count {
+  font-size: 0.75rem;
+  text-align: right;
+  padding: 0.25rem 0.85rem 0.5rem;
+  color: var(--ex-muted);
+}
+.ex-files {
+  display: grid;
+  gap: 0.3rem;
+}
+.ex-files li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: 0.6rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.875rem;
+}
+.ex-files li span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ex-setup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: start;
+}
+.ex-setup .ex-wide {
+  grid-column: 1/-1;
+}
+.ex-setup .ex-check {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  min-height: 2.7rem;
+  gap: 0.5rem;
+}
+.ex-results {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+.ex-results button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.2rem;
+  text-align: left;
+}
+.ex-results button span,
+.ex-preview-meta {
+  font-size: 0.8rem;
+  color: var(--md-sys-color-primary);
+}
+.ex-results button:hover {
+  background: var(--md-sys-color-surface-container);
+}
+.ex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.ex-actions button {
+  border-radius: 2rem;
+  padding: 0.5rem 0.9rem;
+  font-weight: 550;
+  font-size: 0.875rem;
+  color: var(--md-sys-color-primary);
+}
+.ex-actions .ex-publish {
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+}
+.ex-compose small {
+  color: var(--ex-muted);
+  min-height: 1rem;
+}
+.ex-preview {
+  position: sticky;
+  top: 1rem;
+  overflow: hidden;
+}
+.ex-preview > .ex-heading {
+  background: var(--md-sys-color-surface-container-low);
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--ex-border);
+}
+.ex-preview article {
+  padding: 1.4rem;
+  min-height: 18rem;
+}
+.ex-preview article h3 {
+  font-size: clamp(1.4rem, 2vw, 2rem);
+  font-weight: 650;
+  line-height: 1.3;
+  margin: 0.55rem 0;
+  overflow-wrap: anywhere;
+}
+.ex-byline {
+  color: var(--ex-muted);
+  font-size: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+.ex-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.ex-content a {
+  text-decoration: underline;
+  color: var(--md-sys-color-primary);
+}
+.ex-embed {
+  margin: 0.65rem 0;
+  white-space: normal;
+}
+.ex-embed img,
+.ex-embed video {
+  max-width: 100%;
+  max-height: 24rem;
+  object-fit: contain;
+  border-radius: 0.7rem;
+}
+.ex-embed video {
+  width: 100%;
+  background: black;
+}
+.ex-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--ex-border);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.8rem;
+}
+.ex-mobile-tabs {
+  display: none;
+}
+@media (max-width: 760px) {
+  .ex-columns {
+    display: block;
+  }
+  .ex-preview,
+  .ex-show-preview .ex-compose {
+    display: none;
+  }
+  .ex-show-preview .ex-preview {
+    display: block;
+    position: static;
+  }
+  .ex-mobile-tabs {
+    display: flex;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    width: fit-content;
+    border-radius: 2rem;
+    background: var(--md-sys-color-surface-container);
+    margin: 0 0 0.8rem;
+  }
+  .ex-mobile-tabs button {
+    padding: 0.4rem 1.1rem;
+    border-radius: 2rem;
+  }
+  .ex-mobile-tabs button[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+}
+@media (max-width: 420px) {
+  .ex-setup {
+    grid-template-columns: 1fr;
+  }
+}

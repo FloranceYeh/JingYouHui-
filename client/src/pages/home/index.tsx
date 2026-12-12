@@ -43,6 +43,9 @@ export function HomePage() {
             {t("Discover.heroSecond")}
           </h2>
           <div className="mt-7 flex flex-wrap gap-3">
+            <Go to="/exchanges" icon="forum" variant="outlined">
+              {t("Exchange.title")}
+            </Go>
             <Go to="/teams" icon="group_add">
               {t("Discover.findMates")}
             </Go>

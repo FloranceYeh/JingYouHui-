@@ -2,6 +2,7 @@ import { type Level, PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 import { constants, copyFile, mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { seedExchangeRooms } from "./seed-exchanges";
 import seedData from "./i18n/seed.zh-CN.json";
 import type { AdminPermission } from "./validation";
 
@@ -77,6 +78,7 @@ export async function seedDemo(
         }
 
         const submitterId = users.get("20259999")!;
+        let sampleCompetitionId: number | undefined;
         for (const entry of seedData.competitions.filter(
           (entry) => entry.schoolId === schoolId,
         )) {
@@ -99,6 +101,25 @@ export async function seedDemo(
               },
               select: { id: true },
             }));
+          // Only backfill a missing illustration on the matching published demo fixture.
+          if (existing && entry.poster && entry.schoolId !== 1) {
+            await tx.competition.updateMany({
+              where: {
+                id: event.id,
+                schoolId,
+                submitterId,
+                name: entry.name,
+                organizer: entry.organizer,
+                description: entry.description,
+                type: entry.type,
+                status: "APPROVED",
+                poster: null,
+              },
+              data: { poster: entry.poster },
+            });
+          }
+          if (!sampleCompetitionId || (entry.type === "DESIGN" && entry.poster))
+            sampleCompetitionId = event.id;
           const design = entry.type === "DESIGN";
           const leaderId = users.get(design ? "20250003" : "20250002")!;
           const where = { competitionId: event.id, leaderId };
@@ -125,6 +146,8 @@ export async function seedDemo(
             data: { competitionId: event.id, userId: leaderId, kind: "JOIN" },
           });
         }
+        if (sampleCompetitionId)
+          await seedExchangeRooms(tx, schoolId, users, sampleCompetitionId);
       }
     },
     { timeout: 30000 },
