@@ -568,7 +568,7 @@
     "posterTooLarge": "海报大小不能超过 5 MB",
     "portfolioSection": "请选择个人成果或个人履历栏目",
     "portfolioFileRequired": "请选择图片",
-    "portfolioType": "图片仅支持 PNG、JPEG 或 WebP",
+    "portfolioFileType": "图片仅支持 PNG、JPEG 或 WebP",
     "portfolioTooLarge": "每张图片不能超过 5 MB",
     "portfolioLimit": "每个栏目最多上传 6 张图片",
     "avatarType": "请选择可正常读取的 PNG、JPEG 或 WebP 头像",

@@ -94,11 +94,8 @@ function withUploadedImage<T>(
   purpose: keyof typeof imageLimits,
   save: (path: string) => Promise<T>,
 ) {
-  return storeImage(
-    file,
-    purpose,
-    join(process.cwd(), "uploads"),
-    (filename) => save("/uploads/" + filename),
+  return storeImage(file, purpose, join(process.cwd(), "uploads"), (filename) =>
+    save("/uploads/" + filename),
   );
 }
 
@@ -109,7 +106,10 @@ async function storeImage<T>(
   save: (filename: string) => Promise<T>,
 ): Promise<T> {
   const { fileTypeFromBuffer } = await import("file-type");
-  const typeError = `errors.${purpose}Type`;
+  const typeError =
+    purpose === "portfolio"
+      ? "errors.portfolioFileType"
+      : `errors.${purpose}Type`;
   const type = await fileTypeFromBuffer(file.buffer).catch(() => undefined);
   if (!type || !["image/png", "image/jpeg", "image/webp"].includes(type.mime)) {
     throw new BadRequestException(typeError);
@@ -226,23 +226,19 @@ export class UsersController {
       throw new BadRequestException("errors.portfolioSection");
     if (!file) throw new BadRequestException("errors.portfolioFileRequired");
     const userId = req.user!.id;
-    return storeImage(
-      file,
-      "portfolio",
-      portfolioDirectory,
-      (filename) =>
-        this.db.$transaction(async (tx) => {
-          await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
-          if (
-            (await tx.portfolioImage.count({ where: { userId, section } })) >=
-            portfolioLimit
-          )
-            throw new BadRequestException("errors.portfolioLimit");
-          return tx.portfolioImage.create({
-            data: { userId, section, filename },
-            select: { id: true, section: true },
-          });
-        }),
+    return storeImage(file, "portfolio", portfolioDirectory, (filename) =>
+      this.db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+        if (
+          (await tx.portfolioImage.count({ where: { userId, section } })) >=
+          portfolioLimit
+        )
+          throw new BadRequestException("errors.portfolioLimit");
+        return tx.portfolioImage.create({
+          data: { userId, section, filename },
+          select: { id: true, section: true },
+        });
+      }),
     );
   }
 
