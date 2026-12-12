@@ -17,6 +17,20 @@ export interface PublicUser {
 export interface ProfilePortfolio {
   achievements: string | null;
   experience: string | null;
+  contactMethods: ContactMethod[] | null;
+}
+export const contactTypes = [
+  "phone",
+  "qq",
+  "wechat",
+  "github",
+  "custom",
+] as const;
+export type ContactType = (typeof contactTypes)[number];
+export interface ContactMethod {
+  type: ContactType;
+  value: string;
+  label?: string;
 }
 export const adminPermissions = [
   "ADMISSIONS",

@@ -6,6 +6,7 @@ import { UserAvatar } from "../../../components/UserAvatar";
 import { ImageCropInput } from "../../../components/ImageCropInput";
 import { useAuth } from "../../../lib/store";
 import { ProfileFields, readProfile } from "../../../components/ProfileFields";
+import { ContactFields, readContacts } from "./ContactFields";
 import type { Account } from "../../../lib/types";
 import { ErrorNotice, Field, Go, PageTitle } from "../../../components/ui";
 
@@ -60,6 +61,9 @@ export function ProfilePage() {
               method: "PATCH",
               data: {
                 ...readProfile(form),
+                ...(user.contactMethods !== undefined && {
+                  contactMethods: readContacts(form),
+                }),
                 ...(portfolioLoaded && {
                   achievements: form.get("achievements"),
                   experience: form.get("experience"),
@@ -76,6 +80,9 @@ export function ProfilePage() {
         }}
       >
         <ProfileFields user={user} showSchool />
+        {user.contactMethods !== undefined && (
+          <ContactFields key={user.id} contacts={user.contactMethods ?? []} />
+        )}
         {portfolioLoaded && (
           <fieldset className="min-w-0 border-outline-variant border-t pt-4">
             <legend className="pr-3 font-semibold">

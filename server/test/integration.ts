@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { checkProfilePortfolio } from "./profile-portfolio";
+import { checkProfileContacts } from "./profile-contacts";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -256,6 +257,12 @@ async function run() {
   assert.equal(invalidProfile.status, 400);
   assert.equal(invalidProfile.data.code, "validation.invalid");
   assert.equal(invalidProfile.data.issues[0].code, "validation.grade");
+  await checkProfileContacts(
+    request,
+    applicant.token,
+    applicant.user.id,
+    admin.token,
+  );
   const oversizedAvatar = new FormData();
   oversizedAvatar.append(
     "file",
