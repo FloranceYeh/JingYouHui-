@@ -27,6 +27,7 @@ model User {
   grade     String
   avatar    String?
   skillTags Json?    // 技能标签数组
+  contactMethods Json?    // 个人主动公开的联系方式
   achievements String? @db.Text
   experience   String? @db.Text
   permissions Json?

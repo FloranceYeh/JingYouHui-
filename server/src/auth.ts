@@ -41,6 +41,7 @@ export const accountSelect = {
   sharedDemo: true,
 } satisfies Prisma.UserSelect;
 export const portfolioSelect = {
+  contactMethods: true,
   achievements: true,
   experience: true,
 } satisfies Prisma.UserSelect;

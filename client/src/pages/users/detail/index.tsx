@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { get } from "../../../lib/api";
 import { UserAvatar } from "../../../components/UserAvatar";
+import { ContactList } from "./ContactList";
 import type { ProfilePortfolio, PublicUser } from "../../../lib/types";
 import {
   ErrorNotice,
@@ -53,6 +54,9 @@ export function PublicUserPage() {
           </div>
         </dl>
       </Panel>
+      {!!user.contactMethods?.length && (
+        <ContactList key={user.id} contacts={user.contactMethods} />
+      )}
       <Panel className="detail-card">
         <section>
           <h2 className="detail-heading mb-3 flex items-center gap-2">
